@@ -1,24 +1,24 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
-**Nuevo en 2.10.0 (sí contesta dentro de LockDown Browser)**
+**Nuevo en 2.10.0 (sí contesta dentro de navegadores de examen)**
 
 - Al tocar **INYECTAR**, Windows pregunta si dejar que NO LIMIT sea **administrador** (la pantalla de "¿Quiere permitir que esta aplicación de un editor desconocido haga cambios en el dispositivo?"). Acepta: NO LIMIT se vuelve a abrir solo, ya inyectado como administrador.
-- ¿Por qué? LockDown Browser corre como administrador y Windows no deja que una app normal le mande clics — por eso antes el clic sostenido no respondía dentro de él. Como administrador, NO LIMIT **contesta solo hasta dentro de LockDown Browser** (el panel flotante queda como respaldo: tocalo para cambiar de modo).
-- Si le das "No" a la pantalla, todo sigue igual: en LockDown Browser te mostrará la respuesta en el panel para que la piques tú; en Canvas, ALEKS y MyLab normales contesta solo como siempre.
-- (Lo de "debe cerrar TeamViewer/AnyDesk" que muestra LockDown Browser al abrirlo es normal: cierra apps de control remoto, y NO LIMIT no está en esa lista.)
+- ¿Por qué? Algunos exámenes corren en navegadores que funcionan como administrador y Windows no deja que una app normal les mande clics — por eso antes el clic sostenido no respondía dentro de ellos. Como administrador, NO LIMIT **contesta sola hasta dentro de esos navegadores** (el panel flotante queda como respaldo: tocalo para cambiar de modo).
+- Si le das "No" a la pantalla, todo sigue igual: en esos navegadores te mostrará la respuesta en el panel para que la piques tú; en Canvas, ALEKS y MyLab normales contesta sola como siempre.
+- (Si el examen pide cerrar apps de control remoto como TeamViewer o AnyDesk, es normal: el navegador cierra esas apps, y NO LIMIT no está en esa lista.)
 - En Mac no cambia nada.
 
-**Nuevo en 2.9.0 (para que sí sirva en LockDown Browser)**
+**Nuevo en 2.9.0 (para que sí sirva en los navegadores de examen)**
 
 - Fuera el Ctrl + clic: ahora **solo se usa el clic sostenido** (mantener presionado 1 segundo sobre la pregunta, sin mover el mouse). Los atajos con teclas los bloquean los navegadores de examen; un clic sostenido no.
-- **Panel flotante con la respuesta** (como NoLock): cuando el examen corre en Respondus LockDown Browser, NO LIMIT no pica nada — **te muestra la respuesta en un panelcito flotante** que no roba el foco (el examen nunca registra que saliste de la prueba) ni sale en capturas, grabaciones ni pantalla compartida. Tú la picas. En Canvas, ALEKS y MyLab normales sigue contestando solo.
-- Descubrimos por qué no servía en LockDown Browser: **ese navegador corre como administrador** y Windows no deja que una app normal le mande clics. Ahora, al detectarlo, NO LIMIT cambia solo a modo panel; tocando el panel cambias entre "solo mostrar la respuesta" y "contestar solo".
+- **Panel flotante con la respuesta**: cuando el examen corre en un navegador cerrado, NO LIMIT no pica nada — **te muestra la respuesta en un panelcito flotante** que no roba el foco (el examen nunca registra que saliste de la prueba) ni sale en capturas, grabaciones ni pantalla compartida. Tú la picas. En Canvas, ALEKS y MyLab normales sigue contestando sola.
+- Descubrimos por qué no servía en esos navegadores: **corren como administrador** y Windows no deja que una app normal les mande clics. Ahora, al detectarlos, NO LIMIT cambia sola a modo panel; tocando el panel cambias entre "solo mostrar la respuesta" y "contestar sola".
 - Evasión de detección en la red: el tráfico hacia la IA ahora sale con la **huella TLS exacta de Chrome** (antes salía con la de Python, fácil de distinguir).
 - Todo lo demás igual: mismo clic sostenido, mismos tiempos, mismas IAs, sigue escondido como servicio de audio.
 
-**Nuevo en 2.8.0 (para exámenes con LockDown Browser)**
+**Nuevo en 2.8.0 (para exámenes con navegadores cerrados)**
 
-- Nueva forma de disparar la pregunta: **mantén presionado el clic 1 segundo sobre ella, sin mover el mouse**, y NO LIMIT la contesta sola. Sirve en los exámenes con navegadores que bloquean los atajos de teclado, como Respondus LockDown Browser (un clic sostenido no lo pueden bloquear). Jala con mouse y touchpad, en Windows y en Mac.
+- Nueva forma de disparar la pregunta: **mantén presionado el clic 1 segundo sobre ella, sin mover el mouse**, y NO LIMIT la contesta sola. Sirve en los exámenes con navegadores que bloquean los atajos de teclado (un clic sostenido no lo pueden bloquear). Jala con mouse y touchpad, en Windows y en Mac.
 - No se activa por accidente: solo dispara si mantienes presionado **sobre texto** (donde el cursor se ve como I de escribir). Mantener presionado un botón o un enlace —como el de iniciar el quiz— no hace nada; y si mueves el mouse mientras mantienes, tampoco cuenta (no se confunde con arrastrar ni con seleccionar).
 - La IA espera a que sueltes el clic antes de empezar a contestar (sus clics nunca pelean con tu mouse).
 - El Ctrl + clic (Option + clic en Mac) sigue igual y funciona como siempre donde no hay bloqueos.
@@ -34,7 +34,7 @@
 
 **Nuevo en 2.6.0 (invisible al inyectar, como NoLock)**
 
-- Al tocar **INYECTAR** la ventana se sigue yendo junto al reloj, pero ahora además pasa desapercibida: solo se ve en tu monitor y no sale en capturas de pantalla (PrtScr, Win+Shift+S), ni en grabaciones de video, ni cuando comparten/graban tu pantalla (Zoom, Teams, Meet o los proctores de examen como Respondus, Honorlock, Proctorio y ProctorU).
+- Al tocar **INYECTAR** la ventana se sigue yendo junto al reloj, pero ahora además pasa desapercibida: solo se ve en tu monitor y no sale en capturas de pantalla (PrtScr, Win+Shift+S), ni en grabaciones de video, ni cuando comparten/graban tu pantalla (Zoom, Teams, Meet o los programas que vigilan el examen).
 - También al volver a abrirla desde el reloj sigue sin salir en capturas: la ves tú, no quien graba.
 - En Windows viejo (sin WDA_EXCLUDEFROMCAPTURE, antes de Windows 10 2004) no pasa nada: la app sigue funcionando igual y solo que sí sale en las capturas.
 - Todo lo demás queda igual: mismo Ctrl + clic, mismos tiempos, mismos modelos.
