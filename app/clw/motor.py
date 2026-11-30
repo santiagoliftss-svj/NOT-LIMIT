@@ -169,6 +169,13 @@ def _dibujar_pagina(datos, left, top, w, h, px, py, marcar=True):
         tipo = c.get("tipo")
         if tipo == "campo":
             dib.rectangle((x0, y0, x1, y1), outline=(70, 110, 190), width=2, fill=(250, 250, 255))
+            valor = " ".join(str(c.get("valor") or "").split())
+            if valor:
+                alto = max(9, min(18, (y1 - y0) * 0.5))
+                try:
+                    dib.text((x0 + 5, y0 + 3), valor[:120], fill=(22, 22, 24), font=_fuente_pagina(alto))
+                except Exception:
+                    pass
         elif tipo == "casilla":
             dib.rectangle((x0, y0, x1, y1), outline=(70, 70, 70), width=2)
         elif tipo == "circulo":

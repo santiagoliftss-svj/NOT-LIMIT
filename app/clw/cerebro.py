@@ -1574,6 +1574,24 @@ class Ejecutor:
         except Exception:
             return None
 
+    def _en_lockdown(self):
+        f = getattr(self.a, "examen_en_lockdown", None)
+        try:
+            return bool(f()) if f else False
+        except Exception:
+            return False
+
+    def _escribir_directo(self, X, Y, texto):
+        """Dentro de LockDown Browser: se pone el texto con la accesibilidad (patron de valor) en vez de teclas.
+        (Ahi SendInput mueve el puntero pero las teclas no siempre llegan a la pagina, y la casilla queda vacia.)"""
+        f = getattr(self.a, "escribir_en", None)
+        if not f:
+            return False
+        try:
+            return bool(f(X, Y, texto))
+        except Exception:
+            return False
+
     def _clic(self, paso, antes):
         X, Y = self.pantalla(*paso["p"])
         info = self._que_hay(X, Y)
@@ -1748,6 +1766,14 @@ class Ejecutor:
             self.fallas.append((paso, "no se confirmo que ahi haya un campo: no escribi nada"))
             self.no_escritos.append(texto)
             return antes
+        if (self._en_lockdown() and not re.search(r"\{(derecha|izquierda|arriba|abajo|retroceso)\}", texto)
+                and self._escribir_directo(X, Y, texto)):
+            # LockDown: se pone el texto por accesibilidad sin depender del clic ni de las teclas (que ahi no
+            # siempre llegan). El puntero ya se movio a la casilla arriba.
+            self.hecho["escribir"] += 1
+            self.escritos.append(texto)
+            paso["ok_local"] = True
+            return self.foto() or foto0
         base = self.foto() or foto0
         # (si la casilla es angosta, el segundo intento pica un poco mas a la izquierda, ya adentro de la orilla)
         x2 = p[0]
@@ -1782,6 +1808,13 @@ class Ejecutor:
                 if not confirmado and n < len(intentos) - 1:
                     motivo = "no se vio que el cursor entrara a la casilla"
                     continue                     # (antes de teclear a ciegas, otro clic mas lento)
+            if (self._en_lockdown() and not re.search(r"\{(derecha|izquierda|arriba|abajo|retroceso)\}", texto)
+                    and self._escribir_directo(Xc, Yc, texto)):
+                # (LockDown: las teclas no siempre llegan; se puso el texto por accesibilidad y ya se leyo de vuelta)
+                self.hecho["escribir"] += 1
+                self.escritos.append(texto)
+                paso["ok_local"] = True
+                return self.foto() or tras
             revisar_lo_de_adentro = False
             if paso.get("con_texto"):
                 if confirmado:

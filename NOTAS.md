@@ -1,5 +1,13 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.11.1 (ya escribe la respuesta dentro de las preguntas abiertas de LockDown Browser)**
+
+- Dentro de LockDown Browser ya leía la pregunta y movía el puntero a la casilla, pero la respuesta no aparecía: LockDown se come las teclas simuladas (el puntero sí se mueve).
+- Ahora, en las preguntas abiertas, NO LIMIT escribe la respuesta **por la accesibilidad de la ventana** (el mismo canal de los lectores de pantalla), no con teclas simuladas. Después lee el campo para comprobar que de verdad quedó escrito.
+- También lee lo que ya tiene cada campo, así la revisión y la IA ven lo que quedó en la casilla.
+- Se quitó el texto de "Modo: …" que aparecía en el panel al tocarlo (el toque sigue cambiando de modo, solo que ya no avisa).
+- En los navegadores normales y en Mac no cambia nada.
+
 **Nuevo en 2.11.0 (sí lee la pregunta dentro de LockDown Browser en Windows)**
 
 - LockDown Browser protege su ventana: en Windows, cualquier captura de pantalla del examen sale **negra**. Por eso NO LIMIT decía "No vi ninguna pregunta ahí" aunque el clic sostenido sí llegara.

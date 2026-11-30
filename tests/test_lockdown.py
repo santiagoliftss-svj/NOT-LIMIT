@@ -88,3 +88,53 @@ def prueba_dibujar_pagina():
     # el campo y la imagen se dibujaron (no todo quedo blanco)
     assert im.crop((20, 100, 300, 130)).convert("L").getextrema()[0] < 240
     assert im.crop((20, 150, 180, 240)).convert("L").getextrema()[0] < 245
+
+
+def prueba_valor_del_campo_en_la_imagen():
+    """Lo que ya tiene escrito el campo (el valor real de la accesibilidad) tambien se dibuja: asi la revision
+    ve lo que quedo y se detecta si el texto cayo en la casilla."""
+    datos = {"lineas": [], "imagenes": [],
+             "controles": [{"tipo": "campo", "etiqueta": "", "valor": "26.93", "caja": (20, 100, 300, 140)}]}
+    im = motor._dibujar_pagina(datos, 0, 0, 400, 200, 0, 0, marcar=False)
+    dentro = im.crop((22, 102, 298, 138)).convert("L")
+    assert dentro.getextrema()[0] < 90, dentro.getextrema()
+
+
+def prueba_escribe_por_accesibilidad_en_lockdown():
+    """Dentro de LockDown se escribe por el patron de valor (sin teclas) y se cuenta como escrito."""
+    from clw import cerebro
+
+    class Acciones:
+        VK_ESCAPE = 0x1B
+        vistos = []
+
+        def __init__(self):
+            self.escritos = []
+
+        def examen_en_lockdown(self):
+            return True
+
+        def escribir_en(self, x, y, texto):
+            self.escritos.append((x, y, texto))
+            return True
+
+        def escribir(self, texto, cancelar=None):
+            raise AssertionError("no debio escribir con teclas")
+
+        def tecla_abajo(self, vk):
+            return False
+
+        def clic(self, x, y, lento=False):
+            pass
+
+    a = Acciones()
+    ej = cerebro.Ejecutor(a, 100, 200, (10, 20, 400, 300), foto=lambda: None)
+    ej._que_hay = lambda X, Y: {"campo": True, "enlace": False, "rol": "campo", "caja": (0, 0, 10, 10)}
+    ej._foco_en = lambda caja, punto: True
+    paso = {"hacer": "escribir", "texto": "26.93", "p": (50, 60), "caja": (40, 50, 200, 80),
+            "seguro_campo": True}
+    ej._escribir(paso, None)
+    assert a.escritos and a.escritos[0][2] == "26.93", a.escritos
+    # pantalla(): left + region[0] + x, top + region[1] + y
+    assert a.escritos[0][:2] == (160, 280), a.escritos
+    assert ej.hecho["escribir"] == 1 and ej.escritos == ["26.93"], ej.hecho

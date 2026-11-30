@@ -368,13 +368,24 @@ def escribir(texto, cancelar=None):
     return enviados == len(eventos)
 
 
+def escribir_en(x, y, texto):
+    """Escribe en el campo de ese punto con la accesibilidad (sin teclas). Sirve dentro de LockDown Browser,
+    donde SendInput mueve el puntero pero las teclas no siempre llegan a la pagina. True si quedo escrito."""
+    try:
+        from . import uia
+        return uia.escribir_en(x, y, texto)
+    except Exception:
+        return False
+
+
 def tam_input():
     return ctypes.sizeof(_INPUT)
 
 
 __all__ = ["Cancelado", "tecla_abajo", "boton_izquierdo", "posicion_mouse", "ventana_raiz_en", "clic", "tecla",
            "arrastrar", "mover", "TECLAS", "deshacer", "foco_caja",
-           "eventos_texto", "seleccionar_todo", "escribir", "soltar_ctrl_si_hace_falta", "juego_en_pantalla_completa",
+           "eventos_texto", "seleccionar_todo", "escribir", "escribir_en", "soltar_ctrl_si_hace_falta",
+           "juego_en_pantalla_completa",
            "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente"]
 
 # ---------------------------------------------------------------- accesibilidad (UI Automation: ver uia.py)

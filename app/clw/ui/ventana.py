@@ -483,9 +483,6 @@ class Ventana:
             self._panel = Panel(self.root, al_tocar=lambda: self.bot.alternar_modo(),
                                 al_ocultar=lambda: self._panel.esconder())
         self._panel.mostrar(texto)
-        if texto.startswith("Modo:"):
-            # el aviso del modo no se queda fijo en pantalla: a los 4 segundos se quita solo
-            self.root.after(4000, lambda: self._panel and self._panel.esconder())
 
     def _recoger_basura(self):
         """La basura con cosas de Tk (imagenes, variables) se recoge aqui, en el hilo de Tk. Si la recogiera el hilo

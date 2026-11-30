@@ -174,8 +174,6 @@ class Bot:
     def alternar_modo(self):
         """Cambia entre 'contestar solo' y 'mostrar la respuesta en el panel' (se toca el panel)."""
         self._forzar_panel = not self.modo_panel()
-        self._emitir("actividad", "Modo: solo mostrar la respuesta en el panel" if self.modo_panel()
-                     else "Modo: contesta solo", "info")
 
     def _vigilar_esc(self, fin):
         """Mientras lee y piensa: si presionan Esc se cancela al instante (no da clic ni escribe nada)."""

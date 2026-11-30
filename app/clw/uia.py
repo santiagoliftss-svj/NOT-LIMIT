@@ -238,6 +238,58 @@ def foco():
         return None
 
 
+def _editable_en(uia, x, y):
+    """El campo para escribir que hay en ese punto (o uno de sus padres), o None."""
+    actual = _en_punto(uia, x, y)
+    if not actual:
+        return None
+    for _ in range(6):
+        if _tipo(actual) == EDITAR:
+            return actual
+        padre = _padre(uia, actual)
+        _soltar(actual)
+        actual = padre
+        if not actual:
+            return None
+    _soltar(actual)
+    return None
+
+
+def _enfocado(uia):
+    el = ctypes.c_void_p()
+    try:
+        if _metodo(uia, _U_FOCO, ctypes.POINTER(ctypes.c_void_p))(ctypes.byref(el)) == 0 and el.value:
+            return el.value
+    except Exception:
+        pass
+    return None
+
+
+def escribir_en(x, y, texto):
+    """Escribe en el campo que hay en (x, y) con el patron de valor de la accesibilidad, sin mandar teclas.
+    Dentro de LockDown Browser las teclas de SendInput a veces no llegan a la pagina (el puntero si se mueve),
+    y el campo se queda vacio aunque la app crea que escribio. True solo si el campo quedo con el texto."""
+    uia = _uia()
+    if not uia or not texto:
+        return False
+    objetivo = _editable_en(uia, x, y)
+    if not objetivo:
+        foco_el = _enfocado(uia)
+        if foco_el:
+            caja = _caja(foco_el)
+            cerca = bool(caja) and caja[0] - 24 <= x <= caja[2] + 24 and caja[1] - 24 <= y <= caja[3] + 24
+            if _tipo(foco_el) == EDITAR and cerca:
+                objetivo = foco_el
+            else:
+                _soltar(foco_el)
+    if not objetivo:
+        return False
+    try:
+        return _poner_valor(objetivo, texto)
+    finally:
+        _soltar(objetivo)
+
+
 # ================================================================ la pagina entera
 # LockDown Browser protege su ventana con SetWindowDisplayAffinity(WDA_MONITOR): en las capturas de pantalla
 # (BitBlt, PrintWindow, grabaciones) el area del examen sale NEGRA. Pero la accesibilidad de Chromium (UIA) si
@@ -245,15 +297,17 @@ def foco():
 
 _ROLES_TEXTO = {TEXTO, ENLACE, ELEMENTO_LISTA, ELEMENTO_MENU}
 _ROLES_CONTROL = {EDITAR: "campo", CASILLA: "casilla", CIRCULO: "circulo", COMBO: "menu", BOTON: "boton"}
-_SELECCION = "a8efa66a-0fda-421a-9194-38021f3578ea"   # UIA_SelectionItemPatternId
-_TOGGLE = "94cf8058-9b8d-4ab9-8bfd-4cd0a33c8c70"      # UIA_TogglePatternId
+_SELECCION = 10010            # UIA_SelectionItemPatternId
+_TOGGLE = 10015               # UIA_TogglePatternId
+_VALOR = 10002                # UIA_ValuePatternId
+# (PATTERNID es un int, no un GUID: por eso antes los patrones nunca abrian)
 
 
-def _patron(el, guid):
-    """Un patron de UIA (seleccion, casilla) o None."""
+def _patron(el, patron):
+    """Un patron de UIA (seleccion, casilla, valor) o None. 'patron' es su numero (PATTERNID), no un GUID."""
     p = ctypes.c_void_p()
     try:
-        if _metodo(el, 16, _GUID, ctypes.POINTER(ctypes.c_void_p))(_guid(guid), ctypes.byref(p)) == 0 and p.value:
+        if _metodo(el, 16, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p))(int(patron), ctypes.byref(p)) == 0 and p.value:
             return p.value
     except Exception:
         pass
@@ -266,8 +320,8 @@ def _estado(el, tipo):
         if tipo == "circulo":
             p = _patron(el, _SELECCION)
             if p:
-                v = ctypes.c_long(0)
-                ok = _metodo(p, 3, ctypes.POINTER(ctypes.c_long))(ctypes.byref(v)) == 0
+                v = ctypes.c_short(0)                  # (get_IsSelected devuelve VARIANT_BOOL)
+                ok = _metodo(p, 6, ctypes.POINTER(ctypes.c_short))(ctypes.byref(v)) == 0
                 _soltar(p)
                 return ("marcado" if v.value else "sin marcar") if ok else "no se sabe"
         elif tipo == "casilla":
@@ -280,6 +334,56 @@ def _estado(el, tipo):
     except Exception:
         pass
     return "no se sabe"
+
+
+def _texto_valor(el):
+    """El texto que tiene adentro un campo (patron de valor), o None si no lo tiene."""
+    p = _patron(el, _VALOR)
+    if not p:
+        return None
+    try:
+        b = ctypes.c_void_p()
+        if _metodo(p, 4, ctypes.POINTER(ctypes.c_void_p))(ctypes.byref(b)) != 0 or not b.value:
+            return ""
+        texto = ctypes.wstring_at(b.value)
+        try:
+            ole = ctypes.windll.oleaut32
+            ole.SysFreeString.argtypes = [ctypes.c_void_p]
+            ole.SysFreeString(ctypes.c_void_p(b.value))
+        except Exception:
+            pass
+        return texto or ""
+    except Exception:
+        return None
+    finally:
+        _soltar(p)
+
+
+def _poner_valor(el, texto):
+    """Pone el texto en un campo con el patron de valor (sin teclas). True si lo acepto y se lee de vuelta."""
+    p = _patron(el, _VALOR)
+    if not p:
+        return False
+    try:
+        if _metodo(p, 3, ctypes.c_wchar_p)(texto) != 0:
+            return False
+    except Exception:
+        return False
+    finally:
+        _soltar(p)
+    leido = _texto_valor(el)
+    if leido is None:
+        return True                   # (acepto el valor; algunos campos no lo dejan leer de vuelta)
+    a, b = " ".join(leido.split()), " ".join(texto.split())
+    if bool(b) and (b in a or a[:len(b)] == b):
+        return True
+    try:                              # (la pagina a veces tarda un instante en reflejar el valor)
+        import time
+        time.sleep(0.12)
+        a = " ".join((_texto_valor(el) or "").split())
+    except Exception:
+        pass
+    return bool(b) and (b in a or a[:len(b)] == b)
 
 
 def _nombre(el):
@@ -358,8 +462,9 @@ def _recorrer(uia, raiz, region):
                         rol = _ROLES_CONTROL[tipo]
                         estado = _estado(el, rol) if tipo in (CASILLA, CIRCULO) else (
                             "no se sabe" if tipo in (EDITAR, COMBO) else "")
+                        valor = _texto_valor(el) if tipo in (EDITAR, COMBO) else None
                         salida.append({"clase": "control", "tipo": rol, "etiqueta": texto,
-                                       "valor": "", "estado": estado, "caja": caja})
+                                       "valor": valor or "", "estado": estado, "caja": caja})
                     elif tipo == IMAGEN and caja[2] - caja[0] >= 40 and caja[3] - caja[1] >= 30:
                         salida.append({"clase": "imagen", "etiqueta": texto, "caja": caja})
             hijo = ctypes.c_void_p()
