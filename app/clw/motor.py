@@ -5,6 +5,7 @@ import ctypes
 import difflib
 import io
 import json
+import logging
 import math
 import os
 import re
@@ -16,6 +17,8 @@ import unicodedata
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageGrab, ImageOps, ImageStat
 
 from . import entrada
+
+log = logging.getLogger("clw.motor")
 
 TAM_BASE = (1920, 1080)      # zona que se captura (se ajusta al zoom de Windows)
 ARRIBA_BASE = 300            # cuanto se captura arriba del puntero
@@ -104,8 +107,262 @@ def calcular_zona(px, py, virtual, zoom):
     return left, top, w, h
 
 
+def _fuente_pagina(tam):
+    try:
+        from . import rutas
+        return ImageFont.truetype(rutas.asset("fuentes", "Archivo.ttf"), max(9, min(22, int(tam))))
+    except Exception:
+        try:
+            return ImageFont.load_default(size=max(9, min(22, int(tam))))
+        except Exception:
+            return ImageFont.load_default()
+
+
+def _envolver(dib, texto, fuente, ancho):
+    """Parte el texto en renglones que quepan en 'ancho' (pixeles)."""
+    lineas, actual = [], ""
+    for palabra in str(texto).split():
+        prueba = (actual + " " + palabra).strip()
+        try:
+            cabe = dib.textlength(prueba, font=fuente) <= ancho
+        except Exception:
+            cabe = len(prueba) * 8 <= ancho
+        if cabe or not actual:
+            actual = prueba
+        else:
+            lineas.append(actual)
+            actual = palabra
+    if actual:
+        lineas.append(actual)
+    return lineas
+
+
+def _en_lockdown():
+    try:
+        return entrada.examen_en_lockdown()
+    except Exception:
+        return False
+
+
+def _marcar_puntero(im, x, y):
+    try:
+        dib = ImageDraw.Draw(im)
+        dib.ellipse((x - 14, y - 14, x + 14, y + 14), outline=(255, 0, 0), width=4)
+    except Exception:
+        pass
+    return im
+
+
+def _dibujar_pagina(datos, left, top, w, h, px, py, marcar=True):
+    """Arma una imagen de la pagina con el texto y los controles que dio la accesibilidad de Chromium.
+    Todo queda en las mismas coordenadas de la pantalla, asi los clics de despues caen donde deben."""
+    im = Image.new("RGB", (max(1, w), max(1, h)), (255, 255, 255))
+    dib = ImageDraw.Draw(im)
+
+    def caja(c):
+        return c[0] - left, c[1] - top, c[2] - left, c[3] - top
+
+    for c in datos.get("controles", ()):
+        x0, y0, x1, y1 = caja(c["caja"])
+        if x1 < -2 or y1 < -2 or x0 > w + 2 or y0 > h + 2:
+            continue
+        tipo = c.get("tipo")
+        if tipo == "campo":
+            dib.rectangle((x0, y0, x1, y1), outline=(70, 110, 190), width=2, fill=(250, 250, 255))
+        elif tipo == "casilla":
+            dib.rectangle((x0, y0, x1, y1), outline=(70, 70, 70), width=2)
+        elif tipo == "circulo":
+            dib.ellipse((x0, y0, x1, y1), outline=(70, 70, 70), width=2)
+        elif tipo == "menu":
+            dib.rectangle((x0, y0, x1, y1), outline=(70, 70, 70), width=2)
+        elif tipo == "boton":
+            dib.rounded_rectangle((x0, y0, x1, y1), radius=4, outline=(120, 120, 125), width=1,
+                                  fill=(242, 242, 246))
+    for c in datos.get("imagenes", ()):
+        x0, y0, x1, y1 = caja(c["caja"])
+        if x1 < -2 or y1 < -2 or x0 > w + 2 or y0 > h + 2:
+            continue
+        dib.rectangle((x0, y0, x1, y1), outline=(160, 160, 165), width=1, fill=(236, 236, 238))
+        etiqueta = " ".join(str(c.get("etiqueta") or "").split())
+        if etiqueta:
+            dib.text((x0 + 4, y0 + 4), etiqueta[:120], fill=(90, 90, 95), font=_fuente_pagina(11))
+
+    # textos de la pagina (los de controles ya se ven en su etiqueta; no se repiten si caen encima)
+    lineas = list(datos.get("lineas", ()))
+    for c in datos.get("controles", ()):
+        etiqueta = " ".join(str(c.get("etiqueta") or "").split())
+        if not etiqueta or c.get("tipo") not in ("circulo", "casilla", "campo"):
+            continue
+        cx0, cy0, cx1, cy1 = c["caja"]
+        repetida = any(etiqueta.lower() in l["texto"].lower()
+                       and min(cx1, l["caja"][2]) > max(cx0, l["caja"][0])
+                       and min(cy1, l["caja"][3]) > max(cy0, l["caja"][1]) for l in lineas)
+        if repetida:
+            continue
+        lineas.append({"texto": etiqueta, "caja": c["caja"]})
+
+    puestos = []
+    for linea in lineas:
+        x0, y0, x1, y1 = caja(linea["caja"])
+        if x1 < -2 or y1 < -2 or x0 > w + 2 or y0 > h + 2:
+            continue
+        alto = max(9, min(20, (linea["caja"][3] - linea["caja"][1]) * 0.75))
+        fuente = _fuente_pagina(alto)
+        ancho = max(60, x1 - x0)
+        renglones = _envolver(dib, linea["texto"], fuente, ancho)
+        cabe = max(1, int(max(1, y1 - y0 + 4) // (alto + 3)))
+        pos = (max(0, x0), max(0, y0))
+        if any(abs(pos[1] - py0) <= 2 and abs(pos[0] - px0) <= 2 for px0, py0 in puestos):
+            continue
+        puestos.append(pos)
+        try:
+            for i, renglon in enumerate(renglones[:cabe]):
+                dib.text((max(0, x0), max(0, y0) + i * (alto + 3)), renglon, fill=(22, 22, 24), font=fuente)
+        except Exception:
+            pass
+
+    if marcar:
+        _marcar_puntero(im, px - left, py - top)   # el circulo rojo del puntero, como en la captura normal
+    return im
+
+
+class _RECT_W(ctypes.Structure):
+    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long), ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+
+class _BIH(ctypes.Structure):
+    _fields_ = [("biSize", ctypes.c_uint32), ("biWidth", ctypes.c_long), ("biHeight", ctypes.c_long),
+                ("biPlanes", ctypes.c_uint16), ("biBitCount", ctypes.c_uint16), ("biCompression", ctypes.c_uint32),
+                ("biSizeImage", ctypes.c_uint32), ("biXPelsPerMeter", ctypes.c_long),
+                ("biYPelsPerMeter", ctypes.c_long), ("biClrUsed", ctypes.c_uint32),
+                ("biClrImportant", ctypes.c_uint32)]
+
+
+class _BMI(ctypes.Structure):
+    _fields_ = [("bmiHeader", _BIH), ("bmiColors", ctypes.c_uint32 * 3)]
+
+
+def _printwindow(hwnd, flags):
+    """Foto de una ventana con PrintWindow (no pasa por el escritorio: sirve cuando la ventana esta
+    protegida con WDA_MONITOR, como LockDown Browser, si la proteccion esta en la ventana de arriba)."""
+    try:
+        u, g = ctypes.windll.user32, ctypes.windll.gdi32
+        u.GetWindowDC.restype = ctypes.c_void_p
+        u.GetWindowDC.argtypes = [ctypes.c_void_p]
+        u.PrintWindow.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint]
+        g.CreateCompatibleDC.restype = ctypes.c_void_p
+        g.CreateCompatibleDC.argtypes = [ctypes.c_void_p]
+        g.CreateCompatibleBitmap.restype = ctypes.c_void_p
+        g.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+        g.SelectObject.restype = ctypes.c_void_p
+        g.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        g.GetDIBits.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint,
+                                 ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint]
+        r = _RECT_W()
+        if not u.GetWindowRect(ctypes.c_void_p(hwnd), ctypes.byref(r)):
+            return None
+        ancho, alto = r.right - r.left, r.bottom - r.top
+        if ancho < 8 or alto < 8:
+            return None
+        hdc = u.GetWindowDC(ctypes.c_void_p(hwnd))
+        if not hdc:
+            return None
+        mdc = g.CreateCompatibleDC(ctypes.c_void_p(hdc))
+        bmp = g.CreateCompatibleBitmap(ctypes.c_void_p(hdc), ancho, alto)
+        if not mdc or not bmp:
+            return None
+        g.SelectObject(ctypes.c_void_p(mdc), ctypes.c_void_p(bmp))
+        ok = u.PrintWindow(ctypes.c_void_p(hwnd), ctypes.c_void_p(mdc), flags)
+        bmi = _BMI()
+        bmi.bmiHeader.biSize = ctypes.sizeof(_BIH)
+        bmi.bmiHeader.biWidth = ancho
+        bmi.bmiHeader.biHeight = -alto
+        bmi.bmiHeader.biPlanes = 1
+        bmi.bmiHeader.biBitCount = 32
+        buf = ctypes.create_string_buffer(ancho * alto * 4)
+        filas = g.GetDIBits(ctypes.c_void_p(mdc), ctypes.c_void_p(bmp), 0, alto, buf,
+                             ctypes.byref(bmi), 0)
+        g.DeleteObject(ctypes.c_void_p(bmp))
+        g.DeleteDC(ctypes.c_void_p(mdc))
+        u.ReleaseDC(ctypes.c_void_p(hwnd), ctypes.c_void_p(hdc))
+        if not ok or not filas:
+            return None
+        return Image.frombuffer("RGB", (ancho, alto), buf, "raw", "BGRX", 0, 1)
+    except Exception as e:
+        log.info("PrintWindow: %s", e)
+        return None
+
+
+def _casi_negro(im):
+    """True si la imagen es practicamente toda negra (asi sale una ventana protegida con WDA_MONITOR)."""
+    try:
+        gris = im.convert("L")
+        hist = gris.histogram()
+        total = max(1, gris.width * gris.height)
+        return sum(hist[:6]) / total > 0.97
+    except Exception:
+        return False
+
+
+def casi_negra(im):
+    """Para avisar cuando LockDown no dejo leer la pantalla ni por pixeles ni por accesibilidad."""
+    return _casi_negro(im)
+
+
+def _capturar_ventana(hwnd, left, top, w, h):
+    """Intenta leer la ventana con PrintWindow. La pagina de Chromium vive en un hijo sin proteccion:
+    si responde, se usa esa foto (trae imagenes y graficas, no solo texto)."""
+    try:
+        from . import uia
+        hijo = uia.ventana_pagina(hwnd)
+        for ventana in (hijo, hwnd) if hijo != hwnd else (hwnd,):
+            for flags in (2, 0):
+                im = _printwindow(ventana, flags)
+                if im is None or _casi_negro(im):
+                    continue
+                r = _RECT_W()
+                ctypes.windll.user32.GetWindowRect(ctypes.c_void_p(ventana), ctypes.byref(r))
+                x0, y0 = left - r.left, top - r.top
+                lienzo = Image.new("RGB", (max(1, w), max(1, h)), (255, 255, 255))
+                fuente = im.crop((max(0, x0), max(0, y0),
+                                  min(im.width, x0 + w), min(im.height, y0 + h)))
+                lienzo.paste(fuente, (max(0, -x0), max(0, -y0)))
+                return lienzo
+    except Exception as e:
+        log.info("captura de ventana: %s", e)
+    return None
+
+
+def _capturar_uia(px, py, left, top, w, h, marcar=True):
+    """La ventana del examen protegida (LockDown Browser) sale negra en las capturas. La accesibilidad de
+    Chromium si entrega el texto y los controles: con eso se reconstruye la pagina en una imagen."""
+    try:
+        from . import uia
+        hwnd = entrada.ventana_al_frente()
+        if not hwnd:
+            return None
+        foto = _capturar_ventana(hwnd, left, top, w, h)
+        if foto is not None:
+            log.info("captura de la ventana (LockDown) con PrintWindow")
+            return _marcar_puntero(foto, px - left, py - top) if marcar else foto
+        datos = uia.pagina(hwnd, (left, top, left + w, top + h), (px, py))
+        if not datos:
+            return None
+        if not (datos.get("lineas") or datos.get("controles") or datos.get("imagenes")):
+            return None
+        return _dibujar_pagina(datos, left, top, w, h, px, py, marcar=marcar)
+    except Exception as e:
+        log.info("captura por accesibilidad: %s", e)
+        return None
+
+
 def capturar(px, py):
     left, top, w, h = calcular_zona(px, py, pantalla_virtual(), factor_zoom())
+    if _en_lockdown():
+        img = _capturar_uia(px, py, left, top, w, h)
+        if img is not None:
+            log.info("captura especial (LockDown): %dx%d", w, h)
+            return img, left, top
     img = ImageGrab.grab(bbox=(left, top, left + w, top + h), all_screens=True).convert("RGB")
     return img, left, top
 
@@ -113,6 +370,10 @@ def capturar(px, py):
 def capturar_zona(left, top, w, h):
     """Foto de un rectangulo de la pantalla (pixeles), para ver como quedo despues de actuar."""
     left, top, w, h = int(left), int(top), int(w), int(h)
+    if _en_lockdown():
+        img = _capturar_uia(left + w // 2, top + h // 2, left, top, w, h, marcar=False)
+        if img is not None:
+            return img
     return ImageGrab.grab(bbox=(left, top, left + w, top + h), all_screens=True).convert("RGB")
 
 

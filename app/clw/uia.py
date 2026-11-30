@@ -51,7 +51,8 @@ _IID = "30cbe57d-d9d0-452a-ab13-7ac5ac4825ee"       # IUIAutomation
 # posiciones en la tabla de metodos (UIAutomationClient.h)
 _U_RAIZ, _U_EN_PUNTO, _U_FOCO, _U_CAMINANTE = 5, 7, 8, 14
 _E_TIPO, _E_TIENE_FOCO, _E_ENFOCABLE, _E_HABILITADO, _E_CAJA = 21, 26, 27, 28, 43
-_C_PADRE = 3
+_E_NOMBRE = 23
+_C_PADRE, _C_PRIMERO, _C_SIGUIENTE = 3, 4, 6
 
 _local = threading.local()
 _apagado = [False]          # si algo no cuadro una vez, ya no se usa (nunca arriesgarse)
@@ -235,3 +236,238 @@ def foco():
     except Exception as e:
         log.info("uia foco: %s", e)
         return None
+
+
+# ================================================================ la pagina entera
+# LockDown Browser protege su ventana con SetWindowDisplayAffinity(WDA_MONITOR): en las capturas de pantalla
+# (BitBlt, PrintWindow, grabaciones) el area del examen sale NEGRA. Pero la accesibilidad de Chromium (UIA) si
+# entrega el texto y la posicion de cada cosa. Con eso se arma una imagen de la pagina sin tocar los pixeles.
+
+_ROLES_TEXTO = {TEXTO, ENLACE, ELEMENTO_LISTA, ELEMENTO_MENU}
+_ROLES_CONTROL = {EDITAR: "campo", CASILLA: "casilla", CIRCULO: "circulo", COMBO: "menu", BOTON: "boton"}
+_SELECCION = "a8efa66a-0fda-421a-9194-38021f3578ea"   # UIA_SelectionItemPatternId
+_TOGGLE = "94cf8058-9b8d-4ab9-8bfd-4cd0a33c8c70"      # UIA_TogglePatternId
+
+
+def _patron(el, guid):
+    """Un patron de UIA (seleccion, casilla) o None."""
+    p = ctypes.c_void_p()
+    try:
+        if _metodo(el, 16, _GUID, ctypes.POINTER(ctypes.c_void_p))(_guid(guid), ctypes.byref(p)) == 0 and p.value:
+            return p.value
+    except Exception:
+        pass
+    return None
+
+
+def _estado(el, tipo):
+    """'marcado', 'sin marcar' o 'no se sabe' para un circulo o una casilla (el estado real de la pagina)."""
+    try:
+        if tipo == "circulo":
+            p = _patron(el, _SELECCION)
+            if p:
+                v = ctypes.c_long(0)
+                ok = _metodo(p, 3, ctypes.POINTER(ctypes.c_long))(ctypes.byref(v)) == 0
+                _soltar(p)
+                return ("marcado" if v.value else "sin marcar") if ok else "no se sabe"
+        elif tipo == "casilla":
+            p = _patron(el, _TOGGLE)
+            if p:
+                v = ctypes.c_long(0)
+                ok = _metodo(p, 3, ctypes.POINTER(ctypes.c_long))(ctypes.byref(v)) == 0
+                _soltar(p)
+                return {0: "sin marcar", 1: "marcado", 2: "no se sabe"}.get(v.value, "no se sabe") if ok else "no se sabe"
+    except Exception:
+        pass
+    return "no se sabe"
+
+
+def _nombre(el):
+    """El nombre (texto) de un elemento de UIA, o ''."""
+    p = ctypes.c_void_p()
+    try:
+        if _metodo(el, _E_NOMBRE, ctypes.POINTER(ctypes.c_void_p))(ctypes.byref(p)) != 0 or not p.value:
+            return ""
+        texto = ctypes.wstring_at(p.value)
+        try:
+            ole = ctypes.windll.oleaut32
+            ole.SysFreeString.argtypes = [ctypes.c_void_p]     # (sin esto, el puntero de 64 bits se corta)
+            ole.SysFreeString(ctypes.c_void_p(p.value))
+        except Exception:
+            pass
+        return texto or ""
+    except Exception:
+        return ""
+
+
+def _clase(hwnd):
+    buf = ctypes.create_unicode_buffer(256)
+    try:
+        ctypes.windll.user32.GetClassNameW(ctypes.c_void_p(hwnd), buf, 256)
+    except Exception:
+        return ""
+    return buf.value
+
+
+def _ventana_pagina(hwnd):
+    """El HWND donde Chromium dibuja la pagina (Chrome_RenderWidgetHostHWND). Si no esta, la ventana tal cual."""
+    hallado = [None]
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def revisar(h, _):
+        if hallado[0] is None and "Chrome_RenderWidgetHostHWND" in _clase(h):
+            hallado[0] = h
+        return True
+
+    try:
+        ctypes.windll.user32.EnumChildWindows(ctypes.c_void_p(hwnd), revisar, 0)
+    except Exception:
+        pass
+    return hallado[0] or hwnd
+
+
+def ventana_pagina(hwnd):
+    """El HWND de Chromium que dibuja la pagina (o la ventana tal cual si no se encuentra)."""
+    return _ventana_pagina(hwnd)
+
+
+def _en_region(caja, region):
+    return (caja[0] < region[2] and caja[2] > region[0]
+            and caja[1] < region[3] and caja[3] > region[1])
+
+
+def _recorrer(uia, raiz, region):
+    """Recorre el arbol de accesibilidad y devuelve textos, controles e imagenes dentro de 'region'."""
+    cam = ctypes.c_void_p()
+    if _metodo(uia, _U_CAMINANTE, ctypes.POINTER(ctypes.c_void_p))(ctypes.byref(cam)) != 0 or not cam.value:
+        _soltar(raiz)
+        return []
+    salida, pendientes, vistos = [], [raiz], 0
+    try:
+        while pendientes and vistos < 8000:
+            el = pendientes.pop()
+            vistos += 1
+            tipo = _tipo(el)
+            if tipo in _ROLES_TEXTO or tipo in _ROLES_CONTROL or tipo == IMAGEN:
+                caja = _caja(el)
+                if caja and _en_region(caja, region):
+                    texto = " ".join(_nombre(el).split())
+                    if tipo in _ROLES_TEXTO and texto:
+                        salida.append({"clase": "texto", "texto": texto, "caja": caja})
+                    elif tipo in _ROLES_CONTROL:
+                        rol = _ROLES_CONTROL[tipo]
+                        estado = _estado(el, rol) if tipo in (CASILLA, CIRCULO) else (
+                            "no se sabe" if tipo in (EDITAR, COMBO) else "")
+                        salida.append({"clase": "control", "tipo": rol, "etiqueta": texto,
+                                       "valor": "", "estado": estado, "caja": caja})
+                    elif tipo == IMAGEN and caja[2] - caja[0] >= 40 and caja[3] - caja[1] >= 30:
+                        salida.append({"clase": "imagen", "etiqueta": texto, "caja": caja})
+            hijo = ctypes.c_void_p()
+            hr = _metodo(cam.value, _C_PRIMERO, ctypes.c_void_p,
+                          ctypes.POINTER(ctypes.c_void_p))(el, ctypes.byref(hijo))
+            while hr == 0 and hijo.value:
+                pendientes.append(hijo.value)
+                siguiente = ctypes.c_void_p()
+                hr = _metodo(cam.value, _C_SIGUIENTE, ctypes.c_void_p,
+                              ctypes.POINTER(ctypes.c_void_p))(hijo.value, ctypes.byref(siguiente))
+                hijo = siguiente
+            _soltar(el)
+    finally:
+        _soltar(cam.value)
+    return salida
+
+
+def _agrupar(elementos):
+    """Junta los trozos de texto de una misma renglon (Chromium los parte en pedacitos)."""
+    items = sorted(elementos, key=lambda e: (e["caja"][1], e["caja"][0]))
+    lineas, vistos = [], set()
+    for e in items:
+        clave = (e["texto"],) + tuple(int(v // 2) for v in e["caja"])
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        x0, y0, x1, y1 = e["caja"]
+        alto = max(1, y1 - y0)
+        for linea in reversed(lineas[-120:]):
+            lx0, ly0, lx1, ly1 = linea["caja"]
+            lalto = max(1, ly1 - ly0)
+            encima = min(y1, ly1) - max(y0, ly0)
+            if encima <= 0.45 * min(alto, lalto):
+                continue
+            hueco = max(0, max(lx0, x0) - min(lx1, x1))
+            if hueco <= max(24, 2 * max(alto, lalto)):
+                linea["piezas"].append(e)
+                linea["caja"] = (min(lx0, x0), min(ly0, y0), max(lx1, x1), max(ly1, y1))
+                break
+        else:
+            lineas.append({"piezas": [e], "caja": e["caja"]})
+    for linea in lineas:
+        linea["piezas"].sort(key=lambda e: e["caja"][0])
+        linea["texto"] = " ".join(p["texto"] for p in linea["piezas"])
+    lineas.sort(key=lambda l: (l["caja"][1], l["caja"][0]))
+    return [{"texto": l["texto"], "caja": l["caja"]} for l in lineas if l["texto"]]
+
+
+def pagina(hwnd, region, punto=None):
+    """Lo que la pagina dice y donde, sin mirar los pixeles (para LockDown Browser).
+    'region' es (x0, y0, x1, y1) en pixeles de pantalla; 'punto' (x, y) prende la accesibilidad de Chromium.
+    Devuelve {'lineas': [...], 'controles': [...], 'imagenes': [...]} o None."""
+    uia = _uia()
+    if not uia or not hwnd:
+        return None
+    try:
+        if punto:
+            preparar(*punto)                   # Chromium prende su accesibilidad al recibir la consulta
+        h = _ventana_pagina(hwnd)
+        raiz = ctypes.c_void_p()
+        if _metodo(uia, 6, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))(
+                ctypes.c_void_p(h), ctypes.byref(raiz)) != 0 or not raiz.value:
+            return None
+        crudos = _recorrer(uia, raiz.value, region)      # (_recorrer suelta la raiz)
+        if not crudos and punto:
+            import time
+            time.sleep(0.08)
+            preparar(*punto)
+            if _metodo(uia, 6, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))(
+                    ctypes.c_void_p(h), ctypes.byref(raiz)) == 0 and raiz.value:
+                crudos = _recorrer(uia, raiz.value, region)
+        if not crudos and punto:
+            # Algunos CEF no cuelgan la pagina de la ventana: se llega por el elemento del punto y se
+            # sube hasta el documento (el arbol de accesibilidad completo).
+            actual = _en_punto(uia, *punto)
+            documento = None
+            for _ in range(24):
+                if not actual:
+                    break
+                if _tipo(actual) == DOCUMENTO:
+                    documento = actual
+                    break
+                padre = _padre(uia, actual)
+                _soltar(actual)
+                actual = padre
+            if documento:
+                crudos = _recorrer(uia, documento, region)
+            elif actual:
+                _soltar(actual)
+        textos = [e for e in crudos if e["clase"] == "texto"]
+        controles = [e for e in crudos if e["clase"] == "control"]
+        imagenes = [e for e in crudos if e["clase"] == "imagen"]
+        lineas = _agrupar(textos)
+        if not lineas and not controles and not imagenes:
+            return None
+        return {"lineas": lineas, "controles": controles, "imagenes": imagenes}
+    except Exception as e:
+        log.info("uia pagina: %s", e)
+        return None
+
+
+def controles_en(hwnd, left, top, w, h, punto=None):
+    """Controles reales de la pagina dentro de un rectangulo (campo, casilla, circulo, menu, boton)."""
+    datos = pagina(hwnd, (left, top, left + w, top + h), punto)
+    return datos["controles"] if datos else []
+
+
+def texto_en(hwnd, left, top, w, h, punto=None):
+    """Renglones reales de la pagina dentro de un rectangulo (para no depender de la captura)."""
+    datos = pagina(hwnd, (left, top, left + w, top + h), punto)
+    return datos["lineas"] if datos else []

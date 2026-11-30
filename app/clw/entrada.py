@@ -404,7 +404,26 @@ def foco_editable():
 
 
 def controles_en(left, top, w, h, punto=None):
-    return []
+    """Controles reales de la pagina (campo, casilla, circulo, menu, boton). En Windows solo se consultan
+    dentro de LockDown Browser, donde la captura de pantalla sale negra y hacen falta mas que nunca."""
+    try:
+        if not examen_en_lockdown():
+            return []
+        from . import uia
+        return uia.controles_en(ventana_al_frente(), left, top, w, h, punto)
+    except Exception:
+        return []
+
+
+def texto_pagina(left, top, w, h, punto=None):
+    """El texto real de la pagina, con su posicion (LockDown Browser no sale en las capturas)."""
+    try:
+        if not examen_en_lockdown():
+            return []
+        from . import uia
+        return uia.texto_en(ventana_al_frente(), left, top, w, h, punto)
+    except Exception:
+        return []
 
 
 def que_hay_en(x, y):

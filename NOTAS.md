@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.11.0 (sí lee la pregunta dentro de LockDown Browser en Windows)**
+
+- LockDown Browser protege su ventana: en Windows, cualquier captura de pantalla del examen sale **negra**. Por eso NO LIMIT decía "No vi ninguna pregunta ahí" aunque el clic sostenido sí llegara.
+- Ahora, cuando la ventana de enfrente es LockDown, NO LIMIT intenta primero una foto directa de la ventana (PrintWindow) y, si también sale negra, le pregunta a la **accesibilidad de Chromium** el texto y la posición de cada cosa (el mismo árbol que usan los lectores de pantalla) y arma la imagen con eso. Los clics y el panel flotante siguen igual.
+- Cuando la foto directa responde se ven también las imágenes y gráficas; si no, el respaldo de accesibilidad alcanza para las preguntas de puro texto.
+- En Mac y en los navegadores normales no cambia nada.
+
 **Nuevo en 2.10.0 (sí contesta dentro de navegadores de examen)**
 
 - Al tocar **INYECTAR**, Windows pregunta si dejar que NO LIMIT sea **administrador** (la pantalla de "¿Quiere permitir que esta aplicación de un editor desconocido haga cambios en el dispositivo?"). Acepta: NO LIMIT se vuelve a abrir solo, ya inyectado como administrador.

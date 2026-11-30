@@ -281,7 +281,10 @@ class Bot:
         self._cancelado()
         if not ub.hay:
             log.info("ubicar: sin pregunta | %s", ub.salida[:200])
-            self._emitir("actividad", "No vi ninguna pregunta ahí", "info")
+            oculta = motor.casi_negra(img) and bool(self._accesibilidad("examen_en_lockdown"))
+            self._emitir("actividad", "LockDown oculta la pantalla y no pude leerla. Abre NO LIMIT como "
+                         "administrador." if oculta else "No vi ninguna pregunta ahí",
+                         "error" if oculta else "info")
             return None
         lic = licencia.estado(self.config)
         if lic.plan == "basico" and ub.tipo in licencia.TIPOS_SOLO_PRO:
@@ -304,6 +307,7 @@ class Bot:
         texto = "FASE: CONTESTAR\n" + pista + cerebro.texto_cajas(cajas, campos, s, tam, (cpx, cpy), controles)
         if motor.describir_plano(plano, s):
             texto += "\n" + motor.describir_plano(plano, s)
+        texto += self._texto_pagina(left, top, region, (left + px, top + py), s)
         esfuerzo = "alto" if ub.tipo in cerebro.TIPOS_CALCULO else None
         salida, cortado = cerebro.llamar(preguntar, b64, mime, texto, "contestar", esfuerzo)
         t_ia = time.time() - t1
@@ -403,6 +407,30 @@ class Bot:
             c["caja"] = caja
             out.append(c)
         return out[:60]
+
+    def _texto_pagina(self, left, top, region, punto, s):
+        """En LockDown Browser la captura sale negra: se le da a la IA el texto real de la pagina, con
+        coordenadas en pixeles de la imagen (ya escaladas por 's'), para que no dependa solo de los pixeles."""
+        f = getattr(self.acciones, "texto_pagina", None)
+        if not f:
+            return ""
+        try:
+            x0, y0 = left + region[0], top + region[1]
+            w, h = region[2] - region[0], region[3] - region[1]
+            lineas = f(x0, y0, w, h, punto) or []
+        except Exception as e:
+            log.info("texto de la pagina: %s", e)
+            return ""
+        if not lineas:
+            return ""
+        filas = ["", "TEXTO REAL DE LA PANTALLA (la ventana del examen no sale en capturas). "
+                     "Coordenadas en pixeles de la imagen:"]
+        for linea in lineas[:160]:
+            a, b, c, d = linea["caja"]
+            x = ((a + c) / 2 - x0) * s
+            y = ((b + d) / 2 - y0) * s
+            filas.append(f"({int(x)},{int(y)}) {linea['texto']}")
+        return "\n".join(filas)
 
     def _reportar_plan(self, plan, ej):
         h = ej.hecho

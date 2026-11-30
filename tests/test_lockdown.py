@@ -1,0 +1,90 @@
+"""LockDown Browser protege su ventana: las capturas salen negras. La accesibilidad (UIA) si entrega el
+texto; con eso el motor arma una imagen. Estas pruebas no necesitan Windows ni el navegador: solo la logica
+de juntar renglones y de dibujar la pagina."""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
+
+from clw import motor, uia  # noqa: E402
+
+
+def prueba_agrupar_renglones():
+    """Los pedacitos de una misma linea se juntan; dos columnas y dos renglones no."""
+    elementos = [
+        {"texto": "¿Cuál es", "caja": (600, 300, 700, 320)},
+        {"texto": "la capital?", "caja": (702, 300, 820, 320)},
+        {"texto": "Ayuda", "caja": (50, 300, 120, 320)},          # otra columna, mismo renglon
+        {"texto": "a) Lima", "caja": (600, 340, 700, 360)},
+        {"texto": "b) Quito", "caja": (600, 380, 700, 400)},
+    ]
+    lineas = uia._agrupar(elementos)
+    textos = [l["texto"] for l in lineas]
+    assert "¿Cuál es la capital?" in textos, textos
+    assert "Ayuda" in textos, textos
+    assert "a) Lima" in textos and "b) Quito" in textos, textos
+    assert all("Ayuda" not in t or "capital" not in t for t in textos), textos
+
+
+def prueba_agrupar_quita_duplicados():
+    """Chromium a veces entrega el mismo texto dos veces (Texto dentro de Texto)."""
+    elementos = [
+        {"texto": "Misma opción", "caja": (100, 200, 250, 220)},
+        {"texto": "Misma opción", "caja": (100, 200, 250, 220)},
+    ]
+    lineas = uia._agrupar(elementos)
+    assert len(lineas) == 1 and lineas[0]["texto"] == "Misma opción", lineas
+
+
+def prueba_envolver_texto():
+    """Un parrafo largo se parte en renglones que caben en el ancho."""
+    from PIL import Image, ImageDraw
+
+    dib = ImageDraw.Draw(Image.new("RGB", (400, 200), "white"))
+    fuente = motor._fuente_pagina(14)
+    renglones = motor._envolver(dib, "palabra " * 40, fuente, 220)
+    assert len(renglones) > 1, renglones
+    assert all(dib.textlength(r, font=fuente) <= 220 for r in renglones), renglones
+
+
+def prueba_texto_de_la_pagina_para_la_ia():
+    """El texto real de la pagina (con sus coordenadas escaladas) llega en el mensaje a la IA."""
+    from clw.bot import Bot
+
+    class Acciones:
+        def texto_pagina(self, left, top, w, h, punto):
+            return [{"texto": "¿Cuánto es 2+2?", "caja": (10, 20, 200, 40)},
+                    {"texto": "a) 4", "caja": (10, 60, 100, 80)}]
+
+    class Falso:
+        acciones = Acciones()
+
+    clase = type("B", (), {"_texto_pagina": Bot._texto_pagina})
+    b = clase()
+    b.acciones = Acciones()
+    texto = b._texto_pagina(0, 0, (0, 0, 300, 200), (50, 50), 1.5)
+    assert "TEXTO REAL DE LA PANTALLA" in texto, texto
+    assert "(157,45) ¿Cuánto es 2+2?" in texto, texto
+    assert "(82,105) a) 4" in texto, texto
+
+
+def prueba_dibujar_pagina():
+    """La imagen reconstruida conserva tamano, texto, controles y el circulo rojo del puntero."""
+    datos = {
+        "lineas": [{"texto": "Pregunta de prueba", "caja": (20, 20, 300, 42)}],
+        "controles": [{"tipo": "circulo", "etiqueta": "Sí", "valor": "", "caja": (20, 60, 40, 80)},
+                       {"tipo": "campo", "etiqueta": "", "valor": "", "caja": (20, 100, 300, 130)}],
+        "imagenes": [{"etiqueta": "grafica", "caja": (20, 150, 180, 240)}],
+    }
+    im = motor._dibujar_pagina(datos, 0, 0, 400, 300, 200, 100)
+    assert im.size == (400, 300) and im.mode == "RGB"
+    # el puntero rojo esta donde se le dijo
+    r, g, b = im.getpixel((214, 100))
+    assert r > 180 and g < 80 and b < 80, (r, g, b)
+    # hay tinta oscura donde va el texto
+    zona = im.crop((18, 18, 310, 48)).convert("L")
+    assert zona.getextrema()[0] < 90, zona.getextrema()
+    # el campo y la imagen se dibujaron (no todo quedo blanco)
+    assert im.crop((20, 100, 300, 130)).convert("L").getextrema()[0] < 240
+    assert im.crop((20, 150, 180, 240)).convert("L").getextrema()[0] < 245

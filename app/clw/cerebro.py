@@ -269,15 +269,16 @@ def preparar_imagen(img, campos=(), puntero=None, lado=1568, tokens=1560, cajas=
 
 
 def _desc_control(c):
-    estado = ""
-    v = str(c.get("valor") or "")
-    if c["tipo"] in ("casilla", "circulo"):
-        estado = " (marcado)" if v in ("1", "True", "true") else " (sin marcar)"
-    elif c["tipo"] in ("campo", "menu") and v:
-        estado = f" (dice: {v[:40]})"
-    elif c["tipo"] == "campo":
-        estado = " (vacio)"
-    return f"{c['tipo']} '{c.get('etiqueta') or ''}'{estado}"
+    estado = str(c.get("estado") or "")
+    if not estado:
+        v = str(c.get("valor") or "")
+        if c["tipo"] in ("casilla", "circulo"):
+            estado = "marcado" if v in ("1", "True", "true") else "sin marcar"
+        elif c["tipo"] in ("campo", "menu") and v:
+            estado = f"dice: {v[:40]}"
+        elif c["tipo"] == "campo":
+            estado = "vacio"
+    return f"{c['tipo']} '{c.get('etiqueta') or ''}'" + (f" ({estado})" if estado else "")
 
 
 def texto_cajas(cajas, campos, s, tam, puntero=None, controles=()):
