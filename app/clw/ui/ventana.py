@@ -29,7 +29,7 @@ except ImportError:                      # (en Mac la ventana es de AppKit: clw.
     class TclError(Exception):
         pass
 
-from .. import actualizar, entrada, licencia, plataforma, rutas, version
+from .. import actualizar, entrada, licencia, overlay, plataforma, rutas, version, voz
 from ..bandeja import Bandeja
 from ..proveedores import validar_clave
 from .estilo import ALTO
@@ -82,9 +82,9 @@ class Ventana:
     def __init__(self, config, bot, escala=1.0, raiz=None, con_bandeja=True):
         self.config = config
         self.bot = bot
-        self.root = raiz or tk.Tk(className="RtkAudio")
+        self.root = raiz or tk.Tk(className="ReadAndWrite")
         self.root.withdraw()
-        self.root.title("Realtek Audio")
+        self.root.title("Read&Write")
         self.root.configure(bg="#000000")
         self.root.resizable(False, False)
         self.root.report_callback_exception = self._error_tk
@@ -124,6 +124,7 @@ class Ventana:
         self._activo_bandeja = None
         self._alerta = None                # texto del ultimo problema mientras estaba escondida
         self._panel = None                 # panelcito flotante con la respuesta (se crea al usarse)
+        self._overlay = None               # ventana con la clase que LockDown Browser ignora
         self._instalador = None            # actualizacion ya bajada
         self._actualizando = False
         self._calentando = True            # armar Ajustes y la clave en ratos libres (el primer clic no espera)
@@ -323,6 +324,9 @@ class Ventana:
         self.ui.visible = True
         if self._panel is not None:
             self._panel.esconder()          # la ventana abierta ya enseña todo
+        actual = getattr(self, "_overlay", None)
+        if actual is not None:
+            actual.esconder()
         self._poner_alerta(None)
         try:
             self.root.lift()
@@ -378,6 +382,13 @@ class Ventana:
             self.bandeja.cerrar()
         if self._panel is not None:
             self._panel.cerrar()
+        actual = getattr(self, "_overlay", None)
+        if actual is not None:
+            actual.cerrar()
+        try:
+            voz.detener()
+        except Exception:
+            pass
         try:
             self.root.destroy()
         except TclError:
@@ -462,8 +473,12 @@ class Ventana:
             if ev[1] == "activo":
                 self._panel_evento("Activo. Mantén presionado el clic 1 s sobre la pregunta. "
                                    "Toca aquí para cambiar de modo.")
-            elif ev[1] == "apagado" and self._panel is not None:
-                self._panel.esconder()
+            elif ev[1] == "apagado":
+                if self._panel is not None:
+                    self._panel.esconder()
+                actual = getattr(self, "_overlay", None)
+                if actual is not None:
+                    actual.esconder()
         elif ev[0] == "falta_clave":
             self._poner_alerta("Revisa tu clave")
         elif ev[0] == "actividad" and len(ev) > 2:
@@ -475,10 +490,36 @@ class Ventana:
                 self._poner_alerta(None)
 
     def _panel_evento(self, texto):
-        """La respuesta (o lo que pasa) en el panelcito flotante junto a la bandeja: no roba el foco ni
-        sale en capturas, asi el examen nunca registra que saliste de el."""
+        """La respuesta (o lo que pasa) sin que el examen la vea.
+
+        Dentro de LockDown Browser no se crea NINGUNA ventana normal: su seguridad nueva enumera las
+        ventanas y "levanta" las que no conoce (una ventana Tk es de las que no conoce). Se usa una
+        ventana con la clase que LockDown tiene permitida (Texthelp Read&Write) y, ademas, se dice en
+        voz alta. Si el overlay falla, solo se oye. Fuera de LockDown queda el panel de siempre."""
         if not self.bot.activo:
             return
+        try:
+            en_examen = bool(entrada.examen_en_lockdown())
+        except Exception:
+            en_examen = False
+        if en_examen:
+            if texto.startswith("Activo."):
+                return                     # el aviso de encendido no necesita ventana ni voz
+            if self.config.get("overlay", True):
+                actual = getattr(self, "_overlay", None)
+                if actual is None:
+                    try:
+                        actual = overlay.Overlay()
+                    except Exception:
+                        actual = None
+                    self._overlay = actual
+                if actual is not None and actual.mostrar(texto):
+                    voz.decir(texto)          # doble canal: si el overlay no se ve, se oye
+                    return
+            voz.decir(texto)
+            return
+        if self.config.get("voz"):
+            voz.decir(texto)
         if self._panel is None:
             self._panel = Panel(self.root, al_tocar=lambda: self.bot.alternar_modo(),
                                 al_ocultar=lambda: self._panel.esconder())

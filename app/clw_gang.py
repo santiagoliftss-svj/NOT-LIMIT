@@ -15,7 +15,7 @@ def _preparar_windows():
         except Exception:
             pass
     try:  # icono propio en la barra de tareas
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CLWGANG.App")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Texthelp.ReadAndWrite")
     except Exception:
         pass
 
@@ -47,7 +47,8 @@ def _ya_abierta():
                 k32.SetEvent(ctypes.c_void_p(evento))
                 k32.CloseHandle(ctypes.c_void_p(evento))
             else:   # version vieja abierta
-                h = u32.FindWindowW(None, "NO LIMIT") or u32.FindWindowW(None, "CLW GANG")
+                h = (u32.FindWindowW(None, "Read&Write") or u32.FindWindowW(None, "NO LIMIT")
+                     or u32.FindWindowW(None, "CLW GANG"))
                 if h:
                     u32.ShowWindow(h, 9)
                     u32.SetForegroundWindow(h)

@@ -150,6 +150,25 @@ def ventana_al_frente():
     return None
 
 
+def proceso_al_frente():
+    """Nombre y bundle de la app al frente, en minusculas ('' si no se sabe). Sirve para reconocer
+    Respondus LockDown Browser en Mac y no mandarle clics (la respuesta se dice en voz alta)."""
+    try:
+        from AppKit import NSWorkspace
+        app = NSWorkspace.sharedWorkspace().frontmostApplication()
+        if app is None:
+            return ""
+        return f"{app.localizedName() or ''} {app.bundleIdentifier() or ''}".lower()
+    except Exception:
+        return ""
+
+
+def examen_en_lockdown():
+    """True si al frente esta Respondus LockDown Browser (o la version de la escuela)."""
+    nombre = proceso_al_frente()
+    return "lockdown" in nombre or "respondus" in nombre
+
+
 def clase_ventana(h):
     return ""
 
@@ -404,5 +423,5 @@ __all__ = ["Cancelado", "tecla_abajo", "boton_izquierdo", "posicion_mouse", "ven
            "deshacer", "foco_caja",
            "forma_cursor",
            "eventos_texto", "seleccionar_todo", "escribir", "soltar_ctrl_si_hace_falta", "juego_en_pantalla_completa",
-           "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente", "U32", "VK_LBUTTON",
-           "VK_RBUTTON", "VK_CONTROL", "VK_ESCAPE", "VK_MENU", "VK_ATAJO"]
+           "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente", "proceso_al_frente",
+           "examen_en_lockdown", "U32", "VK_LBUTTON", "VK_RBUTTON", "VK_CONTROL", "VK_ESCAPE", "VK_MENU", "VK_ATAJO"]

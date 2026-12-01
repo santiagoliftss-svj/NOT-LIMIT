@@ -1,3 +1,3 @@
-VERSION = "2.11.1"
+VERSION = "2.12.0"
 REPO = "santiagoliftss-svj/NOT-LIMIT"
 PAGINA = "https://santiagoliftss-svj.github.io/NOT-LIMIT/"

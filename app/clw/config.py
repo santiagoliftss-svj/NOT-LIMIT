@@ -20,6 +20,8 @@ _PREDETERMINADO = {
     "modo_preciso": True,
     "comprobar": True,                 # las de calcular se resuelven dos veces (y se desempata si no cuadran)
     "guardar_capturas": True,
+    "voz": False,              # leer la respuesta en voz alta fuera de LockDown Browser
+    "overlay": True,            # dentro de LockDown: ventana con clase permitida (si no, solo voz)
     "modelos_propios": {},   # para cambiar el id de un modelo sin actualizar la app
     "aviso_bandeja": False,
 }

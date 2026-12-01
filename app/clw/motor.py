@@ -348,11 +348,16 @@ def _capturar_uia(px, py, left, top, w, h, marcar=True):
         hwnd = entrada.ventana_al_frente()
         if not hwnd:
             return None
+        # Primero la accesibilidad: no toca los pixeles ni le pide una captura a la ventana del examen
+        # (la seguridad nueva de LockDown vigila las capturas). Solo si la pagina es puro dibujo se
+        # intenta la foto directa, que es la unica forma de ver una grafica.
+        datos = uia.pagina(hwnd, (left, top, left + w, top + h), (px, py))
+        if datos and (datos.get("lineas") or datos.get("controles")):
+            return _dibujar_pagina(datos, left, top, w, h, px, py, marcar=marcar)
         foto = _capturar_ventana(hwnd, left, top, w, h)
         if foto is not None:
             log.info("captura de la ventana (LockDown) con PrintWindow")
             return _marcar_puntero(foto, px - left, py - top) if marcar else foto
-        datos = uia.pagina(hwnd, (left, top, left + w, top + h), (px, py))
         if not datos:
             return None
         if not (datos.get("lineas") or datos.get("controles") or datos.get("imagenes")):

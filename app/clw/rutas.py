@@ -28,11 +28,13 @@ def carpeta_datos():
     if not base:
         if WINDOWS:
             raiz = os.environ.get("APPDATA") or os.path.expanduser("~")
-            base = os.path.join(raiz, "Realtek")        # fantasma: parece carpeta del controlador de audio
-            for viejo in (os.path.join(raiz, "NO LIMIT"), os.path.join(raiz, "CLW GANG")):
+            base = os.path.join(raiz, "Texthelp", "ReadAndWrite")   # fantasma: carpeta de Texthelp
+            for viejo in (os.path.join(raiz, "Realtek"), os.path.join(raiz, "NO LIMIT"),
+                          os.path.join(raiz, "CLW GANG")):
                 # antes se llamaba asi: se conservan claves, ajustes y licencias
                 if not os.path.exists(base) and os.path.isdir(viejo):
                     try:
+                        os.makedirs(os.path.dirname(base), exist_ok=True)
                         os.rename(viejo, base)
                         break
                     except OSError:

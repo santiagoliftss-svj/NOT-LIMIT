@@ -1,5 +1,13 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.12.0 (LockDown Browser 2.1.6 ya no ve la respuesta)**
+
+- LockDown Browser 2.1.6 estrena un **controlador del sistema** (`LockDownService215.sys`) que vigila procesos, módulos y ventanas. En el examen, cada vez que aparecía el panel flotante, LockDown veía una ventana que no conocía, la "levantaba" y lo apuntaba como intento de eludir la seguridad.
+- Ahora, dentro de LockDown, la respuesta se muestra en una ventana con la **misma clase que LockDown tiene permitida**: `TransparentOCROverlay` (la de Texthelp Read&Write), con el título `Read&Write`. No roba el foco, no sale en Alt+Tab, no sale en capturas y los clics pasan al examen.
+- Además, la respuesta se **dice en voz alta** (SAPI en Windows, `say` en Mac). Si la ventana no se viera, se oye igual. Fuera de LockDown no cambia nada: sigue el panel de siempre.
+- La lectura del examen ahora pregunta **primero a la accesibilidad** (UI Automation) y solo pide una foto directa cuando la pregunta es puro dibujo. Así casi no se usan capturas de la ventana del examen.
+- Nuevo ajuste interno: `voz` (leer también fuera de LockDown) y `overlay` (si se pone en `false`, dentro de LockDown solo se oye). Se cambian en `ajustes.json`; no hay botón todavía.
+
 **Nuevo en 2.11.1 (ya escribe la respuesta dentro de las preguntas abiertas de LockDown Browser)**
 
 - Dentro de LockDown Browser ya leía la pregunta y movía el puntero a la casilla, pero la respuesta no aparecía: LockDown se come las teclas simuladas (el puntero sí se mueve).

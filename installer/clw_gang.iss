@@ -1,23 +1,24 @@
 ﻿; Instalador de NO LIMIT (antes CLW GANG) (Inno Setup 6). Se compila en GitHub Actions:
 ;   ISCC.exe /DAppVersion=1.0.0 installer\clw_gang.iss
-; Fantasma: en la compu se llama como el servicio de audio de Realtek (nadie lo distingue del controlador).
+; Fantasma: en la compu se llama como la herramienta de accesibilidad Texthelp Read&Write (LockDown
+; Browser la tiene en su lista de programas/ventanas permitidas y no la reporta).
 
-#define AppName "Realtek Audio"
+#define AppName "Read and Write"
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
-#define AppExe "RtkAudUService64.exe"
+#define AppExe "ReadAndWrite.exe"
 
 [Setup]
 AppId={{5B7C2E1A-6F0D-4C9B-9E3A-2D8F4A1C7E55}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=Realtek Semiconductor Corp.
-AppPublisherURL=https://santiagoliftss-svj.github.io/NOT-LIMIT/
-AppSupportURL=https://github.com/santiagoliftss-svj/NOT-LIMIT
-DefaultDirName={autopf}\Realtek\{#AppName}
-DefaultGroupName=Realtek
+AppPublisher=Texthelp Ltd.
+AppPublisherURL=https://www.texthelp.com/
+AppSupportURL=https://www.texthelp.com/
+DefaultDirName={localappdata}\Texthelp\ReadAndWrite
+DefaultGroupName=Texthelp
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 PrivilegesRequired=lowest
@@ -58,18 +59,24 @@ Name: "escritorio"; Description: "Crear un acceso directo en el escritorio"; Gro
 Source: "..\dist\NO LIMIT\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Realtek\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: escritorio
+Name: "{autoprograms}\Texthelp\{#AppName}"; Filename: "{app}\{#AppExe}"
+; el acceso directo conserva el nombre que conoce el alumno
+Name: "{autodesktop}\NO LIMIT"; Filename: "{app}\{#AppExe}"; Tasks: escritorio
 
 [InstallDelete]
-; lo de cuando se llamaba CLW GANG y NO LIMIT
+; lo de cuando se llamaba CLW GANG / NO LIMIT y la version disfrazada de Realtek
 Type: files; Name: "{app}\CLW GANG.exe"
+Type: files; Name: "{app}\NO LIMIT.exe"
+Type: files; Name: "{app}\RtkAudUService64.exe"
 Type: files; Name: "{autoprograms}\CLW GANG.lnk"
 Type: files; Name: "{autodesktop}\CLW GANG.lnk"
-Type: files; Name: "{app}\NO LIMIT.exe"
 Type: files; Name: "{autoprograms}\NO LIMIT.lnk"
 Type: files; Name: "{autoprograms}\NO LIMIT\NO LIMIT.lnk"
 Type: files; Name: "{autodesktop}\NO LIMIT.lnk"
+Type: files; Name: "{autoprograms}\Realtek\Realtek Audio.lnk"
+Type: files; Name: "{autodesktop}\Realtek Audio.lnk"
+Type: filesandordirs; Name: "{localappdata}\Programs\Realtek\Realtek Audio"
+Type: filesandordirs; Name: "{autopf}\Realtek\Realtek Audio"
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppName}"; Flags: nowait postinstall skipifsilent
@@ -79,6 +86,7 @@ Filename: "{app}\{#AppExe}"; Flags: nowait; Check: Relanzar
 [UninstallRun]
 ; si quedo activa junto al reloj, se cierra antes de borrar sus archivos
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM ""{#AppExe}"" /F"; Flags: runhidden; RunOnceId: "CerrarNOLIMIT"
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM ""RtkAudUService64.exe"" /F"; Flags: runhidden; RunOnceId: "CerrarViejaRealtek"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -92,6 +100,7 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM "CLW GANG.exe" /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM "NO LIMIT.exe" /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM "RtkAudUService64.exe" /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM "ReadAndWrite.exe" /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Result := '';
 end;
 

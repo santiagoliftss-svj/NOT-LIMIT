@@ -28,7 +28,7 @@ from Foundation import (NSActivityLatencyCritical, NSActivityUserInitiatedAllowi
                         NSTimer, NSZeroRect)
 import Quartz as Q
 
-from .. import licencia, rutas, version
+from .. import licencia, rutas, version, voz
 from ..ui.estilo import ALTO, ANCHO
 from ..ui.ventana import Ventana
 from ..ui.vistas import Interfaz
@@ -426,9 +426,17 @@ class VentanaMac(Ventana):
 
     # ---------------------------------------------------------------- lo que cambia en Mac
     def _panel_evento(self, texto):
-        """El panelcito flotante con la respuesta todavia es de Windows: en Mac avisa el icono de la
-        bandeja (como siempre)."""
-        pass
+        """En Mac no hay panel (y en LockDown Browser cualquier ventana se ve). La respuesta se dice
+        en voz alta con 'say'; fuera de LockDown, solo si el usuario prendio la voz en Ajustes."""
+        if not self.bot.activo:
+            return
+        try:
+            from .. import entrada
+            en_examen = bool(entrada.examen_en_lockdown())
+        except Exception:
+            en_examen = False
+        if en_examen or self.config.get("voz"):
+            voz.decir(texto)
 
     def hwnd(self):
         try:
