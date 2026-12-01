@@ -6,6 +6,10 @@ import worker, { Cuentas, normalizar, rapida } from "./worker.js";
 
 let reloj = Date.parse("2026-11-20T18:00:00Z");
 Date.now = () => reloj;
+// las esperas de los reintentos se apuntan y se hacen de inmediato (asi la prueba no espera 3 s de verdad)
+const esperas = [];
+const setTimeoutReal = globalThis.setTimeout;
+globalThis.setTimeout = (f, ms) => { esperas.push(ms); return setTimeoutReal(f, 0); };
 
 function sqlFalso() {
   const db = new DatabaseSync(":memory:");
@@ -38,8 +42,9 @@ let lista = {
 };
 let geminiPedidos = [];
 let otrosPedidos = [];
-let geminiResp = () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }],
-                                                       usageMetadata: { promptTokenCount: 4000, candidatesTokenCount: 300, thoughtsTokenCount: 100 } }), { status: 200 });
+const geminiOk = () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }],
+                                                     usageMetadata: { promptTokenCount: 4000, candidatesTokenCount: 300, thoughtsTokenCount: 100 } }), { status: 200 });
+let geminiResp = geminiOk;
 
 const fetchReal = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
@@ -68,14 +73,15 @@ const env = {
   CUENTAS: { idFromName: () => "todas", get: () => ({ fetch: (u, i) => cuaderno.fetch(new Request(u, i)) }) },
 };
 
-async function pedir(ruta, { codigo, equipo = "compu-A", pid = "p1", modelo = "gemini-flash-latest", metodo, peso } = {}) {
+async function pedir(ruta, { codigo, equipo = "compu-A", pid = "p1", modelo = "gemini-flash-latest", metodo, peso, cuerpo: enviar } = {}) {
   const h = { "x-nl-codigo": codigo || "", "x-nl-equipo": equipo, "x-nl-pregunta": pid };
   if (peso) h["x-nl-peso"] = String(peso);
   const esIA = ruta === "ia";
   let url = `https://srv${ruta}`, cuerpo;
-  if (esIA && modelo.startsWith("claude")) { url = "https://srv/v1/messages"; cuerpo = { model: modelo, messages: [] }; }
-  else if (esIA && modelo.startsWith("gpt")) { url = "https://srv/v1/chat/completions"; cuerpo = { model: modelo, messages: [] }; }
-  else if (esIA) { url = `https://srv/v1beta/models/${modelo}:generateContent`; cuerpo = { contents: [] }; }
+  if (esIA && modelo.startsWith("claude")) { url = "https://srv/v1/messages"; cuerpo = { model: modelo, max_tokens: 200, messages: [{ role: "user", content: [{ type: "text", text: "hola" }] }] }; }
+  else if (esIA && modelo.startsWith("gpt")) { url = "https://srv/v1/chat/completions"; cuerpo = { model: modelo, messages: [{ role: "user", content: "hola" }] }; }
+  else if (esIA) { url = `https://srv/v1beta/models/${modelo}:generateContent`; cuerpo = { contents: [{ role: "user", parts: [{ text: "hola" }] }] }; }
+  if (enviar) cuerpo = enviar;
   const r = await worker.fetch(new Request(url, { method: metodo || (esIA ? "POST" : "GET"), headers: h,
                                                    body: esIA && !metodo ? JSON.stringify(cuerpo) : undefined }), env, ctx);
   await Promise.all(pendientes.splice(0));
@@ -156,7 +162,8 @@ ver("si la app no avisa el peso, Opus igual cobra su 5", r.j.usadas === 12, r.t)
 r = await pedir("ia", { codigo: C.pro, pid: "o1", modelo: "claude-opus-5-5" });
 ver("Pro pidiendo Opus -> 403 es del Premium", r.status === 403 && /plan Premium/.test(r.j.error.message), r.t);
 r = await pedir("ia", { codigo: C.pre, pid: "g1", modelo: "gpt-6-luna" });
-ver("ChatGPT sin clave del dueno -> 503 'elige otra IA'", r.status === 503 && r.j.error.tipo === "ia" && /ChatGPT/.test(r.j.error.message), r.t);
+ver("ChatGPT sin clave -> contesta Gemini de respaldo, dicho como ChatGPT", r.status === 200 && r.h.get("x-nl-respaldo") === "gemini" &&
+    r.h.get("x-nl-modelo") === "gemini-flash-latest" && r.j.choices[0].message.content === "ok", r.t);
 env.OPENAI_KEY = "sk-SECRETA-OPENAI";
 r = await pedir("ia", { codigo: C.pre, pid: "g1", modelo: "gpt-6-luna" });
 ver("ChatGPT con clave va a OpenAI con Bearer", r.status === 200 && otrosPedidos.at(-1).url === "https://openai.prueba/v1/chat/completions" &&
@@ -217,20 +224,106 @@ ver("con una ligera si pasa", r.status === 200, r.t);
 // --- errores de Gemini
 geminiResp = () => new Response(JSON.stringify({ error: { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" } }), { status: 400 });
 r = await pedir("ia", { codigo: C.due, pid: "g1" });
-ver("clave del dueno mala -> 503 'elige otra' sin decir nada de la clave", r.status === 503 && !/API key not valid/.test(r.t), r.t);
+ver("clave del dueno mala -> contesta ChatGPT de respaldo sin decir nada de la clave",
+    r.status === 200 && r.h.get("x-nl-respaldo") === "openai" && !/API key not valid/.test(r.t), r.t);
 geminiResp = () => new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the API." } }), { status: 400 });
 r = await pedir("ia", { codigo: C.due, pid: "g1b" });
-ver("sin saldo del dueno -> 503 sin decir del saldo", r.status === 503 && !/credit/.test(r.t), r.t);
+ver("sin saldo del dueno -> contesta ChatGPT de respaldo sin decir del saldo",
+    r.status === 200 && r.h.get("x-nl-respaldo") === "openai" && !/credit/.test(r.t), r.t);
 geminiResp = () => new Response(JSON.stringify({ error: { code: 400, message: "Unknown name \"thinkingLevel\"", status: "INVALID_ARGUMENT" } }), { status: 400 });
 r = await pedir("ia", { codigo: C.due, pid: "g2" });
-ver("400 de variante pasa tal cual (la app prueba otra)", r.status === 400 && /thinkingLevel/.test(r.t), r.t);
+ver("400 de variante pasa tal cual (la app prueba otra, no se respalda)", r.status === 400 && /thinkingLevel/.test(r.t) && !r.h.get("x-nl-respaldo"), r.t);
+let antes = geminiPedidos.length;
+esperas.length = 0;
 geminiResp = () => new Response("{}", { status: 429 });
 r = await pedir("ia", { codigo: C.due, pid: "g3" });
-ver("429 de Gemini -> 429 limite", r.status === 429 && r.j.error.tipo === "limite", r.t);
+ver("429 de Gemini: 3 intentos (1 s y 2 s) y luego contesta el respaldo",
+    r.status === 200 && geminiPedidos.length === antes + 3 && esperas.join(",") === "1000,2000" && r.h.get("x-nl-respaldo") === "openai", r.t);
+antes = geminiPedidos.length;
+esperas.length = 0;
+let caidas = 0;
+geminiResp = () => (++caidas < 3 ? new Response("{}", { status: 503 }) : geminiOk());
+r = await pedir("ia", { codigo: C.due, pid: "g5" });
+ver("5xx: reintenta y la misma IA contesta sin respaldo",
+    r.status === 200 && geminiPedidos.length === antes + 3 && esperas.join(",") === "1000,2000" && !r.h.get("x-nl-respaldo"), r.t);
+
+// --- respaldo entre IAs (convirtiendo pedido y respuesta, y cobrando a la que contesto)
+lista = { ...lista, limites: { pro: 5, premium: 1000 } };   // (que le alcance al Premium para las pruebas del respaldo)
+avanzar(61 * 1000);   // (que se vuelva a bajar la lista)
+esperas.length = 0;
+geminiResp = () => new Response("{}", { status: 503 });
+const pedidoGemini = {
+  systemInstruction: { parts: [{ text: "sistema" }] },
+  contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/png", data: "QUJD" } }, { text: "¿qué dice?" }] }],
+  generationConfig: { temperature: 0.2, maxOutputTokens: 512, thinkingConfig: { thinkingLevel: "low" } },
+};
+antes = otrosPedidos.length;
+r = await pedir("ia", { codigo: C.due, pid: "cv1", cuerpo: pedidoGemini });
+const aChat = otrosPedidos.slice(antes).find((p) => p.url.startsWith("https://openai.prueba"));
+const bChat = aChat ? aChat.body : { messages: [{}, { content: [] }] };
+ver("respaldo Gemini->ChatGPT: sistema, imagen, texto y max tokens (sin thinkingConfig)",
+    r.status === 200 && aChat && bChat.messages[0].role === "system" && bChat.messages[0].content === "sistema" &&
+    bChat.messages[1].content[0].image_url.url === "data:image/png;base64,QUJD" && bChat.messages[1].content[1].text === "¿qué dice?" &&
+    bChat.max_completion_tokens === 512 && bChat.temperature === 0.2 && !("thinkingConfig" in bChat), JSON.stringify(bChat));
+ver("y la respuesta viene dicha como Gemini", r.j.candidates && r.j.candidates[0].content.parts[0].text === "hola" &&
+    r.j.usageMetadata.promptTokenCount === 3000 && r.h.get("x-nl-modelo") === "gpt-6-luna", r.t);
+
+// se cobra con el precio de ChatGPT (0.50/4.00), no con el de Gemini (1.50/7.50): 3000 in + 200 out = 0.23 centavos de dolar
+r = await pedir("/admin", { codigo: C.due });
+const antesCent = (r.j.clientes.find((c) => c.num === 907) || {}).centavos || 0;
+r = await pedir("ia", { codigo: C.due, pid: "cv1b", cuerpo: pedidoGemini });
+r = await pedir("/admin", { codigo: C.due });
+const gasto = ((r.j.clientes.find((c) => c.num === 907) || {}).centavos || 0) - antesCent;
+ver("se cobra segun la IA que contesto (precio de ChatGPT)", Math.abs(gasto - 0.23) < 0.001, String(gasto));
+
+// Claude cae -> pregunta a Gemini (el de su mismo nivel) y contesta dicho como Claude
+const claudeGuardada = env.CLAUDE_KEY;
+delete env.CLAUDE_KEY;
+geminiResp = geminiOk;
+const pedidoClaude = { model: "claude-sonnet-5-5", max_tokens: 1234, system: "S",
+  messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: "QUJD" } }, { type: "text", text: "t" }] }] };
+antes = geminiPedidos.length;
+r = await pedir("ia", { codigo: C.pre, pid: "cv2", modelo: "claude-sonnet-5-5", cuerpo: pedidoClaude });
+const aGem = geminiPedidos.slice(antes).find((p) => p.url.includes("gemini-pro-latest"));
+const bGem = aGem ? JSON.parse(aGem.body) : { contents: [{ parts: [] }] };
+ver("respaldo Claude->Gemini: mismo nivel (Pro) y pedido convertido",
+    r.status === 200 && aGem && aGem.key === "CLAVE-SECRETA-DEL-DUENO" && bGem.systemInstruction.parts[0].text === "S" &&
+    bGem.contents[0].parts[0].inlineData.data === "QUJD" && bGem.contents[0].parts[1].text === "t" &&
+    bGem.generationConfig.maxOutputTokens === 1234, JSON.stringify(bGem));
+ver("y la respuesta viene dicha como Claude", r.j.content && r.j.content[0].text === "ok" && r.j.stop_reason === "end_turn" &&
+    r.j.model === "claude-sonnet-5-5" && r.h.get("x-nl-respaldo") === "gemini", r.t);
+env.CLAUDE_KEY = claudeGuardada;
+
+// si contesta una de respaldo mas ligera, la pregunta se cobra con su peso (Opus 5 -> Gemini Pro 2)
+delete env.CLAUDE_KEY;
+r = await pedir("/estado", { codigo: C.pre });
+const usadasAntes = r.j.usadas;
+r = await pedir("ia", { codigo: C.pre, pid: "cv3", modelo: "claude-opus-5-5" });
+const respuesta = r;
+r = await pedir("/estado", { codigo: C.pre });
+ver("si contesta una mas ligera se cobra su peso (2, no 5)",
+    respuesta.status === 200 && respuesta.h.get("x-nl-respaldo") === "gemini" && r.j.usadas === usadasAntes + 2, r.t);
+env.CLAUDE_KEY = claudeGuardada;
+
+// el plan manda: Basico solo tiene Gemini Flash Lite, asi que no hay con quien respaldarse
+geminiResp = () => new Response("{}", { status: 503 });
+esperas.length = 0;
+antes = geminiPedidos.length;
+r = await pedir("ia", { codigo: C.bas, pid: "rb", modelo: "gemini-flash-lite-latest" });
+ver("Basico sin otra IA del plan: 3 intentos y 503, sin respaldo",
+    r.status === 503 && geminiPedidos.length === antes + 3 && esperas.join(",") === "1000,2000" && !r.h.get("x-nl-respaldo"), r.t);
+geminiResp = geminiOk;
+
 delete env.GEMINI_KEY;
 r = await pedir("ia", { codigo: C.due, pid: "g4" });
-ver("sin GEMINI_KEY -> 503 claro", r.status === 503 && /Gemini/.test(r.t), r.t);
+ver("sin GEMINI_KEY -> contesta el respaldo, dicho como Gemini",
+    r.status === 200 && r.h.get("x-nl-respaldo") === "openai" && r.j.candidates && r.j.candidates[0].content.parts[0].text === "hola", r.t);
 env.GEMINI_KEY = "CLAVE-SECRETA-DEL-DUENO";
+const guardadas = { g: env.GEMINI_KEY, c: env.CLAUDE_KEY, o: env.OPENAI_KEY };
+delete env.GEMINI_KEY; delete env.CLAUDE_KEY; delete env.OPENAI_KEY;
+r = await pedir("ia", { codigo: C.due, pid: "g6" });
+ver("sin ninguna clave -> 503 claro", r.status === 503 && /Gemini/.test(r.t) && !r.h.get("x-nl-respaldo"), r.t);
+env.GEMINI_KEY = guardadas.g; env.CLAUDE_KEY = guardadas.c; env.OPENAI_KEY = guardadas.o;
 
 // --- dueno
 r = await pedir("/admin", { codigo: C.pro });

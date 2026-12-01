@@ -6,7 +6,10 @@
 //   3. cuenta las preguntas del mes (y del dia) contra el limite del plan,
 //   4. revisa que la IA que eligio venga en su plan (las caras cuentan por mas de una pregunta),
 //   5. llama a esa IA (Gemini, Claude o ChatGPT) con la clave del dueno (secretos GEMINI_KEY, CLAUDE_KEY y
-//      OPENAI_KEY: nunca salen de aqui) y regresa la respuesta tal cual.
+//      OPENAI_KEY: nunca salen de aqui) y regresa la respuesta tal cual,
+//   6. si esa IA responde 429 o 5xx, reintenta (a 1 s y a 2 s); si sigue caida o ya no tiene saldo, le
+//      pregunta a otra IA del plan (Gemini -> ChatGPT -> Claude), convirtiendo el pedido y la respuesta, y
+//      cobra segun la IA que contesto.
 //
 // Todo lo que se guarda (uso, compus) vive en un Durable Object con SQLite ("Cuentas").
 
@@ -200,6 +203,208 @@ export function usoDe(ia, texto) {
 const SIN_SALDO = /credit balance|insufficient_quota|exceeded your current quota|billing|payment/i;
 const CLAVE_MALA = /api key|api_key|x-api-key|authentication|permission|incorrect api key/i;
 
+// ---------------------------------------------------------------- reintentos y respaldo entre IAs
+
+const ESPERAS = [1000, 2000];   // 429 o 5xx: se reintenta a 1 s y a 2 s
+const ORDEN_RESPALDO = ["gemini", "openai", "claude"];
+// de que IA es cada modelo y que tan caro es (solo se respalda con una del mismo nivel o mas ligera)
+const IA_DE = {
+  "gemini-flash-lite-latest": "gemini", "gemini-flash-latest": "gemini", "gemini-pro-latest": "gemini",
+  "claude-haiku-5-5": "claude", "claude-sonnet-5-5": "claude", "claude-opus-5-5": "claude",
+  "gpt-6-luna": "openai", "gpt-6.1-terra": "openai",
+};
+const NIVEL_IA = { "gemini-flash-lite-latest": 0, "gemini-flash-latest": 1, "claude-haiku-5-5": 1, "gpt-6-luna": 1,
+                    "gemini-pro-latest": 2, "claude-sonnet-5-5": 2, "gpt-6.1-terra": 2, "claude-opus-5-5": 3 };
+
+function dormir(ms) {
+  return new Promise((listo) => setTimeout(listo, ms));
+}
+
+function destinoDe(ia, modelo) {
+  if (ia === "gemini") return `/v1beta/models/${modelo}:generateContent`;
+  return ia === "claude" ? "/v1/messages" : "/v1/chat/completions";
+}
+
+function cabeceras(ia, clave, req) {
+  const cab = { "content-type": "application/json" };
+  if (ia === "gemini") cab["x-goog-api-key"] = clave;
+  if (ia === "claude") {
+    cab["x-api-key"] = clave;
+    cab["anthropic-version"] = req.headers.get("anthropic-version") || "2023-06-01";
+  }
+  if (ia === "openai") cab.authorization = `Bearer ${clave}`;
+  return cab;
+}
+
+function reintentar(r) {
+  return !r || r.status === 429 || r.status >= 500;   // (ni contesto, o esta saturada)
+}
+
+function caida(status, texto) {
+  return status === 401 || status === 403 || status === 404 || status === 429 || status >= 500 ||
+         SIN_SALDO.test(texto) || CLAVE_MALA.test(texto);
+}
+
+async function conReintentos(url, cab, cuerpo) {
+  for (let i = 0; ; i++) {
+    let r = null, texto = "";
+    try {
+      r = await fetch(url, { method: "POST", headers: cab, body: cuerpo });
+      texto = await r.text();
+    } catch {
+      r = null;
+    }
+    if (r && r.ok) return { r, texto };
+    if (!reintentar(r) || i >= ESPERAS.length) return { r, texto };
+    await dormir(ESPERAS[i]);
+  }
+}
+
+// a que IAs se le puede preguntar si se cae la que pidio la app (sin salirse del plan: misma IA de su plan y
+// que no cueste mas preguntas que la que fallo)
+export function respaldosDe(modelo, estado) {
+  const peso = PESOS[modelo] || 1;
+  const disponibles = Object.keys(NOMBRE_MODELO)
+    .filter((m) => m !== modelo && permitido(m, estado) && (PESOS[m] || 1) <= peso);
+  const orden = [];
+  for (const ia of ORDEN_RESPALDO) {
+    if (IA_DE[modelo] === ia) continue;
+    const suyos = disponibles.filter((m) => IA_DE[m] === ia).sort((a, b) => (NIVEL_IA[b] ?? 1) - (NIVEL_IA[a] ?? 1));
+    if (suyos.length) orden.push(suyos[0]);   // (el mas parecido al que fallo)
+  }
+  return orden;
+}
+
+// el pedido en una forma comun (sistema, mensajes, imagenes) para poder decirlo como otra IA
+function aNeutro(ia, j) {
+  const n = { sistema: "", mensajes: [], max: 0, temperatura: null };
+  const bloques = (c) => {
+    if (typeof c === "string") return c ? [{ t: c }] : [];
+    if (!Array.isArray(c)) return [];
+    const fuera = [];
+    for (const b of c) {
+      if (!b || typeof b !== "object") continue;
+      if (typeof b.text === "string") fuera.push({ t: b.text });
+      else if (b.inlineData || b.inline_data) {
+        const d = b.inlineData || b.inline_data;
+        if (d && d.data) fuera.push({ img: d.mimeType || d.mime_type || "image/png", b64: d.data });
+      } else if (b.source && b.source.data) {
+        fuera.push({ img: b.source.media_type || "image/png", b64: b.source.data });
+      } else if (b.image_url) {
+        const u = String((b.image_url && b.image_url.url) || b.image_url);
+        const m = u.match(/^data:([^;]+);base64,(.+)$/s);
+        if (m) fuera.push({ img: m[1], b64: m[2] });
+      }
+    }
+    return fuera;
+  };
+  const mete = (rol, contenido) => {
+    const bs = bloques(contenido);
+    if (bs.length) n.mensajes.push({ rol, bloques: bs });
+  };
+  if (ia === "gemini") {
+    const s = j.systemInstruction || j.system_instruction || j.system;
+    n.sistema = bloques((s && s.parts) || s).map((b) => b.t || "").filter(Boolean).join("\n");
+    for (const c of j.contents || []) mete(c.role === "model" ? "assistant" : "user", c.parts);
+    const g = j.generationConfig || {};
+    n.max = g.maxOutputTokens || 0;
+    n.temperatura = Number.isFinite(g.temperature) ? g.temperature : null;
+  } else if (ia === "claude") {
+    n.sistema = bloques(j.system).map((b) => b.t || "").filter(Boolean).join("\n");
+    for (const m of j.messages || []) mete(m.role === "assistant" ? "assistant" : "user", m.content);
+    n.max = j.max_tokens || 0;
+    n.temperatura = Number.isFinite(j.temperature) ? j.temperature : null;
+  } else {
+    for (const m of j.messages || []) {
+      if (m.role === "system") {
+        const s = bloques(m.content).map((b) => b.t || "").filter(Boolean).join("\n");
+        if (s) n.sistema = n.sistema ? n.sistema + "\n" + s : s;
+        continue;
+      }
+      mete(m.role === "assistant" ? "assistant" : "user", m.content);
+    }
+    n.max = j.max_completion_tokens || j.max_tokens || 0;
+    n.temperatura = Number.isFinite(j.temperature) ? j.temperature : null;
+  }
+  return n;
+}
+
+// ese pedido, dicho como la IA de respaldo (sin las variantes de "pensar" que no entiende)
+function deNeutro(ia, modelo, n) {
+  if (ia === "gemini") {
+    const cfg = {};
+    if (n.max) cfg.maxOutputTokens = n.max;
+    if (n.temperatura !== null) cfg.temperature = n.temperatura;
+    return { ...(n.sistema ? { systemInstruction: { parts: [{ text: n.sistema }] } } : {}),
+             contents: n.mensajes.map((m) => ({ role: m.rol === "assistant" ? "model" : "user",
+               parts: m.bloques.map((b) => (b.t !== undefined ? { text: b.t } : { inlineData: { mimeType: b.img, data: b.b64 } })) })),
+             ...(Object.keys(cfg).length ? { generationConfig: cfg } : {}) };
+  }
+  if (ia === "claude") {
+    return { model: modelo, max_tokens: n.max || 4096,
+             ...(n.sistema ? { system: n.sistema } : {}),
+             messages: n.mensajes.map((m) => ({ role: m.rol, content: m.bloques.map((b) =>
+               (b.t !== undefined ? { type: "text", text: b.t } : { type: "image", source: { type: "base64", media_type: b.img, data: b.b64 } })) })),
+             ...(n.temperatura !== null ? { temperature: n.temperatura } : {}) };
+  }
+  return { model: modelo,
+           messages: [...(n.sistema ? [{ role: "system", content: n.sistema }] : []),
+                      ...n.mensajes.map((m) => ({ role: m.rol, content: m.bloques.map((b) =>
+                        (b.t !== undefined ? { type: "text", text: b.t } : { type: "image_url", image_url: { url: `data:${b.img};base64,${b.b64}` } })) }))],
+           ...(n.max ? { max_completion_tokens: n.max } : {}),
+           ...(n.temperatura !== null ? { temperature: n.temperatura } : {}) };
+}
+
+export function convertirPedido(iaOrigen, cuerpo, iaDestino, modeloDestino) {
+  let j;
+  try { j = typeof cuerpo === "string" ? JSON.parse(cuerpo) : cuerpo; } catch { return null; }
+  if (!j || typeof j !== "object") return null;
+  const n = aNeutro(iaOrigen, j);
+  if (!n.mensajes.length) return null;
+  return JSON.stringify(deNeutro(iaDestino, modeloDestino, n));
+}
+
+function textoYFinal(ia, j) {
+  try {
+    if (ia === "claude") {
+      const t = (j.content || []).filter((b) => b && b.type === "text").map((b) => b.text || "").join("");
+      return { texto: t, final: String(j.stop_reason || "") };
+    }
+    if (ia === "openai") {
+      const ch = (j.choices || [])[0] || {};
+      let c = (ch.message || {}).content || "";
+      if (Array.isArray(c)) c = c.map((p) => (p && p.text) || "").join("");
+      return { texto: String(c || ""), final: String(ch.finish_reason || "") };
+    }
+    const c = (j.candidates || [])[0] || {};
+    const t = ((c.content || {}).parts || []).filter((p) => p && !p.thought).map((p) => p.text || "").join("");
+    return { texto: t, final: String(c.finishReason || "") };
+  } catch {
+    return { texto: "", final: "" };
+  }
+}
+
+// la respuesta de la IA que contesto, dicha como la IA que pidio la app
+export function convertirRespuesta(iaOriginal, modelo, iaQueContesto, crudo) {
+  let j;
+  try { j = JSON.parse(crudo); } catch { return null; }
+  const { texto, final } = textoYFinal(iaQueContesto, j);
+  const u = usoDe(iaQueContesto, crudo);
+  const corto = /max|length/i.test(final);
+  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+  if (iaOriginal === "gemini") return { tin: u.tin, tout: u.tout, json: {
+    candidates: [{ content: { role: "model", parts: [{ text: texto }] }, finishReason: corto ? "MAX_TOKENS" : "STOP" }],
+    usageMetadata: { promptTokenCount: u.tin, candidatesTokenCount: u.tout, totalTokenCount: u.tin + u.tout } } };
+  if (iaOriginal === "claude") return { tin: u.tin, tout: u.tout, json: {
+    id: "msg_nl_" + id, type: "message", role: "assistant", model: modelo,
+    content: [{ type: "text", text: texto }], stop_reason: corto ? "max_tokens" : "end_turn",
+    usage: { input_tokens: u.tin, output_tokens: u.tout } } };
+  return { tin: u.tin, tout: u.tout, json: {
+    id: "chatcmpl-nl-" + id, object: "chat.completion", model: modelo,
+    choices: [{ index: 0, message: { role: "assistant", content: texto }, finish_reason: corto ? "length" : "stop" }],
+    usage: { prompt_tokens: u.tin, completion_tokens: u.tout, total_tokens: u.tin + u.tout } } };
+}
+
 async function alCuaderno(env, ruta, datos) {
   const stub = env.CUENTAS.get(env.CUENTAS.idFromName("todas"));
   const r = await stub.fetch(`https://cuentas${ruta}`, { method: "POST", body: JSON.stringify(datos) });
@@ -315,9 +520,6 @@ export default {
     if (!permitido(modelo, estado)) {
       return error(403, "plan", `${NOMBRE_MODELO[modelo]} es del plan ${planDe(modelo)}. Elige otra IA o sube de plan.`);
     }
-    const llave = env[`${ia.toUpperCase()}_KEY`];
-    if (!llave) return error(503, "ia", `${NOMBRE_IA[ia]} no está disponible ahorita. Elige otra IA.`);
-
     const pid = String(req.headers.get("x-nl-pregunta") || crypto.randomUUID()).slice(0, 64);
     // la app manda el peso de la IA que va a contestar desde la 1a llamada (ubicar va con la ligera): solo puede subirlo
     const pesoApp = Math.min(5, Math.max(1, parseInt(req.headers.get("x-nl-peso"), 10) || 1));
@@ -325,40 +527,65 @@ export default {
     const permiso = await alCuaderno(env, "/permiso", { ...base, pid, peso });
     if (!permiso.ok) return error(permiso.status, permiso.tipo, permiso.mensaje);
 
-    const cab = { "content-type": "application/json" };
-    if (ia === "gemini") cab["x-goog-api-key"] = llave;
-    if (ia === "claude") {
-      cab["x-api-key"] = llave;
-      cab["anthropic-version"] = req.headers.get("anthropic-version") || "2023-06-01";
-    }
-    if (ia === "openai") cab.authorization = `Bearer ${llave}`;
-    let r;
-    try {
-      r = await fetch((env[`${ia.toUpperCase()}_URL`] || URLS[ia]) + destino, { method: "POST", headers: cab, body: cuerpo });
-    } catch {
-      return error(502, "servidor", "La IA no contestó. Intenta otra vez.");
-    }
-    const texto = await r.text();
     const extra = { "x-nl-modelo": modelo };
     if (permiso.restantes !== null && permiso.restantes !== undefined) extra["x-nl-restantes"] = String(permiso.restantes);
 
-    if (r.ok) {
-      const u = usoDe(ia, texto);
-      const [pin, pout] = PRECIOS[modelo] || [2, 10];
-      const centavos = (u.tin * pin + u.tout * pout) / 1e6 * 100;
-      ctx.waitUntil(alCuaderno(env, "/gasto", { num, mes: base.mes, tin: u.tin, tout: u.tout, centavos }).catch(() => {}));
-      return new Response(texto, { status: 200, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
+    // 4) la IA que se pidió; si se cae o no tiene saldo, se reintenta y al final se prueba otra del plan
+    const intentos = [{ ia, modelo, cuerpo, peso, destino }];
+    for (const otro of respaldosDe(modelo, estado)) {
+      const cuerpoOtro = convertirPedido(ia, cuerpo, IA_DE[otro], otro);
+      if (cuerpoOtro) intentos.push({ ia: IA_DE[otro], modelo: otro, cuerpo: cuerpoOtro, peso: PESOS[otro] || 1,
+                                       destino: destinoDe(IA_DE[otro], otro) });
     }
-    // errores de la IA: nunca se pasa nada de las claves ni del saldo del dueno
+
+    let ultimo = null;   // lo último que dijo una IA, para el error final
+    for (let i = 0; i < intentos.length; i++) {
+      const paso = intentos[i];
+      const clave = env[`${paso.ia.toUpperCase()}_KEY`];
+      if (!clave) continue;
+      if (i > 0) {
+        // el respaldo tambien tiene que caber en el plan: se le avisa al cuaderno el peso de la IA que va a contestar
+        const p = await alCuaderno(env, "/permiso", { ...base, pid, peso: paso.peso });
+        if (!p.ok) { ultimo = { status: p.status, tipo: p.tipo, mensaje: p.mensaje, texto: "" }; continue; }
+        if (p.restantes !== null && p.restantes !== undefined) extra["x-nl-restantes"] = String(p.restantes);
+      }
+      const { r, texto } = await conReintentos((env[`${paso.ia.toUpperCase()}_URL`] || URLS[paso.ia]) + paso.destino,
+                                                cabeceras(paso.ia, clave, req), paso.cuerpo);
+      if (r && r.ok) {
+        // se cobra y se cuenta segun la IA que contesto
+        const u = usoDe(paso.ia, texto);
+        const [pin, pout] = PRECIOS[paso.modelo] || [2, 10];
+        const centavos = (u.tin * pin + u.tout * pout) / 1e6 * 100;
+        ctx.waitUntil(alCuaderno(env, "/gasto", { num, mes: base.mes, tin: u.tin, tout: u.tout, centavos }).catch(() => {}));
+        let salida = texto;
+        if (paso.ia !== ia) {
+          const conv = convertirRespuesta(ia, modelo, paso.ia, texto);
+          if (conv) salida = JSON.stringify(conv.json);
+          extra["x-nl-modelo"] = paso.modelo;
+          extra["x-nl-respaldo"] = paso.ia;
+          // si contesto una mas ligera, se cobra su peso (se devuelve la diferencia de la pregunta)
+          if (paso.peso < peso) ctx.waitUntil(alCuaderno(env, "/ajuste", { ...base, pid, peso: paso.peso }).catch(() => {}));
+        }
+        return new Response(salida, { status: 200, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
+      }
+      ultimo = { status: r ? r.status : 502, texto };
+      if (r && !caida(r.status, texto)) break;   // 400 y demas: se pasa tal cual (la app prueba otra variante de "pensar")
+    }
+
+    // nadie contesto: errores de la IA, nunca se pasa nada de las claves ni del saldo del dueno
+    const texto = ultimo ? ultimo.texto : "";
+    const codigo = ultimo ? ultimo.status : 0;
+    if (ultimo && ultimo.mensaje) return error(ultimo.status, ultimo.tipo, ultimo.mensaje);
+    if (codigo === 0) return error(503, "ia", `${NOMBRE_IA[ia]} no está disponible ahorita. Elige otra IA.`);
+    if (codigo === 502) return error(502, "servidor", "La IA no contestó. Intenta otra vez.");
     if (SIN_SALDO.test(texto)) return error(503, "ia", `${NOMBRE_IA[ia]} no está disponible ahorita. Elige otra IA.`);
-    if (r.status === 401 || r.status === 403 || CLAVE_MALA.test(texto)) {
+    if (codigo === 401 || codigo === 403 || CLAVE_MALA.test(texto)) {
       return error(503, "ia", `${NOMBRE_IA[ia]} no está disponible ahorita. Elige otra IA.`);
     }
-    if (r.status === 404) return error(404, "modelo", `${NOMBRE_MODELO[modelo]} no está disponible ahorita. Elige otra IA.`);
-    if (r.status === 429) return error(429, "limite", "La IA está saturada ahorita. Intenta en un momento.");
-    if (r.status >= 500) return error(503, "servidor", "La IA está saturada ahorita. Intenta en un momento.");
-    // 400 y demas: se pasa tal cual (la app prueba otra variante de "pensar" si el modelo no la acepta)
-    return new Response(texto, { status: r.status, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
+    if (codigo === 404) return error(404, "modelo", `${NOMBRE_MODELO[modelo]} no está disponible ahorita. Elige otra IA.`);
+    if (codigo === 429) return error(429, "limite", "La IA está saturada ahorita. Intenta en un momento.");
+    if (codigo >= 500) return error(503, "servidor", "La IA está saturada ahorita. Intenta en un momento.");
+    return new Response(texto, { status: codigo, headers: { "content-type": "application/json; charset=utf-8", ...extra } });
   },
 };
 
@@ -387,6 +614,7 @@ export class Cuentas {
     if (ruta === "/permiso") return Response.json(this.permiso(b));
     if (ruta === "/estado") return Response.json(this.estado(b));
     if (ruta === "/gasto") return Response.json(this.gasto(b));
+    if (ruta === "/ajuste") return Response.json(this.ajuste(b));
     if (ruta === "/admin") return Response.json(this.admin(b));
     if (ruta.startsWith("/op/")) return Response.json(this.opinion(ruta.slice(4), b));
     return Response.json({ ok: false, status: 404, tipo: "otro", mensaje: "No existe." });
@@ -519,6 +747,19 @@ export class Cuentas {
     }
     this.sql.exec("INSERT INTO uso (num, mes, preguntas, llamadas) VALUES (?, ?, ?, 1) ON CONFLICT (num, mes) DO UPDATE SET preguntas = preguntas + excluded.preguntas, llamadas = llamadas + 1", b.num, b.mes, suma);
     return { ok: true, usadas, restantes: b.sinLimite ? null : Math.max(0, b.limite - usadas) };
+  }
+
+  ajuste(b) {
+    // contesto una IA de respaldo mas ligera: se cobra su peso (se le devuelve la diferencia a la pregunta)
+    const p = this.uno("SELECT peso FROM preguntas WHERE num = ? AND mes = ? AND pid = ?", b.num, b.mes, b.pid);
+    const reservado = p ? (p.peso || 0) : 0;
+    const peso = Math.max(1, Math.floor(b.peso || 1));
+    if (reservado <= peso) return { ok: true };
+    const menos = reservado - peso;
+    this.sql.exec("UPDATE preguntas SET peso = ? WHERE num = ? AND mes = ? AND pid = ?", peso, b.num, b.mes, b.pid);
+    this.sql.exec("UPDATE uso SET preguntas = MAX(0, preguntas - ?) WHERE num = ? AND mes = ?", menos, b.num, b.mes);
+    this.sql.exec("UPDATE dia SET preguntas = MAX(0, preguntas - ?) WHERE num = ? AND dia = ?", menos, b.num, b.dia);
+    return { ok: true };
   }
 
   gasto(b) {
