@@ -261,5 +261,46 @@ avanzar(61 * 1000);
 r = await pedir("/estado", { codigo: C.bas });
 ver("sin limite_codigo: el del plan (Basico 300)", r.status === 200 && r.j.limite === 300, r.t);
 
+// --- opiniones de la pagina
+async function op(accion, cuerpo, { ip = "1.1.1.1", codigo } = {}) {
+  const h = { "content-type": "application/json", "cf-connecting-ip": ip };
+  if (codigo) h["x-nl-codigo"] = codigo;
+  const url = "https://srv/opiniones" + (accion ? "/" + accion : "");
+  const r = await worker.fetch(new Request(url, { method: cuerpo ? "POST" : "GET", headers: h, body: cuerpo ? JSON.stringify(cuerpo) : undefined }), env, ctx);
+  return { status: r.status, j: await r.json(), h: r.headers };
+}
+r = await op("", { nombre: "Ana", estrellas: 5, texto: "Muy buena app" });
+ver("publicar opinion", r.status === 200 && r.j.id && r.j.llave && r.h.get("access-control-allow-origin") === "*", JSON.stringify(r.j));
+const op1 = r.j;
+r = await op("", { nombre: "X", estrellas: 4, texto: "mira https://spam.com" });
+ver("no deja links", r.status === 400);
+r = await op("", { nombre: "X", estrellas: 9, texto: "hola que tal" });
+ver("estrellas fuera de rango", r.status === 400);
+r = await op(null);
+ver("lista publica", r.status === 200 && r.j.total === 1 && r.j.promedio === 5 && r.j.opiniones[0].nombre === "Ana" && !("reportes" in r.j.opiniones[0]), JSON.stringify(r.j));
+r = await op("borrar", { id: op1.id, llave: "mala" }, { ip: "2.2.2.2" });
+ver("otro no puede borrarla", r.status === 403);
+r = await op("responder", { id: op1.id, texto: "Gracias!" }, { ip: "2.2.2.2" });
+ver("solo el dueno responde", r.status === 403);
+r = await op("responder", { id: op1.id, texto: "Gracias!" }, { codigo: C.due });
+ver("dueno responde", r.status === 200, JSON.stringify(r.j));
+for (const ip of ["a", "b", "b", "c"]) await op("reportar", { id: op1.id }, { ip });
+r = await op(null);
+ver("3 reportes distintos la ocultan", r.j.total === 0 && r.j.opiniones.length === 0, JSON.stringify(r.j));
+r = await op(null, null, { codigo: C.due });
+ver("el dueno ve las ocultas", r.j.dueno === true && r.j.opiniones[0].oculta === true && r.j.opiniones[0].reportes === 3 && r.j.opiniones[0].respuesta === "Gracias!", JSON.stringify(r.j));
+r = await op("mostrar", { id: op1.id }, { codigo: C.due });
+r = await op(null);
+ver("el dueno la regresa", r.j.total === 1);
+r = await op("borrar", { id: op1.id, llave: op1.llave });
+ver("quien la escribio la borra", r.status === 200);
+for (let i = 0; i < 3; i++) await op("", { estrellas: 3, texto: "texto " + i }, { ip: "9.9.9.9" });
+r = await op("", { estrellas: 3, texto: "otra mas" }, { ip: "9.9.9.9" });
+ver("maximo 3 por dia", r.status === 429);
+r = await op(null);
+ver("anonimo por defecto", r.j.opiniones[0].nombre === "Anónimo");
+r = await worker.fetch(new Request("https://srv/opiniones", { method: "OPTIONS" }), env, ctx);
+ver("CORS preflight", r.status === 204);
+
 console.log(fallas ? `${fallas} fallas` : "0 fallas");
 process.exit(fallas ? 1 : 0);

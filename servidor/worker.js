@@ -206,11 +206,62 @@ async function alCuaderno(env, ruta, datos) {
   return r.json();
 }
 
+// ---------------------------------------------------------------- opiniones de la pagina (publicas)
+//   GET  /opiniones            -> las que se ven (el dueno, con su codigo, ve tambien las ocultas)
+//   POST /opiniones            -> {nombre, estrellas, texto} publica; regresa {id, llave} (la llave sirve para borrarla)
+//   POST /opiniones/borrar     -> {id, llave} (o el dueno con su codigo)
+//   POST /opiniones/reportar   -> {id}: con 3 reportes de gente distinta se oculta sola
+//   POST /opiniones/responder  -> {id, texto} solo el dueno
+//   POST /opiniones/mostrar    -> {id} solo el dueno (la regresa si la ocultaron los reportes)
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS",
+               "access-control-allow-headers": "content-type, x-nl-codigo", "access-control-max-age": "86400" };
+
+async function sha(texto) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function esDueno(req, env) {
+  const normal = normalizar(req.headers.get("x-nl-codigo"));
+  if (normal.length !== 12) return false;
+  const fila = HUELLAS[await rapida(normal)] || (env.HUELLAS_PRUEBA ? JSON.parse(env.HUELLAS_PRUEBA)[await rapida(normal)] : undefined);
+  if (!fila) return false;
+  try {
+    const lista = await obtenerLista(env);
+    return Boolean(estadoDe(fila[0], fila[1], lista, fechaMx()).dueno);
+  } catch {
+    return false;
+  }
+}
+
+async function opiniones(req, env, url) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const accion = url.pathname.slice("/opiniones".length).replace(/^\//, "") || (req.method === "POST" ? "nueva" : "lista");
+  let b = {};
+  if (req.method === "POST") {
+    const crudo = await req.text();
+    if (crudo.length > 4000) return json(413, { ok: false, mensaje: "Muy largo." }, CORS);
+    try { b = JSON.parse(crudo || "{}"); } catch { return json(400, { ok: false, mensaje: "Pedido raro." }, CORS); }
+  } else if (accion !== "lista") {
+    return json(405, { ok: false, mensaje: "No existe." }, CORS);
+  }
+  const ip = await sha("NL-OP|" + (req.headers.get("cf-connecting-ip") || "sin-ip"));
+  const dueno = req.headers.get("x-nl-codigo") ? await esDueno(req, env) : false;
+  const datos = { ...b, ip, dueno, ahora: Date.now(), dia: fechaMx() };
+  if (accion === "nueva") datos.llaveNueva = crypto.randomUUID().replace(/-/g, "");
+  if (accion === "borrar" && b.llave) datos.llaveHash = await sha(String(b.llave));
+  if (accion === "nueva") datos.llaveHash = await sha(datos.llaveNueva);
+  const r = await alCuaderno(env, "/op/" + accion, datos);
+  if (r.ok && accion === "nueva") r.llave = datos.llaveNueva;
+  return json(r.ok ? 200 : (r.status || 400), r, CORS);
+}
+
 // ---------------------------------------------------------------- el worker
 
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === "/opiniones" || url.pathname.startsWith("/opiniones/")) return opiniones(req, env, url);
     if (url.pathname === "/" || url.pathname === "/salud") {
       return json(200, { ok: true, servicio: "NO LIMIT",
                          ias: { gemini: Boolean(env.GEMINI_KEY), claude: Boolean(env.CLAUDE_KEY), openai: Boolean(env.OPENAI_KEY) } });
@@ -321,6 +372,8 @@ export class Cuentas {
     this.sql.exec("CREATE TABLE IF NOT EXISTS preguntas (num INTEGER, mes TEXT, pid TEXT, llamadas INTEGER DEFAULT 0, peso INTEGER DEFAULT 1, PRIMARY KEY (num, mes, pid))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS equipos (num INTEGER, equipo TEXT, primero INTEGER, ultimo INTEGER, PRIMARY KEY (num, equipo))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS reinicios (num INTEGER PRIMARY KEY, marca TEXT)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS opiniones (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, estrellas INTEGER, texto TEXT, fecha INTEGER, ip TEXT, llave TEXT, oculta INTEGER DEFAULT 0, reportes INTEGER DEFAULT 0, respuesta TEXT, respuesta_fecha INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS op_reportes (id INTEGER, ip TEXT, PRIMARY KEY (id, ip))");
   }
 
   uno(q, ...v) {
@@ -335,7 +388,63 @@ export class Cuentas {
     if (ruta === "/estado") return Response.json(this.estado(b));
     if (ruta === "/gasto") return Response.json(this.gasto(b));
     if (ruta === "/admin") return Response.json(this.admin(b));
+    if (ruta.startsWith("/op/")) return Response.json(this.opinion(ruta.slice(4), b));
     return Response.json({ ok: false, status: 404, tipo: "otro", mensaje: "No existe." });
+  }
+
+  opinion(accion, b) {
+    const limpio = (t, max) => String(t || "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+    const id = parseInt(b.id, 10) || 0;
+    if (accion === "lista") {
+      const filas = this.sql.exec(
+        `SELECT id, nombre, estrellas, texto, fecha, oculta, reportes, respuesta, respuesta_fecha FROM opiniones ${b.dueno ? "" : "WHERE oculta = 0"} ORDER BY id DESC LIMIT 200`).toArray();
+      const tot = this.uno("SELECT COUNT(*) AS n, AVG(estrellas) AS prom FROM opiniones WHERE oculta = 0");
+      return { ok: true, dueno: Boolean(b.dueno), total: tot.n || 0, promedio: tot.prom ? Math.round(tot.prom * 10) / 10 : null,
+               opiniones: filas.map((f) => ({ id: f.id, nombre: f.nombre, estrellas: f.estrellas, texto: f.texto, fecha: f.fecha,
+                                              respuesta: f.respuesta || null, respuestaFecha: f.respuesta_fecha || null,
+                                              ...(b.dueno ? { oculta: Boolean(f.oculta), reportes: f.reportes } : {}) })) };
+    }
+    if (accion === "nueva") {
+      const estrellas = parseInt(b.estrellas, 10);
+      const texto = limpio(b.texto, 500), nombre = limpio(b.nombre, 40).replace(/\n/g, " ") || "Anónimo";
+      if (!(estrellas >= 1 && estrellas <= 5)) return { ok: false, status: 400, mensaje: "Elige de 1 a 5 estrellas." };
+      if (texto.length < 3) return { ok: false, status: 400, mensaje: "Escribe tu opinión (mínimo 3 letras)." };
+      if (/https?:\/\/|www\./i.test(texto + " " + nombre)) return { ok: false, status: 400, mensaje: "No se permiten links en las opiniones." };
+      const hoy = this.uno("SELECT COUNT(*) AS n FROM opiniones WHERE ip = ? AND fecha > ?", b.ip, b.ahora - 24 * 3600 * 1000);
+      if (!b.dueno && hoy.n >= 3) return { ok: false, status: 429, mensaje: "Ya publicaste 3 opiniones hoy. Intenta mañana." };
+      this.sql.exec("INSERT INTO opiniones (nombre, estrellas, texto, fecha, ip, llave) VALUES (?, ?, ?, ?, ?, ?)",
+                    nombre, estrellas, texto, b.ahora, b.ip, b.llaveHash);
+      const n = this.uno("SELECT MAX(id) AS id FROM opiniones");
+      return { ok: true, id: n.id };
+    }
+    const op = this.uno("SELECT id, llave FROM opiniones WHERE id = ?", id);
+    if (!op) return { ok: false, status: 404, mensaje: "Esa opinión ya no existe." };
+    if (accion === "borrar") {
+      if (!b.dueno && (!b.llaveHash || b.llaveHash !== op.llave)) return { ok: false, status: 403, mensaje: "Solo quien la escribió puede borrarla." };
+      this.sql.exec("DELETE FROM opiniones WHERE id = ?", id);
+      this.sql.exec("DELETE FROM op_reportes WHERE id = ?", id);
+      return { ok: true };
+    }
+    if (accion === "reportar") {
+      const ya = this.uno("SELECT 1 AS si FROM op_reportes WHERE id = ? AND ip = ?", id, b.ip);
+      if (!ya) {
+        this.sql.exec("INSERT INTO op_reportes (id, ip) VALUES (?, ?)", id, b.ip);
+        this.sql.exec("UPDATE opiniones SET reportes = reportes + 1, oculta = CASE WHEN reportes + 1 >= 3 THEN 1 ELSE oculta END WHERE id = ?", id);
+      }
+      return { ok: true };
+    }
+    if (!b.dueno) return { ok: false, status: 403, mensaje: "Solo el dueño puede hacer eso." };
+    if (accion === "responder") {
+      const t = limpio(b.texto, 500);
+      this.sql.exec("UPDATE opiniones SET respuesta = ?, respuesta_fecha = ? WHERE id = ?", t || null, t ? b.ahora : null, id);
+      return { ok: true };
+    }
+    if (accion === "mostrar") {
+      this.sql.exec("UPDATE opiniones SET oculta = 0, reportes = 0 WHERE id = ?", id);
+      this.sql.exec("DELETE FROM op_reportes WHERE id = ?", id);
+      return { ok: true };
+    }
+    return { ok: false, status: 404, mensaje: "No existe." };
   }
 
   equipo(b) {

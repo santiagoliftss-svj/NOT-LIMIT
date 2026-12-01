@@ -286,8 +286,8 @@
   .pago-mandar { display: grid; gap: 10px; }
   .pago-mandar button { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden; }
   .pago-mandar svg { width: 20px; height: 20px; transition: transform .6s var(--curva), opacity .4s ease; }
-  .pago-wa { background: #25d366; color: #04140a; }
-  .pago-wa:hover { background: #2fe072; }
+  .pago-wa { background: linear-gradient(90deg, #a855f7, #ec4899); color: #fff; box-shadow: 0 10px 36px rgba(236,72,153,.3); }
+  .pago-wa:hover { background: linear-gradient(90deg, #b56cf8, #ef5fa7); }
   .pago-mail { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); color: var(--tinta); }
   .pago-mail:hover { background: rgba(255,255,255,.12); }
   .pago-mandar button.volando svg { animation: volar .9s var(--curva) forwards; }
@@ -1187,6 +1187,46 @@
   @keyframes estrella { 0% { transform: scale(1); } 35% { transform: scale(1.3) rotate(-8deg); } 100% { transform: scale(1); } }
   .vl-texto { min-height: 24px; font-size: 15px; font-weight: 650; color: var(--gris); margin-bottom: 14px; transition: color .25s ease; }
   .vl-texto.on { color: #ffd60a; }
+  .vl-publicar { width: 100%; height: 54px; margin-top: 6px; border-radius: 999px; font-weight: 760; font-size: 15.5px; color: #000; background: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .2s var(--curva), background .25s ease; }
+  .vl-publicar:hover { background: #f2f2f2; }
+  .vl-publicar:active { transform: scale(.97); }
+  .vl-publicar[disabled] { opacity: .55; cursor: default; }
+  .vl-o { margin: 12px 0 8px; text-align: center; font-size: 12.5px; color: var(--tenue); }
+  /* opiniones publicadas */
+  .op-bloque { margin-top: 16px; border-radius: 26px; padding: 28px; background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+  .op-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
+  .op-cabeza h3 { font-size: 24px; font-weight: 780; letter-spacing: -0.025em; }
+  .op-resumen { display: flex; align-items: baseline; gap: 10px; color: var(--gris); font-size: 14.5px; }
+  .op-resumen b { font-size: 30px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+  .op-resumen .op-est { color: #ffd60a; letter-spacing: 1px; }
+  .op-lista { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .op-item { padding: 18px 18px 14px; border-radius: 18px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .op-item.oculta { opacity: .55; box-shadow: inset 0 0 0 1px rgba(255,69,58,.5); }
+  .op-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .op-nombre { font-weight: 720; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .op-fecha { flex: none; color: var(--tenue); font-size: 12.5px; }
+  .op-item .op-est { margin-top: 4px; color: #ffd60a; font-size: 14px; letter-spacing: 1px; }
+  .op-texto { margin-top: 8px; font-size: 15px; line-height: 1.55; color: #e9e9ee; white-space: pre-line; overflow-wrap: anywhere; }
+  .op-resp { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(168,85,247,.10); box-shadow: inset 0 0 0 1px rgba(236,72,153,.3); }
+  .op-resp span { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #f0abfc; margin-bottom: 4px; }
+  .op-resp p { font-size: 14.5px; line-height: 1.5; color: #e9e9ee; white-space: pre-line; overflow-wrap: anywhere; }
+  .op-acciones { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+  .op-acciones button { font-size: 13px; font-weight: 650; color: var(--tenue); transition: color .2s ease; }
+  .op-acciones button:hover { color: #fff; }
+  .op-acciones button.peligro:hover { color: #ff453a; }
+  .op-aviso { font-size: 12.5px; color: #ff8a80; }
+  .op-responder { margin-top: 10px; display: grid; gap: 8px; }
+  .op-responder textarea { width: 100%; min-height: 70px; padding: 10px 12px; border-radius: 12px; border: 0; resize: vertical; color: #fff; font: inherit; font-size: 14.5px;
+    background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  .op-responder button { justify-self: start; height: 36px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; color: #fff; background: linear-gradient(90deg, #a855f7, #ec4899); }
+  .op-vacio { padding: 26px 0 8px; text-align: center; color: var(--gris); font-size: 15px; }
+  .op-mas { display: block; margin: 18px auto 0; height: 44px; padding: 0 22px; border-radius: 999px; font-size: 14.5px; font-weight: 700; color: var(--tinta);
+    background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .op-mas[hidden] { display: none; }
+  .op-nota { margin-top: 16px; font-size: 12.5px; color: var(--tenue); text-align: center; }
+  @media (max-width: 860px) { .op-lista { grid-template-columns: 1fr; } .op-bloque { padding: 22px; } }
   .ct-ig { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; text-decoration: none; color: inherit; transition: transform .35s var(--curva), box-shadow .3s ease; }
   .ct-ig:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
   .ct-ig-icono { flex: none; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #000;
@@ -2261,15 +2301,18 @@
           <p class="sub2">¿Qué tal te ha funcionado?</p>
           <div class="vl-estrellas" id="vlEstrellas" role="radiogroup" aria-label="Calificación de 1 a 5"></div>
           <p class="vl-texto" id="vlTexto">Toca una estrella</p>
-          <label class="pago-campo"><span>¿Qué te gustó o qué le falta? (opcional)</span><textarea id="vlComentario" maxlength="500"></textarea></label>
+          <label class="pago-campo"><span>Tu opinión</span><textarea id="vlComentario" maxlength="500"></textarea></label>
+          <label class="pago-campo"><span>Tu nombre (opcional, sale en la página)</span><input id="vlNombre" maxlength="40" autocomplete="nickname"></label>
           <p class="pago-error" id="vlError" role="alert"></p>
+          <button class="vl-publicar" type="button" id="vlPublicar">Publicar en la página</button>
+          <p class="vl-o">o mándanosla en privado</p>
           <div class="ct-botones">
             <button class="pago-wa" type="button" id="vlWa"><svg aria-hidden="true"><use href="#i-chat"/></svg>Por WhatsApp</button>
             <button class="pago-mail" type="button" id="vlMail"><svg aria-hidden="true"><use href="#i-correo"/></svg>Por correo</button>
           </div>
           <div class="ct-listo" id="vlListo" aria-live="polite">
             <div><div class="sello-ok"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M13 26.5l8 8L37.5 17"/></svg></div>
-              <h4>¡Gracias!</h4><p>Tu calificación nos ayuda a mejorar NO LIMIT.</p><button type="button" id="vlOtro">Cambiar calificación</button></div>
+              <h4>¡Gracias!</h4><p id="vlListoTexto">Tu calificación nos ayuda a mejorar NO LIMIT.</p><button type="button" id="vlOtro">Cambiar calificación</button></div>
           </div>
         </div>
         <a class="ct-tarjeta ct-ig" href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener" data-revela>
@@ -2277,6 +2320,16 @@
           <div><h3>@no.limit.mx77</h3><p>Síguenos en Instagram: novedades, ejemplos y avisos de cada actualización.</p></div>
           <span class="ct-ig-btn">Abrir Instagram →</span>
         </a>
+      </div>
+      <div class="op-bloque" id="opiniones" data-revela>
+        <div class="op-cabeza">
+          <h3>Lo que dicen de NO LIMIT</h3>
+          <div class="op-resumen" id="opResumen" aria-live="polite"></div>
+        </div>
+        <div class="op-lista" id="opLista"></div>
+        <p class="op-vacio" id="opVacio" hidden></p>
+        <button class="op-mas" type="button" id="opMas" hidden>Ver más opiniones</button>
+        <p class="op-nota">Opiniones de usuarios. Puedes borrar la tuya desde este mismo navegador. Si ves algo ofensivo, repórtalo.</p>
       </div>
     </div>
   </section>
@@ -3827,6 +3880,95 @@
     $("#ctMail").addEventListener("click", function () { mandarContacto("correo"); });
     $("#ctOtro").addEventListener("click", function () { $("#ctListo").classList.remove("ver"); $("#ctMensaje").value = ""; $("#ctMensaje").focus(); });
   }
+  /* ---------------------------------------------------------------- OPINIONES publicas (se guardan en el servidor de NO LIMIT)
+     Cualquiera publica; quien la escribio la borra desde su navegador (llave guardada); 3 reportes la ocultan;
+     el dueno (con su codigo guardado en "Entrar") ve las ocultas, responde, borra y las regresa. Todo se pinta con textContent. */
+  var OP = (function () {
+    var URL_OP = "https://no-limit.santiago-liftss.workers.dev/opiniones";
+    var datos = { opiniones: [], dueno: false }, visibles = 6, reportadas = {};
+    function mias() { try { return JSON.parse(guardado("nl_mis_opiniones") || "{}") || {}; } catch (e) { return {}; } }
+    function guardarMia(id, llave) { var m = mias(); m[id] = llave; guardado("nl_mis_opiniones", JSON.stringify(m)); }
+    async function pedir(accion, cuerpo) {
+      var h = { "content-type": "application/json" }, c = guardado("nolimit_codigo");
+      if (c) h["x-nl-codigo"] = c;
+      var r = await fetch(URL_OP + (accion ? "/" + accion : ""), cuerpo ? { method: "POST", headers: h, body: JSON.stringify(cuerpo) }
+                                                                      : { headers: c ? { "x-nl-codigo": c } : {}, cache: "no-store" });
+      return r.json();
+    }
+    function estrellas(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+    function hace(ms) {
+      var s = Math.max(0, (Date.now() - ms) / 1000);
+      if (s < 60) return "hace un momento";
+      if (s < 3600) return "hace " + Math.floor(s / 60) + " min";
+      if (s < 86400) return "hace " + Math.floor(s / 3600) + " h";
+      if (s < 86400 * 30) { var d = Math.floor(s / 86400); return "hace " + d + (d === 1 ? " día" : " días"); }
+      var f = new Date(ms); return f.getDate() + " " + MESES[f.getMonth()] + " " + f.getFullYear();
+    }
+    function el(tag, clase, texto) { var e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
+    function boton(texto, fn, clase) { var b = el("button", clase || "", texto); b.type = "button"; b.addEventListener("click", fn); return b; }
+    async function accion(nombre, cuerpo, okMsg, item) {
+      try {
+        var r = await pedir(nombre, cuerpo);
+        if (!r.ok) throw new Error(r.mensaje || "No se pudo.");
+        if (okMsg && item) { var a = $(".op-acciones", item); a.textContent = ""; a.appendChild(el("span", "op-aviso", okMsg)); }
+        else cargar(false);
+      } catch (e) { alertaSuave(item, e.message === "Failed to fetch" ? "No hay conexión." : e.message); }
+    }
+    function alertaSuave(item, msg) { if (!item) return; var a = $(".op-acciones", item); var s = el("span", "op-aviso", msg); a.appendChild(s); setTimeout(function () { s.remove(); }, 3500); }
+    function pintar() {
+      var lista = $("#opLista"), m = mias(); lista.textContent = "";
+      var ops = datos.opiniones;
+      var res = $("#opResumen"); res.textContent = "";
+      if (datos.total) {
+        res.appendChild(el("b", "", String(datos.promedio)));
+        res.appendChild(el("span", "op-est", estrellas(Math.round(datos.promedio))));
+        res.appendChild(el("span", "", datos.total + (datos.total === 1 ? " opinión" : " opiniones")));
+      }
+      $("#opVacio").hidden = ops.length > 0;
+      $("#opVacio").textContent = "Todavía no hay opiniones. Sé el primero: califica NO LIMIT arriba y toca Publicar.";
+      ops.slice(0, visibles).forEach(function (o) {
+        var it = el("article", "op-item" + (o.oculta ? " oculta" : ""));
+        var top = el("div", "op-top"); top.appendChild(el("span", "op-nombre", o.nombre)); top.appendChild(el("span", "op-fecha", hace(o.fecha)));
+        it.appendChild(top);
+        var est = el("div", "op-est", estrellas(o.estrellas)); est.setAttribute("aria-label", o.estrellas + " de 5 estrellas"); it.appendChild(est);
+        it.appendChild(el("p", "op-texto", o.texto));
+        if (o.respuesta) { var rp = el("div", "op-resp"); rp.appendChild(el("span", "", "Respuesta de NO LIMIT")); rp.appendChild(el("p", "", o.respuesta)); it.appendChild(rp); }
+        var ac = el("div", "op-acciones");
+        if (datos.dueno && o.oculta) ac.appendChild(el("span", "op-aviso", "Oculta por " + o.reportes + " reportes"));
+        if (m[o.id] || datos.dueno) ac.appendChild(boton("Borrar", function () {
+          if (!confirm("¿Borrar esta opinión? No se puede deshacer.")) return;
+          accion("borrar", { id: o.id, llave: m[o.id] || "" }, null, it).then(function () { var mm = mias(); delete mm[o.id]; guardado("nl_mis_opiniones", JSON.stringify(mm)); });
+        }, "peligro"));
+        if (!m[o.id] && !datos.dueno) ac.appendChild(reportadas[o.id] ? el("span", "op-aviso", "Reportada. Gracias.")
+          : boton("Reportar", function () { reportadas[o.id] = 1; accion("reportar", { id: o.id }, "Reportada. Gracias.", it); }));
+        if (datos.dueno) {
+          ac.appendChild(boton(o.respuesta ? "Editar respuesta" : "Responder", function () {
+            if ($(".op-responder", it)) return;
+            var f = el("div", "op-responder"), ta = el("textarea"); ta.maxLength = 500; ta.value = o.respuesta || ""; ta.placeholder = "Tu respuesta (vacía para quitarla)";
+            f.appendChild(ta); f.appendChild(boton("Publicar respuesta", function () { accion("responder", { id: o.id, texto: ta.value.trim() }, null, it); }));
+            it.appendChild(f); ta.focus();
+          }));
+          if (o.oculta) ac.appendChild(boton("Mostrar otra vez", function () { accion("mostrar", { id: o.id }, null, it); }));
+        }
+        it.appendChild(ac);
+        lista.appendChild(it);
+      });
+      $("#opMas").hidden = ops.length <= visibles;
+    }
+    async function cargar(arriba) {
+      try {
+        var r = await pedir(null, null);
+        if (r && r.ok) { datos = r; pintar(); if (arriba && !reducido) $("#opiniones").scrollIntoView({ behavior: "smooth", block: "start" }); }
+      } catch (e) {
+        $("#opVacio").hidden = false; $("#opVacio").textContent = "No se pudieron cargar las opiniones. Recarga la página.";
+      }
+    }
+    if ($("#opiniones")) {
+      $("#opMas").addEventListener("click", function () { visibles += 6; pintar(); });
+      cargar(false);
+    }
+    return { pedir: pedir, cargar: cargar, guardarMia: guardarMia };
+  })();
   if ($("#vlEstrellas")) {
     var NOMBRES = ["", "Mala", "Regular", "Buena", "Muy buena", "¡Increíble!"], vlNota = 0;
     for (var k = 1; k <= 5; k++) {
@@ -3861,8 +4003,26 @@
       abrirMensaje(via, "Calificación NO LIMIT: " + vlNota + "/5", l.join("\n"));
       setTimeout(function () { $("#vlListo").classList.add("ver"); }, via === "wa" ? 250 : 400);
     }
-    $("#vlWa").addEventListener("click", function () { mandarValoracion("wa"); });
-    $("#vlMail").addEventListener("click", function () { mandarValoracion("correo"); });
+    $("#vlPublicar").addEventListener("click", async function () {
+      if (!vlNota) { $("#vlError").textContent = "Elige de 1 a 5 estrellas."; return; }
+      var com = $("#vlComentario").value.trim();
+      if (com.length < 3) { $("#vlError").textContent = "Escribe tu opinión para publicarla."; $("#vlComentario").focus(); return; }
+      var btn = this; btn.disabled = true; btn.textContent = "Publicando…";
+      try {
+        var r = await OP.pedir("", { nombre: $("#vlNombre").value.trim(), estrellas: vlNota, texto: com });
+        if (!r.ok) throw new Error(r.mensaje || "No se pudo publicar.");
+        OP.guardarMia(r.id, r.llave);
+        $("#vlComentario").value = ""; $("#vlError").textContent = "";
+        $("#vlListoTexto").textContent = "Tu opinión ya está publicada abajo. Puedes borrarla cuando quieras.";
+        $("#vlListo").classList.add("ver");
+        OP.cargar(true);
+      } catch (e) {
+        $("#vlError").textContent = e.message === "Failed to fetch" ? "No hay conexión. Intenta otra vez." : e.message;
+      }
+      btn.disabled = false; btn.textContent = "Publicar en la página";
+    });
+    $("#vlWa").addEventListener("click", function () { $("#vlListoTexto").textContent = "Tu calificación nos ayuda a mejorar NO LIMIT."; mandarValoracion("wa"); });
+    $("#vlMail").addEventListener("click", function () { $("#vlListoTexto").textContent = "Tu calificación nos ayuda a mejorar NO LIMIT."; mandarValoracion("correo"); });
     $("#vlOtro").addEventListener("click", function () { $("#vlListo").classList.remove("ver"); });
   }
 
