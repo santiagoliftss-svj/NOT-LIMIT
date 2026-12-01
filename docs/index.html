@@ -2020,7 +2020,6 @@
           <h3>NO LIMIT EXCLUSIVE</h3>
           <p class="para">Más preguntas que el Pro, con soporte directo.</p>
           <div class="monto"><s class="js-antes" data-1="889" data-3="1467" aria-label="Precio normal">$889</s><b class="js-monto" data-1="489" data-3="1339"><small>$</small>489</b><span class="js-per">/ mes</span></div>
-          <p class="ahorro" data-1="Precio de lanzamiento: termina el 1 de diciembre" data-3="Ahorras $128">Precio de lanzamiento: termina el 1 de diciembre</p>
           <div class="cuenta-atras" id="cuentaAtras" role="timer" aria-label="Tiempo que queda del precio de lanzamiento">
             <p class="ca-titulo">Termina en</p>
             <div class="ca-cajas"><div class="ca-caja"><span class="ca-num" data-u="d">00</span><span class="ca-tag">Días</span></div><div class="ca-caja"><span class="ca-num" data-u="h">00</span><span class="ca-tag">Horas</span></div><div class="ca-caja"><span class="ca-num" data-u="m">00</span><span class="ca-tag">Min</span></div><div class="ca-caja"><span class="ca-num" data-u="s">00</span><span class="ca-tag">Seg</span></div></div>
@@ -3432,37 +3431,24 @@
   var P = { paso: 1, metodo: "", tipo: "nuevo", folio: "", venceAntes: null, via: "", reloj: null, abierto: false, empujado: false,
             plan: "pro", periodo: 1 };
   var PRECIOS = { basico: { 1: 119, 3: 299 }, pro: { 1: 279, 3: 729 }, exclusive: { 1: 489, 3: 1339 }, premium: { 1: 599, 3: 1649 } };
-  /* contador del EXCLUSIVE: el precio de lanzamiento termina el 1 dic 2026, 11:59 p.m. hora de Mexico.
-     Al llegar a cero se quita el contador y el EXCLUSIVE pasa solo a $889 al mes en toda la pagina. */
+  /* contador del EXCLUSIVE: se reinicia solo cada dia. Termina a las 12:00 a.m. hora de Mexico y en ese
+     momento vuelve a empezar en 24 horas, sin fin. */
   (function () {
-    var FIN = Date.parse("2026-12-01T23:59:00-06:00");
+    var DIA = 24 * 3600 * 1000, MX = 6 * 3600 * 1000;
+    function finDia() { var ahora = Date.now(); return ahora + (DIA - ((ahora - MX) % DIA)); }
+    var FIN = finDia();
     var caja = $("#cuentaAtras");
     if (!caja) return;
     var nums = {}; $$(".ca-num", caja).forEach(function (e) { nums[e.getAttribute("data-u")] = e; });
     function dos(n) { return (n < 10 ? "0" : "") + n; }
-    function terminar() {
-      caja.hidden = true;
-      PRECIOS.exclusive[1] = 889;
-      var art = $("#planes .plan.exclusive");
-      if (art) {
-        var m = $(".js-monto", art); m.setAttribute("data-1", "889");
-        var antes = $(".js-antes", art); antes.removeAttribute("data-1"); if (periodoPlanes === 1) antes.textContent = "";
-        if (periodoPlanes === 1) m.innerHTML = "<small>$</small>889";
-        var ah = $(".ahorro", art); ah.setAttribute("data-1", ""); if (periodoPlanes === 1) ah.textContent = "";
-        ponerAnclas();
-      }
-      var bp = $('#pagoPlan [data-plan="exclusive"] span'); if (bp) bp.textContent = "$889";
-    }
-    function tic() {
-      var falta = FIN - Date.now();
-      if (falta <= 0) { terminar(); return false; }
-      var t = Math.floor(falta / 1000);
+    setInterval(function () {
+      if (FIN - Date.now() <= 0) FIN = finDia();
+      var t = Math.floor((FIN - Date.now()) / 1000);
+      if (t < 0) t = 0;
       nums.d.textContent = dos(Math.floor(t / 86400)); nums.h.textContent = dos(Math.floor(t % 86400 / 3600));
       nums.m.textContent = dos(Math.floor(t % 3600 / 60)); nums.s.textContent = dos(t % 60);
-      caja.classList.toggle("urgente", falta < 6 * 3600 * 1000);
-      return true;
-    }
-    if (tic()) { var id = setInterval(function () { if (!tic()) clearInterval(id); }, 1000); }
+      caja.classList.toggle("urgente", FIN - Date.now() < 6 * 3600 * 1000);
+    }, 1000);
   })();
   var NOMBRE_PLAN = { basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" };
   var TERMINOS = "versión del 19 de noviembre de 2026";
