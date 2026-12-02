@@ -760,14 +760,19 @@ def _cerca(crudos, esperados, tol=0.25):
 
 def _opciones_de(t, desde, hasta):
     """Las cajas de las opciones (circulos) entre dos titulos ("Parte 1" y "Parte 2"), en el orden en que se leen
-    (renglon por renglon, de izquierda a derecha). Sin los exponentes sueltos ("2")."""
+    (renglon por renglon, de izquierda a derecha). Sin los exponentes sueltos (lineas de un solo caracter como
+    "2"); el OCR a veces se come el "=" de una opcion, asi que tambien cuentan las lineas de texto de la banda."""
     lin = _lineas(t)
     y0 = next((y for i, x, y, tx in lin if i.isdigit() and desde in _norm(tx)), None)
     y1 = next((y for i, x, y, tx in lin if i.isdigit() and hasta in _norm(tx)), 10 ** 6)
     if y0 is None:
         return []
+
+    def vale(tx):
+        return len(_norm(tx).strip(" .:")) >= 2
+
     ops = [(int(i), x, y) for i, x, y, tx in lin
-           if i.isdigit() and y0 + 12 < y < y1 - 12 and "=" in tx and x < 900]   # (la formula de cada opcion)
+           if i.isdigit() and y0 + 12 < y < y1 - 12 and x < 900 and vale(tx)]
     return sorted(ops, key=lambda k: (round(k[2] / 30), k[1]))
 
 
