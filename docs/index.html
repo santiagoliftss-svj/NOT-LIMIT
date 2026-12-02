@@ -1374,6 +1374,9 @@
   .caido-paso.ahora { box-shadow: inset 0 0 0 1px rgba(236,72,153,.7), 0 0 30px rgba(236,72,153,.2); }
   .caido-paso.ahora .caido-ic { background: none; border: 2.5px solid rgba(236,72,153,.35); border-top-color: #ec4899; animation: caidoGira 1s linear infinite; }
   .caido-paso.luego { opacity: .55; }
+  .caido-paso.vuelta { box-shadow: inset 0 0 0 1px rgba(48,209,88,.6), 0 0 30px rgba(48,209,88,.15); }
+  .caido-paso.vuelta .caido-ic { background: #30d158; }
+  .caido-paso.vuelta strong { color: #fff; }
   .caido-paso.luego .caido-ic { background: rgba(255,255,255,.18); color: #fff; }
   @keyframes caidoGira { to { transform: rotate(360deg); } }
   .caido-barra { position: relative; height: 6px; margin-top: 22px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.08); }
@@ -1645,7 +1648,7 @@
     <div class="foco" aria-hidden="true"></div>
     <div class="luz-cursor" id="luzCursor" aria-hidden="true"></div>
 
-    <!-- CAIDO:INICIO --><a class="caido-chip entra" href="#estado" style="--retraso:0s"><span class="caido-punto" aria-hidden="true"></span>NO LIMIT está fuera de servicio · lo estamos arreglando</a><!-- CAIDO:FIN -->
+    <!-- CAIDO:INICIO --><a class="caido-chip entra" href="#estado" style="--retraso:0s"><span class="caido-punto" aria-hidden="true"></span>NO LIMIT ya está de vuelta en Windows · Mac en arreglo</a><!-- CAIDO:FIN -->
     <a class="chip-nuevo entra" href="#como" style="--retraso:.05s">
       <span class="vivo" aria-hidden="true"></span>
       <span>Nuevo: <span class="js-version">v2.5.1</span> · gráficas y arrastrar</span>
@@ -1688,14 +1691,14 @@
   <section class="caido-sec" id="estado" aria-labelledby="estadoTitulo">
     <div class="envoltura">
       <div class="caido-caja" data-revela>
-        <span class="caido-chip"><span class="caido-punto" aria-hidden="true"></span>Estado: fuera de servicio</span>
-        <h2 id="estadoTitulo">NO LIMIT está caído.<br><span>Ya lo estamos arreglando.</span></h2>
-        <p>Tuvimos una falla y NO LIMIT no está funcionando ahorita. Estamos trabajando para que regrese en los próximos momentos, más rápido y más estable que antes. Mientras tanto, las compras están en pausa.</p>
+        <span class="caido-chip"><span class="caido-punto" aria-hidden="true"></span>Estado: Windows ✓ · Mac en arreglo</span>
+        <h2 id="estadoTitulo">NO LIMIT regresó en Windows.<br><span>Mac sigue en arreglo.</span></h2>
+        <p>Tuvimos una falla, pero NO LIMIT ya funciona otra vez en Windows y las compras están abiertas. En Mac todavía falla: estamos trabajando para que regrese en los próximos momentos. Si usas Mac, espera antes de comprar.</p>
         <div class="caido-pasos">
           <div class="caido-paso"><b><span class="caido-ic">✓</span>Detectamos la falla</b><small>Ya sabemos qué pasó.</small></div>
-          <div class="caido-paso ahora"><b><span class="caido-ic" aria-hidden="true"></span>Arreglándolo</b><small>Estamos en esto ahorita mismo.</small></div>
-          <div class="caido-paso luego"><b><span class="caido-ic">3</span>Pruebas</b><small>Revisamos que todo jale al 100.</small></div>
-          <div class="caido-paso luego"><b><span class="caido-ic">4</span>De vuelta</b><small>NO LIMIT regresa y te avisamos.</small></div>
+          <div class="caido-paso ahora"><b><span class="caido-ic" aria-hidden="true"></span>Arreglando Mac</b><small>Estamos en esto ahorita mismo.</small></div>
+          <div class="caido-paso"><b><span class="caido-ic">✓</span>Pruebas</b><small>Revisamos que todo jale al 100.</small></div>
+          <div class="caido-paso vuelta"><b><span class="caido-ic">✓</span>NO LIMIT de vuelta</b><small><strong>Solo en Windows.</strong> En Mac sigue fallando, lo estamos arreglando.</small></div>
         </div>
         <div class="caido-barra" aria-hidden="true"><i></i></div>
         <div class="caido-tarjetas">
@@ -4447,21 +4450,7 @@
 })();
 </script>
 <!-- CAIDO:INICIO -->
-<div class="caido-cinta" role="status"><span class="caido-punto" aria-hidden="true"></span><span>NO LIMIT está fuera de servicio. Lo estamos arreglando.</span><a href="#estado">Ver estado</a></div>
-<div class="caido-aviso" id="caidoAviso" role="alert"></div>
-<script>
-(function () {
-  var aviso = document.getElementById("caidoAviso"), t;
-  function decir(m) { aviso.textContent = m; aviso.classList.add("ver"); clearTimeout(t); t = setTimeout(function () { aviso.classList.remove("ver"); }, 3200); }
-  document.querySelectorAll(".js-plan").forEach(function (b) { b.textContent = "Fuera de servicio"; b.classList.add("caido-off"); });
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest(".js-plan, [data-plan].pago-opcion, #pagoPlan [data-plan]");
-    if (!b) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    decir("Las compras están en pausa mientras arreglamos NO LIMIT. Regresamos pronto.");
-  }, true);
-})();
-</script>
+<div class="caido-cinta" role="status"><span class="caido-punto" aria-hidden="true"></span><span>NO LIMIT ya funciona en Windows. Mac sigue en arreglo.</span><a href="#estado">Ver estado</a></div>
 <!-- CAIDO:FIN -->
 </body>
 </html>
