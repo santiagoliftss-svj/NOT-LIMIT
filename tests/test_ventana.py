@@ -447,3 +447,75 @@ def prueba_arma_las_otras_pantallas_en_ratos_libres():
     # y no cambio nada de lo que se ve
     assert v.ui.pantalla == "principal" and v.visible
 
+
+
+class _OverlayFalso:
+    devolver = True
+    creados = []
+
+    def __init__(self):
+        self.textos, self.escondido = [], 0
+        _OverlayFalso.creados.append(self)
+
+    def mostrar(self, texto):
+        self.textos.append(texto)
+        return self.devolver
+
+    def esconder(self):
+        self.escondido += 1
+
+    def cerrar(self):
+        pass
+
+
+def prueba_panel_evento_en_lockdown_respeta_overlay():
+    """Con Overlay prendido se dibuja la ventana permitida; apagado, se esconde y solo se oye."""
+    v, bot, reloj = _ventana()
+    bot.activo = True
+    dichos = []
+    viejo = (V.entrada.examen_en_lockdown, V.overlay.Overlay, V.voz.decir)
+    _OverlayFalso.creados, _OverlayFalso.devolver = [], True
+    try:
+        V.entrada.examen_en_lockdown = lambda: True
+        V.overlay.Overlay = _OverlayFalso
+        V.voz.decir = lambda texto: dichos.append(texto)
+
+        v._panel_evento("Activo. Mantén presionado el clic")       # el aviso no dibuja ni habla
+        assert not _OverlayFalso.creados and not dichos
+
+        v.config["overlay"] = True
+        v._panel_evento("Respuesta: B")
+        o = _OverlayFalso.creados[0]
+        assert o.textos == ["Respuesta: B"] and dichos == ["Respuesta: B"]
+        assert not v._panel.textos, "dentro de LockDown no se usa el panel normal"
+
+        v.config["overlay"] = False                                # modo solo voz en caliente
+        v._panel_evento("Respuesta: C")
+        assert o.escondido == 1 and dichos[-1] == "Respuesta: C"
+        assert len(_OverlayFalso.creados) == 1
+
+        v.config["overlay"] = True
+        _OverlayFalso.devolver = False                             # el overlay no se pudo mostrar
+        v._panel_evento("Respuesta: D")
+        assert dichos[-1] == "Respuesta: D" and o.textos[-1] == "Respuesta: D"
+    finally:
+        V.entrada.examen_en_lockdown, V.overlay.Overlay, V.voz.decir = viejo
+
+
+def prueba_panel_evento_fuera_de_lockdown_voz_opcional():
+    """Fuera de LockDown siempre se ve el panel; la voz solo si el interruptor está prendido."""
+    v, bot, reloj = _ventana()
+    bot.activo = True
+    dichos = []
+    viejo = (V.entrada.examen_en_lockdown, V.voz.decir)
+    try:
+        V.entrada.examen_en_lockdown = lambda: False
+        V.voz.decir = lambda texto: dichos.append(texto)
+        v.config["voz"] = False
+        v._panel_evento("Respuesta: A")
+        assert v._panel.textos[-1] == "Respuesta: A" and not dichos
+        v.config["voz"] = True
+        v._panel_evento("Respuesta: B")
+        assert dichos == ["Respuesta: B"] and v._panel.textos[-1] == "Respuesta: B"
+    finally:
+        V.entrada.examen_en_lockdown, V.voz.decir = viejo

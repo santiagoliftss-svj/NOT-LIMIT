@@ -24,6 +24,8 @@ _PREDETERMINADO = {
     "overlay": True,            # dentro de LockDown: ventana con clase permitida (si no, solo voz)
     "modelos_propios": {},   # para cambiar el id de un modelo sin actualizar la app
     "aviso_bandeja": False,
+    "acepto_terminos": "",
+    "acepto_fecha": "",
 }
 
 _candado = threading.Lock()
@@ -92,18 +94,23 @@ class Config:
         self.cargar()
 
     def cargar(self):
+        """Lee el archivo sin perder campos: lo que esta version no conoce se conserva y se vuelve a guardar.
+        Asi los interruptores nuevos (overlay, voz) no borran claves, licencia ni ajustes de otras versiones."""
         try:
             with open(self.ruta, "r", encoding="utf-8") as f:
                 guardado = json.load(f)
-            if isinstance(guardado, dict):
-                for k, v in guardado.items():
-                    if k in self.datos and isinstance(v, type(self.datos[k])):
-                        self.datos[k] = v
-                if guardado.get("version_ajustes", 1) < 2:
-                    self.datos["modo_preciso"] = True   # 1.1: pensar antes de contestar por defecto
-                self.datos["version_ajustes"] = VERSION_AJUSTES
         except (OSError, ValueError):
-            pass
+            return
+        if not isinstance(guardado, dict):
+            return
+        datos = json.loads(json.dumps(_PREDETERMINADO))
+        for k, v in guardado.items():
+            if k not in _PREDETERMINADO or isinstance(v, type(_PREDETERMINADO[k])):
+                datos[k] = v
+        if datos.get("version_ajustes", 1) < 2:
+            datos["modo_preciso"] = True   # 1.1: pensar antes de contestar por defecto
+        datos["version_ajustes"] = VERSION_AJUSTES
+        self.datos = datos
 
     def guardar(self):
         with _candado:

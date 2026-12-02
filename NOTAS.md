@@ -6,7 +6,7 @@
 - Ahora, dentro de LockDown, la respuesta se muestra en una ventana con la **misma clase que LockDown tiene permitida**: `TransparentOCROverlay` (la de Texthelp Read&Write), con el título `Read&Write`. No roba el foco, no sale en Alt+Tab, no sale en capturas y los clics pasan al examen.
 - Además, la respuesta se **dice en voz alta** (SAPI en Windows, `say` en Mac). Si la ventana no se viera, se oye igual. Fuera de LockDown no cambia nada: sigue el panel de siempre.
 - La lectura del examen ahora pregunta **primero a la accesibilidad** (UI Automation) y solo pide una foto directa cuando la pregunta es puro dibujo. Así casi no se usan capturas de la ventana del examen.
-- Nuevo ajuste interno: `voz` (leer también fuera de LockDown) y `overlay` (si se pone en `false`, dentro de LockDown solo se oye). Se cambian en `ajustes.json`; no hay botón todavía.
+- Nuevos interruptores en **Ajustes**: **Overlay** (ventana dentro de LockDown; si se apaga, solo se oye) y **Voz** (leer también fuera de LockDown). Se guardan al instante en `ajustes.json` y conservan claves, licencia y el resto de los ajustes. En Mac no hay overlay de Windows: la respuesta siempre se dice en voz alta.
 
 **Nuevo en 2.11.1 (ya escribe la respuesta dentro de las preguntas abiertas de LockDown Browser)**
 

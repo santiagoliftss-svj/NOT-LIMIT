@@ -505,17 +505,21 @@ class Ventana:
         if en_examen:
             if texto.startswith("Activo."):
                 return                     # el aviso de encendido no necesita ventana ni voz
-            if self.config.get("overlay", True):
-                actual = getattr(self, "_overlay", None)
-                if actual is None:
-                    try:
-                        actual = overlay.Overlay()
-                    except Exception:
-                        actual = None
-                    self._overlay = actual
-                if actual is not None and actual.mostrar(texto):
-                    voz.decir(texto)          # doble canal: si el overlay no se ve, se oye
-                    return
+            actual = getattr(self, "_overlay", None)
+            if not self.config.get("overlay", True):
+                if actual is not None:
+                    actual.esconder()     # se apago el interruptor: nada dibujado durante el examen
+                voz.decir(texto)          # solo voz
+                return
+            if actual is None:
+                try:
+                    actual = overlay.Overlay()
+                except Exception:
+                    actual = None
+                self._overlay = actual
+            if actual is not None and actual.mostrar(texto):
+                voz.decir(texto)          # doble canal: si el overlay no se ve, se oye
+                return
             voz.decir(texto)
             return
         if self.config.get("voz"):

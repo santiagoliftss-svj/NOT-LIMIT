@@ -338,6 +338,10 @@ class Interfaz:
             c["modo_preciso"] = not c["modo_preciso"]
         elif zid == "capturas":
             c["guardar_capturas"] = not c["guardar_capturas"]
+        elif zid == "overlay":
+            c["overlay"] = not c["overlay"]            # se guarda al instante (Config.guardar)
+        elif zid == "voz":
+            c["voz"] = not c["voz"]                    # se guarda al instante (Config.guardar)
         elif zid == "carpeta":
             self.app.abrir_carpeta()
         elif zid == "pagina":
@@ -571,8 +575,9 @@ class Interfaz:
         c = self.config
         fila_animada = t - self._t_fila < T_FILA
         return (self.pantalla, self.capa, self.estado, tuple(self.actividad), fila_animada, c["modelo"], c["modo_preciso"],
-                c["guardar_capturas"], tuple(sorted(c["claves"].keys())), self.nueva_version, self.descarga,
-                self.actualizacion_lista, self.restantes, self.ia_incluida(), c.get("modelo_servidor")) + extra
+                c["guardar_capturas"], c["overlay"], c["voz"], tuple(sorted(c["claves"].keys())), self.nueva_version,
+                self.descarga, self.actualizacion_lista, self.restantes, self.ia_incluida(),
+                c.get("modelo_servidor")) + extra
 
     def _reloj_codigo(self, t):
         """Segundos que le quedan para pegar el codigo de NO LIMIT (None si no aplica). Al acabarse, borra lo pegado."""
@@ -1168,26 +1173,25 @@ class Interfaz:
 
     def _ajustes_resto(self, l):
         c = self.config
-        l.texto(26, 320, "CÓMO CONTESTA", "seccion", TENUE)
-        l.vidrio(24, 338, 332, 168, 20, borde=(95, 22), relleno=(10, 3))
-        hov = self.hover == "preciso"
-        l.texto(40, 352, "Modo preciso", "nombre", TEXTO)
-        for j, linea in enumerate(E.partir("Piensa antes de contestar: se equivoca menos.",
-                                           "chico", self.e, 222 * self.e)):
-            l.texto(40, 375 + j * 16, linea, "chico", SUAVE)
-        self._toggle(l, 294, 358, c["modo_preciso"], hov)
-        l.zona("preciso", 24, 338, 332, 76)
-        l.linea_h(40, 416, 300, (255, 255, 255, 26))
-
-        hov = self.hover == "capturas"
-        l.texto(40, 430, "Guardar capturas", "nombre", TEXTO)
-        l.texto(40, 453, "Para revisar si algo falla.", "chico", SUAVE)
-        self._toggle(l, 294, 434, c["guardar_capturas"], hov)
-        l.zona("capturas", 24, 418, 332, 52)
-        hov = self.hover == "carpeta"
-        ancho = l.texto(40, 476, "Abrir carpeta", "chico", TEXTO if hov else SUAVE)
-        l.linea_h(40, 491, ancho, (255, 255, 255, 150 if hov else 70))
-        l.zona("carpeta", 36, 470, ancho + 8, 28)
+        l.texto(26, 318, "CÓMO CONTESTA", "seccion", TENUE)
+        l.vidrio(24, 334, 332, 188, 20, borde=(95, 22), relleno=(10, 3))
+        overlay_desc = ("Solo Windows; aquí se usa la voz." if plataforma.MAC
+                        else "Dentro de LockDown; si no, solo voz.")
+        filas = (
+            ("preciso", "Modo preciso", "Piensa antes de contestar.", "modo_preciso"),
+            ("capturas", "Guardar capturas", "Para revisar si algo falla.", "guardar_capturas"),
+            ("overlay", "Overlay", overlay_desc, "overlay"),
+            ("voz", "Voz", "En voz alta fuera de LockDown.", "voz"),
+        )
+        for i, (zid, nombre, desc, clave) in enumerate(filas):
+            y = 340 + i * 46
+            l.texto(40, y, nombre, "nombre", TEXTO)
+            for j, linea in enumerate(E.partir(desc, "chico", self.e, 222 * self.e)[:1]):
+                l.texto(40, y + 22 + j * 16, linea, "chico", SUAVE)
+            self._toggle(l, 294, y + 4, c[clave], self.hover == zid)
+            l.zona(zid, 24, y - 8, 332, 44)
+            if i < len(filas) - 1:
+                l.linea_h(40, y + 42, 300, (255, 255, 255, 26))
 
         hov = self.hover == "licencia"
         cod = str(c.get("licencia") or "")
@@ -1201,9 +1205,9 @@ class Interfaz:
             txt = "Revisar mi código de NO LIMIT"
         else:
             txt = "Activar NO LIMIT con tu código"
-        ancho = l.texto(26, 522, txt, "chico", TEXTO if hov else SUAVE)
-        l.linea_h(26, 537, ancho, (255, 255, 255, 150 if hov else 50))
-        l.zona("licencia", 22, 514, ancho + 8, 28)
+        ancho = l.texto(26, 530, txt, "chico", TEXTO if hov else SUAVE)
+        l.linea_h(26, 545, ancho, (255, 255, 255, 150 if hov else 50))
+        l.zona("licencia", 22, 522, ancho + 8, 28)
 
         hov = self.hover == "pagina"
         ancho = l.texto_centrado_v(24, PIE_Y, "Página", "chico", TEXTO if hov else SUAVE)
@@ -1213,6 +1217,10 @@ class Interfaz:
         hov = self.hover == "tutorial"
         ancho = l.texto_centrado_v(x, PIE_Y, "Tutorial", "chico", TEXTO if hov else SUAVE)
         l.zona("tutorial", x - 6, PIE_Y - 14, ancho + 12, 28)
+        x += ancho + 34
+        hov = self.hover == "carpeta"
+        ancho = l.texto_centrado_v(x, PIE_Y, "Carpeta", "chico", TEXTO if hov else SUAVE)
+        l.zona("carpeta", x - 6, PIE_Y - 14, ancho + 12, 28)
         self._chip_version(l)
 
     # ---------------------------------------------------------------- bienvenida (mini tutorial + terminos)
