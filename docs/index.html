@@ -1396,6 +1396,21 @@
   @media (max-width: 860px) { .caido-pasos { grid-template-columns: 1fr 1fr; } .caido-tarjetas { grid-template-columns: 1fr; } .caido-cinta { font-size: 13px; } }
   @media (prefers-reduced-motion: reduce) { .caido-punto, .caido-paso.ahora .caido-ic, .caido-barra i, .caido-caja::before { animation: none; } }
   .caido-chip, .caido-cinta a, .caido-acciones a { text-decoration: none; }
+  .caido-comp { margin-top: 16px; }
+  .caido-comp .caido-caja { background: linear-gradient(200deg, rgba(168,85,247,.12), rgba(255,255,255,.02) 60%); }
+  .caido-etq { position: relative; display: inline-block; margin-bottom: 12px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #f0abfc; }
+  .caido-comp h2 { font-size: clamp(26px, 4vw, 42px); }
+  .caido-regalos { position: relative; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 26px; }
+  .caido-regalo { position: relative; display: flex; gap: 16px; padding: 22px; border-radius: 22px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09);
+    transition: transform .3s var(--curva), box-shadow .3s ease; }
+  .caido-regalo:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(236,72,153,.55), 0 18px 40px rgba(236,72,153,.12); }
+  .caido-num { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; font-size: 18px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #a855f7, #ec4899); box-shadow: 0 8px 24px rgba(236,72,153,.35); }
+  .caido-regalo h3 { font-size: 17.5px; font-weight: 780; letter-spacing: -0.01em; }
+  .caido-regalo p { margin-top: 6px; font-size: 14.5px; line-height: 1.5; color: var(--gris); }
+  .caido-regalo .tag { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 750; color: #ffd1e8; background: rgba(236,72,153,.14); box-shadow: inset 0 0 0 1px rgba(236,72,153,.35); }
+  .caido-letra { position: relative; margin-top: 18px; font-size: 13px; line-height: 1.5; color: var(--tenue); }
+  @media (max-width: 860px) { .caido-regalos { grid-template-columns: 1fr; } }
   /* CAIDO:FIN */
 </style>
 </head>
@@ -1696,6 +1711,26 @@
     </div>
   </section>
   <!-- CAIDO:FIN -->
+
+  <!-- CAIDO:INICIO ============================================ compensacion (temporal) -->
+  <section class="caido-sec caido-comp" id="compensacion" aria-labelledby="compTitulo">
+    <div class="envoltura">
+      <div class="caido-caja" data-revela>
+        <span class="caido-etq">Para ti, por la espera</span>
+        <h2 id="compTitulo">No te vamos a dejar colgado.<br><span>Esto te damos cuando regrese.</span></h2>
+        <p>Sabemos que pagaste para usarlo y que esto no se vale. Por eso, todos los que tenían un código activo cuando se cayó reciben esto sin pedirlo:</p>
+        <div class="caido-regalos">
+          <div class="caido-regalo"><span class="caido-num">1</span><div><h3>Los días caído no cuentan</h3><p>Cada día que NO LIMIT estuvo fuera se suma a tu fecha. Si se cayó 3 días, tu plan dura 3 días más.</p><span class="tag">Automático</span></div></div>
+          <div class="caido-regalo"><span class="caido-num">2</span><div><h3>+50 preguntas de regalo</h3><p>Te ponemos 50 preguntas extra en tu mes para que recuperes lo que no pudiste usar.</p><span class="tag">Automático</span></div></div>
+          <div class="caido-regalo"><span class="caido-num">3</span><div><h3>15% menos al renovar</h3><p>Si renuevas en los primeros 7 días después de que regrese, tu siguiente mes te sale 15% más barato.</p><span class="tag">Escríbenos al renovar</span></div></div>
+          <div class="caido-regalo"><span class="caido-num">4</span><div><h3>Trae a un amigo y gana una semana</h3><p>Si alguien compra cualquier plan con tu recomendación, a ti te regalamos 7 días más.</p><span class="tag">Sin límite de amigos</span></div></div>
+        </div>
+        <p class="caido-letra">Aplica para códigos que estaban activos al momento de la falla. Los días y las preguntas extra se agregan solos a tu código cuando NO LIMIT regrese. El descuento y la semana por amigo se piden por WhatsApp o Instagram.</p>
+      </div>
+    </div>
+  </section>
+  <!-- CAIDO:FIN -->
+
 
 
   <!-- ============================================================ demo -->
