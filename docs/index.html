@@ -1343,6 +1343,60 @@
   @media (prefers-reduced-transparency: reduce) {
     .barra { background: #161618; -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
+
+  /* CAIDO:INICIO (aviso temporal de fuera de servicio) */
+  .caido-cinta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); font-size: 14.5px; font-weight: 650; color: #fff; text-align: center;
+    background: linear-gradient(90deg, rgba(168,85,247,.92), rgba(236,72,153,.92)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 -10px 40px rgba(236,72,153,.35); }
+  .caido-cinta a { flex: none; padding: 7px 14px; border-radius: 999px; background: #fff; color: #000; font-weight: 760; font-size: 13.5px; }
+  .caido-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0 rgba(255,255,255,.8); animation: caidoPulso 1.6s ease-out infinite; }
+  @keyframes caidoPulso { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.75); } 100% { box-shadow: 0 0 0 12px rgba(255,255,255,0); } }
+  body { padding-bottom: 64px; }
+  .caido-chip { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; padding: 8px 16px 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    color: #ffd1e8; background: rgba(236,72,153,.12); box-shadow: inset 0 0 0 1px rgba(236,72,153,.45); }
+  .caido-chip .caido-punto { background: #ec4899; animation-name: caidoPulsoRosa; }
+  @keyframes caidoPulsoRosa { 0% { box-shadow: 0 0 0 0 rgba(236,72,153,.8); } 100% { box-shadow: 0 0 0 12px rgba(236,72,153,0); } }
+  .caido-sec { padding: 40px 0 20px; }
+  .caido-caja { position: relative; overflow: hidden; border-radius: 30px; padding: clamp(26px, 4vw, 44px); background: linear-gradient(160deg, rgba(168,85,247,.16), rgba(236,72,153,.08) 55%, rgba(255,255,255,.02));
+    box-shadow: inset 0 0 0 1px rgba(236,72,153,.35), 0 30px 80px rgba(0,0,0,.45); }
+  .caido-caja::before { content: ""; position: absolute; inset: -40% -20% auto auto; width: 70%; height: 140%; background: radial-gradient(closest-side, rgba(236,72,153,.22), transparent);
+    animation: caidoFlota 9s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes caidoFlota { to { transform: translate(-30%, 20%); } }
+  .caido-caja h2 { position: relative; font-size: clamp(30px, 5vw, 52px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+  .caido-caja h2 span { background: linear-gradient(90deg, #c084fc, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .caido-caja > p { position: relative; max-width: 640px; margin-top: 14px; font-size: 17px; line-height: 1.55; color: var(--gris); }
+  .caido-pasos { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 28px; }
+  .caido-paso { padding: 16px; border-radius: 18px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .caido-paso b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .caido-paso small { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--tenue); }
+  .caido-ic { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 800; color: #000; background: #fff; }
+  .caido-paso.ahora { box-shadow: inset 0 0 0 1px rgba(236,72,153,.7), 0 0 30px rgba(236,72,153,.2); }
+  .caido-paso.ahora .caido-ic { background: none; border: 2.5px solid rgba(236,72,153,.35); border-top-color: #ec4899; animation: caidoGira 1s linear infinite; }
+  .caido-paso.luego { opacity: .55; }
+  .caido-paso.luego .caido-ic { background: rgba(255,255,255,.18); color: #fff; }
+  @keyframes caidoGira { to { transform: rotate(360deg); } }
+  .caido-barra { position: relative; height: 6px; margin-top: 22px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.08); }
+  .caido-barra i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit; background: linear-gradient(90deg, #a855f7, #ec4899); animation: caidoCarga 2.2s ease-in-out infinite; }
+  @keyframes caidoCarga { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  .caido-tarjetas { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+  .caido-tarjeta { padding: 20px; border-radius: 20px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); transition: transform .3s var(--curva), box-shadow .3s ease; }
+  .caido-tarjeta:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(236,72,153,.45); }
+  .caido-tarjeta h3 { font-size: 17px; font-weight: 760; }
+  .caido-tarjeta p { margin-top: 6px; font-size: 14.5px; line-height: 1.5; color: var(--gris); }
+  .caido-acciones { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .caido-acciones a { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 740; font-size: 15px; }
+  .caido-acciones .uno { color: #fff; background: linear-gradient(90deg, #a855f7, #ec4899); box-shadow: 0 10px 36px rgba(236,72,153,.3); }
+  .caido-acciones .dos { color: var(--tinta); background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .elegir.caido-off { opacity: .6; }
+  .caido-aviso { position: fixed; left: 50%; bottom: 84px; z-index: 70; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; max-width: calc(100% - 32px);
+    padding: 14px 18px; border-radius: 16px; font-size: 14.5px; font-weight: 600; color: #fff; text-align: center; background: rgba(20,20,24,.95);
+    box-shadow: inset 0 0 0 1px rgba(236,72,153,.5), 0 20px 50px rgba(0,0,0,.5); transition: opacity .25s ease, transform .3s var(--curva); }
+  .caido-aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 860px) { .caido-pasos { grid-template-columns: 1fr 1fr; } .caido-tarjetas { grid-template-columns: 1fr; } .caido-cinta { font-size: 13px; } }
+  @media (prefers-reduced-motion: reduce) { .caido-punto, .caido-paso.ahora .caido-ic, .caido-barra i, .caido-caja::before { animation: none; } }
+  .caido-chip, .caido-cinta a, .caido-acciones a { text-decoration: none; }
+  /* CAIDO:FIN */
 </style>
 </head>
 <body>
@@ -1576,6 +1630,7 @@
     <div class="foco" aria-hidden="true"></div>
     <div class="luz-cursor" id="luzCursor" aria-hidden="true"></div>
 
+    <!-- CAIDO:INICIO --><a class="caido-chip entra" href="#estado" style="--retraso:0s"><span class="caido-punto" aria-hidden="true"></span>NO LIMIT está fuera de servicio · lo estamos arreglando</a><!-- CAIDO:FIN -->
     <a class="chip-nuevo entra" href="#como" style="--retraso:.05s">
       <span class="vivo" aria-hidden="true"></span>
       <span>Nuevo: <span class="js-version">v2.5.1</span> · gráficas y arrastrar</span>
@@ -1613,6 +1668,35 @@
     </div>
     <p class="meta entra js-meta" style="--retraso:.65s">Windows 10 y 11 · Mac con macOS 15 o más nuevo</p>
   </section>
+
+  <!-- CAIDO:INICIO ============================================ estado del servicio (temporal) -->
+  <section class="caido-sec" id="estado" aria-labelledby="estadoTitulo">
+    <div class="envoltura">
+      <div class="caido-caja" data-revela>
+        <span class="caido-chip"><span class="caido-punto" aria-hidden="true"></span>Estado: fuera de servicio</span>
+        <h2 id="estadoTitulo">NO LIMIT está caído.<br><span>Ya lo estamos arreglando.</span></h2>
+        <p>Tuvimos una falla y NO LIMIT no está funcionando ahorita. Estamos trabajando para que regrese en los próximos momentos, más rápido y más estable que antes. Mientras tanto, las compras están en pausa.</p>
+        <div class="caido-pasos">
+          <div class="caido-paso"><b><span class="caido-ic">✓</span>Detectamos la falla</b><small>Ya sabemos qué pasó.</small></div>
+          <div class="caido-paso ahora"><b><span class="caido-ic" aria-hidden="true"></span>Arreglándolo</b><small>Estamos en esto ahorita mismo.</small></div>
+          <div class="caido-paso luego"><b><span class="caido-ic">3</span>Pruebas</b><small>Revisamos que todo jale al 100.</small></div>
+          <div class="caido-paso luego"><b><span class="caido-ic">4</span>De vuelta</b><small>NO LIMIT regresa y te avisamos.</small></div>
+        </div>
+        <div class="caido-barra" aria-hidden="true"><i></i></div>
+        <div class="caido-tarjetas">
+          <div class="caido-tarjeta"><h3>¿Ya tienes tu código?</h3><p>Tu código sigue siendo tuyo. Cuando regrese NO LIMIT lo usas igual, no tienes que hacer nada.</p></div>
+          <div class="caido-tarjeta"><h3>Volvemos mejor</h3><p>Estamos aprovechando para dejarlo más rápido y más estable para todos.</p></div>
+          <div class="caido-tarjeta"><h3>Te avisamos</h3><p>En cuanto regrese lo anunciamos en Instagram. Síguenos para enterarte primero.</p></div>
+        </div>
+        <div class="caido-acciones">
+          <a class="uno" href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">Avisarme en Instagram</a>
+          <a class="dos" href="#contacto">Escríbenos</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- CAIDO:FIN -->
+
 
   <!-- ============================================================ demo -->
   <section class="seccion" id="demo">
@@ -4327,5 +4411,22 @@
   empezar();
 })();
 </script>
+<!-- CAIDO:INICIO -->
+<div class="caido-cinta" role="status"><span class="caido-punto" aria-hidden="true"></span><span>NO LIMIT está fuera de servicio. Lo estamos arreglando.</span><a href="#estado">Ver estado</a></div>
+<div class="caido-aviso" id="caidoAviso" role="alert"></div>
+<script>
+(function () {
+  var aviso = document.getElementById("caidoAviso"), t;
+  function decir(m) { aviso.textContent = m; aviso.classList.add("ver"); clearTimeout(t); t = setTimeout(function () { aviso.classList.remove("ver"); }, 3200); }
+  document.querySelectorAll(".js-plan").forEach(function (b) { b.textContent = "Fuera de servicio"; b.classList.add("caido-off"); });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".js-plan, [data-plan].pago-opcion, #pagoPlan [data-plan]");
+    if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    decir("Las compras están en pausa mientras arreglamos NO LIMIT. Regresamos pronto.");
+  }, true);
+})();
+</script>
+<!-- CAIDO:FIN -->
 </body>
 </html>
