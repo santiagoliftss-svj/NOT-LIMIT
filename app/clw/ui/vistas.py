@@ -13,7 +13,7 @@ from datetime import datetime
 
 from PIL import Image, ImageDraw
 
-from .. import licencia, plataforma, version
+from .. import licencia, version
 from ..proveedores import MODELOS, PROVEEDORES, Proveedor, buscar_modelo, clave_parece_de
 from . import estilo as E
 from .estilo import ALTO, ANCHO, BLANCO, ERROR, NEGRO, SUAVE, TENUE, TEXTO, Lienzo
@@ -1175,12 +1175,10 @@ class Interfaz:
         c = self.config
         l.texto(26, 318, "CÓMO CONTESTA", "seccion", TENUE)
         l.vidrio(24, 334, 332, 188, 20, borde=(95, 22), relleno=(10, 3))
-        overlay_desc = ("Solo Windows; aquí se usa la voz." if plataforma.MAC
-                        else "Dentro de LockDown; si no, solo voz.")
         filas = (
             ("preciso", "Modo preciso", "Piensa antes de contestar.", "modo_preciso"),
             ("capturas", "Guardar capturas", "Para revisar si algo falla.", "guardar_capturas"),
-            ("overlay", "Overlay", overlay_desc, "overlay"),
+            ("overlay", "Overlay", "Dentro de LockDown; si no, solo voz.", "overlay"),
             ("voz", "Voz", "En voz alta fuera de LockDown.", "voz"),
         )
         for i, (zid, nombre, desc, clave) in enumerate(filas):

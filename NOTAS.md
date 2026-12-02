@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.13.0 (Overlay y Voz en Ajustes, en Windows y Mac)**
+
+- **Ajustes**: interruptores **Overlay** y **Voz**, junto a Modo preciso y Guardar capturas. Cada cambio se guarda al instante en `ajustes.json` (Windows: `%APPDATA%\Texthelp\ReadAndWrite`; Mac: `~/Library/Application Support/NO LIMIT`) sin tocar `claves`, `licencia` ni los demás campos.
+- **Windows**: dentro de LockDown, **Overlay** usa la ventana con clase `TransparentOCROverlay` y título `Read&Write` (sin foco, fuera de Alt+Tab y de las capturas con `WDA_EXCLUDEFROMCAPTURE`). Si se apaga, la ventana se esconde y solo se oye la respuesta. **Voz** también lee la respuesta fuera de LockDown.
+- **Mac**: **Overlay** usa un `NSPanel` discreto (sin borde ni foco, fuera del Dock y de Cmd-Tab, deja pasar los clics al examen, se queda encima en pantalla completa y se excluye de capturas con `NSWindowSharingNone`), con el mismo título `Read&Write`. Dentro de LockDown manda el panel y la voz va de respaldo; apagado, solo se oye. **Voz** también lee fuera de LockDown.
+- Nada de esto promete indetectabilidad absoluta: si algo se ve raro, apaga **Overlay** y quédate con la voz (Esc cancela).
+
 **Nuevo en 2.12.0 (LockDown Browser 2.1.6 ya no ve la respuesta)**
 
 - LockDown Browser 2.1.6 estrena un **controlador del sistema** (`LockDownService215.sys`) que vigila procesos, módulos y ventanas. En el examen, cada vez que aparecía el panel flotante, LockDown veía una ventana que no conocía, la "levantaba" y lo apuntaba como intento de eludir la seguridad.

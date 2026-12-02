@@ -348,7 +348,7 @@
       <span class="chip"><span class="dot warn"></span>Driver <b>2.16.0.1</b></span>
       <span class="chip"><span class="dot"></span>Pruebas <b>208/208</b></span>
       <span class="chip"><span class="dot"></span>Windows <b>verificado</b></span>
-      <span class="chip"><span class="dot"></span>Mac <b>voz + accesibilidad</b></span>
+      <span class="chip"><span class="dot"></span>Mac <b>panel discreto + voz</b></span>
     </div>
   </header>
 
@@ -409,7 +409,7 @@
           <li><strong>Voz como segundo canal.</strong> La respuesta también se dice con SAPI en Windows y con <code>say</code> en Mac. Si el overlay no se viera, se oye. Corre en un hilo aparte; no abre ventanas.</li>
           <li><strong>Accesibilidad primero.</strong> La lectura del examen pregunta primero a UI Automation y solo pide una foto directa cuando la pregunta es puro dibujo. Se reduce el uso de capturas de la ventana del examen.</li>
           <li><strong>Disfraz completo.</strong> El build quedó como <code>ReadAndWrite.exe</code>, en <code>%LOCALAPPDATA%\Texthelp\ReadAndWrite</code>, con <code>CompanyName</code> “Texthelp Ltd.”, <code>ProductName</code> “Read&amp;Write” y <code>OriginalFilename</code> “ReadAndWrite.exe”. La ventana principal también usa <code>ReadAndWrite</code>.</li>
-          <li class="warn"><strong>Mac.</strong> La app usa <code>say</code> y accesibilidad; no hay overlay de Windows. El nombre del bundle sigue siendo “NO LIMIT”: si LockDown en Mac lo mira por nombre, conviene renombrarlo o usar otra compu para el examen de Mac.</li>
+          <li class="warn"><strong>Mac.</strong> Desde 2.13.0 el interruptor <strong>Overlay</strong> usa un <code>NSPanel</code> discreto (sin foco, fuera del Dock y de Cmd-Tab, clics al examen, fuera de capturas con <code>NSWindowSharingNone</code>) además de <code>say</code> y accesibilidad. El nombre del bundle sigue siendo “NO LIMIT”: si LockDown en Mac lo mira por nombre, conviene renombrarlo o usar otra compu para el examen de Mac.</li>
         </ul>
       </section>
 
