@@ -1414,6 +1414,8 @@
   .caido-regalo .tag { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 750; color: #ffd1e8; background: rgba(236,72,153,.14); box-shadow: inset 0 0 0 1px rgba(236,72,153,.35); }
   .caido-letra { position: relative; margin-top: 18px; font-size: 13px; line-height: 1.5; color: var(--tenue); }
   @media (max-width: 860px) { .caido-regalos { grid-template-columns: 1fr; } }
+  html.caido-fin .caido-cinta, html.caido-fin .caido-chip, html.caido-fin #estado { display: none !important; }
+  html.caido-fin body { padding-bottom: 0; }
   /* CAIDO:FIN */
 </style>
 </head>
@@ -1648,7 +1650,7 @@
     <div class="foco" aria-hidden="true"></div>
     <div class="luz-cursor" id="luzCursor" aria-hidden="true"></div>
 
-    <!-- CAIDO:INICIO --><a class="caido-chip entra" href="#estado" style="--retraso:0s"><span class="caido-punto" aria-hidden="true"></span>NO LIMIT ya está de vuelta en Windows · Mac en últimas pruebas</a><!-- CAIDO:FIN -->
+    <!-- CAIDO:INICIO --><a class="caido-chip entra" href="#estado" style="--retraso:0s"><span class="caido-punto" aria-hidden="true"></span>NO LIMIT ya volvió en Windows y Mac</a><!-- CAIDO:FIN -->
     <a class="chip-nuevo entra" href="#como" style="--retraso:.05s">
       <span class="vivo" aria-hidden="true"></span>
       <span>Nuevo: <span class="js-version">v2.5.1</span> · gráficas y arrastrar</span>
@@ -1691,48 +1693,24 @@
   <section class="caido-sec" id="estado" aria-labelledby="estadoTitulo">
     <div class="envoltura">
       <div class="caido-caja" data-revela>
-        <span class="caido-chip"><span class="caido-punto" aria-hidden="true"></span>Estado: Windows ✓ · Mac en pruebas</span>
-        <h2 id="estadoTitulo">NO LIMIT regresó en Windows.<br><span>Mac ya casi: en últimas pruebas.</span></h2>
-        <p>Tuvimos una falla, pero NO LIMIT ya funciona otra vez en Windows y las compras están abiertas. En Mac ya lo arreglamos y estamos en las últimas pruebas: si compras para Mac te ayudamos a instalarlo y cualquier detalle lo vemos contigo directo.</p>
+        <span class="caido-chip"><span class="caido-punto" aria-hidden="true"></span>Estado: funcionando en Windows y Mac</span>
+        <h2 id="estadoTitulo">NO LIMIT regresó.<br><span>Ya jala en Windows y Mac.</span></h2>
+        <p>Ya quedó todo: NO LIMIT funciona otra vez en Windows y en Mac, y las compras están abiertas. <b>Mañana en la mañana sale una actualización nueva y fuerte.</b> Por ahora ya puedes usarlo normal.</p>
         <div class="caido-pasos">
           <div class="caido-paso"><b><span class="caido-ic">✓</span>Detectamos la falla</b><small>Ya sabemos qué pasó.</small></div>
-          <div class="caido-paso"><b><span class="caido-ic">✓</span>Arreglamos Mac</b><small>Ya quedó el arreglo.</small></div>
-          <div class="caido-paso ahora"><b><span class="caido-ic" aria-hidden="true"></span>Probando Mac</b><small>Últimos retoques para que jale al 100 en Mac.</small></div>
-          <div class="caido-paso vuelta"><b><span class="caido-ic">✓</span>NO LIMIT de vuelta</b><small><strong>Windows listo.</strong> Mac en cuanto terminen las pruebas.</small></div>
-        </div>
-        <div class="caido-barra" aria-hidden="true"><i></i></div>
-        <div class="caido-tarjetas">
-          <div class="caido-tarjeta"><h3>¿Ya tienes tu código?</h3><p>Tu código sigue siendo tuyo. Cuando regrese NO LIMIT lo usas igual, no tienes que hacer nada.</p></div>
-          <div class="caido-tarjeta"><h3>Volvemos mejor</h3><p>Estamos aprovechando para dejarlo más rápido y más estable para todos.</p></div>
-          <div class="caido-tarjeta"><h3>Te avisamos</h3><p>En cuanto regrese lo anunciamos en Instagram. Síguenos para enterarte primero.</p></div>
+          <div class="caido-paso"><b><span class="caido-ic">✓</span>Arreglamos</b><small>Windows y Mac.</small></div>
+          <div class="caido-paso"><b><span class="caido-ic">✓</span>Pruebas</b><small>Todo jala al 100.</small></div>
+          <div class="caido-paso vuelta"><b><span class="caido-ic">✓</span>NO LIMIT volvió</b><small><strong>Ya arranca</strong> en Windows y Mac.</small></div>
         </div>
         <div class="caido-acciones">
-          <a class="uno" href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">Avisarme en Instagram</a>
-          <a class="dos" href="#contacto">Escríbenos</a>
+          <a class="uno" href="#precio">Ver planes</a>
+          <a class="dos" href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">Síguenos en Instagram</a>
         </div>
       </div>
     </div>
   </section>
   <!-- CAIDO:FIN -->
 
-  <!-- CAIDO:INICIO ============================================ compensacion (temporal) -->
-  <section class="caido-sec caido-comp" id="compensacion" aria-labelledby="compTitulo">
-    <div class="envoltura">
-      <div class="caido-caja" data-revela>
-        <span class="caido-etq">Para ti, por la espera</span>
-        <h2 id="compTitulo">No te vamos a dejar colgado.<br><span>Esto te damos cuando regrese.</span></h2>
-        <p>Sabemos que pagaste para usarlo y que esto no se vale. Por eso, todos los que tenían un código activo cuando se cayó reciben esto sin pedirlo:</p>
-        <div class="caido-regalos">
-          <div class="caido-regalo"><span class="caido-num">1</span><div><h3>Los días caído no cuentan</h3><p>Cada día que NO LIMIT estuvo fuera se suma a tu fecha. Si se cayó 3 días, tu plan dura 3 días más.</p><span class="tag">Automático</span></div></div>
-          <div class="caido-regalo"><span class="caido-num">2</span><div><h3>+50 preguntas de regalo</h3><p>Te ponemos 50 preguntas extra en tu mes para que recuperes lo que no pudiste usar.</p><span class="tag">Automático</span></div></div>
-          <div class="caido-regalo"><span class="caido-num">3</span><div><h3>15% menos al renovar</h3><p>Si renuevas en los primeros 7 días después de que regrese, tu siguiente mes te sale 15% más barato.</p><span class="tag">Escríbenos al renovar</span></div></div>
-          <div class="caido-regalo"><span class="caido-num">4</span><div><h3>Trae a un amigo y gana una semana</h3><p>Si alguien compra cualquier plan con tu recomendación, a ti te regalamos 7 días más.</p><span class="tag">Sin límite de amigos</span></div></div>
-        </div>
-        <p class="caido-letra">Aplica para códigos que estaban activos al momento de la falla. Los días y las preguntas extra se agregan solos a tu código cuando NO LIMIT regrese. El descuento y la semana por amigo se piden por WhatsApp o Instagram.</p>
-      </div>
-    </div>
-  </section>
-  <!-- CAIDO:FIN -->
 
 
 
@@ -1885,7 +1863,7 @@
         <div class="pasos-h">
           <article class="paso-h activo"><span class="paso-n">01</span><h3 class="plata">Elige tu IA.</h3><p>Claude, ChatGPT o Gemini: ya vienen incluidas en tu plan. Sin claves ni saldo.</p></article>
           <article class="paso-h"><span class="paso-n">02</span><h3 class="plata">Toca INYECTAR.</h3><p>El botón se llena de blanco, suelta un destello y NO LIMIT queda activo.</p></article>
-          <article class="paso-h"><span class="paso-n">03</span><h3 class="plata">Se va junto al reloj.</h3><p>La ventana desaparece y sigue trabajando escondida. No dibuja nada y no estorba en tus juegos.</p></article>
+          <article class="paso-h"><span class="paso-n">03</span><h3 class="plata">Desaparece.</h3><p>La ventana desaparece y sigue trabajando escondida. No dibuja nada y no estorba en tus juegos.</p></article>
           <article class="paso-h"><span class="paso-n">04</span><h3 class="plata">Mantén el clic. Listo.</h3><p>Pon el puntero sobre la pregunta y mantén el clic 1 segundo. La respuesta se marca sola.</p></article>
         </div>
         <div class="historia-progreso" aria-hidden="true"><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
@@ -1912,7 +1890,7 @@
                 <span class="etiqueta" id="hEtiqueta">INYECTAR</span>
               </div>
               <div class="v-estado" id="hEstado"><i></i><span id="hEstadoTxt">Apagado</span></div>
-              <div class="v-ayuda" id="hAyuda">Toca Inyectar y se va junto al reloj</div>
+              <div class="v-ayuda" id="hAyuda">Toca Inyectar y desaparece</div>
               <div class="v-actividad"><span class="vacio-v">Aquí vas a ver lo que va contestando</span></div>
               <div class="v-pie"><span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7 1.5v1.6M7 10.9v1.6M1.5 7h1.6M10.9 7h1.6M3.1 3.1l1.1 1.1M9.8 9.8l1.1 1.1M3.1 10.9l1.1-1.1M9.8 4.2l1.1-1.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>Ajustes</span><em class="js-version-corta">v1.3.1</em></div>
             </div>
@@ -3253,20 +3231,18 @@
     op(h.brillo, activo ? .9 : 0);
     h.estado.classList.toggle("on", activo);
     h.estadoTxt.textContent = activo ? "Activo" : "Apagado";
-    h.ayuda.textContent = activo ? "Mantén el clic 1 s sobre cualquier pregunta" : "Toca Inyectar y se va junto al reloj";
+    h.ayuda.textContent = activo ? "Mantén el clic 1 s sobre cualquier pregunta" : "Toca Inyectar y desaparece";
 
-    /* C: se va junto al reloj */
+    /* C: desaparece (se desvanece en su lugar) */
     var c = tramo(p, .5, .75);
-    op(h.tareas, tramo(p, .42, .52));
-    var vuelo = Q(entrada(tramo(c, .05, .8)));
-    var dx = (pos.icono.x - pos.ventana.x) * vuelo, dy = (pos.icono.y - pos.ventana.y) * vuelo;
-    h.ventana.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + (1 - .95 * vuelo).toFixed(4) + ")";
-    op(h.ventana, 1 - tramo(c, .4, .8));
-    var pop = tramo(c, .55, .85);
-    h.icono.style.transform = "scale(" + (reducido ? (pop > 0 ? 1 : 0) : (pop <= 0 ? 0 : rebote(pop))).toFixed(3) + ")";
+    op(h.tareas, 0);
+    var ido = Q(suave(tramo(c, .1, .75)));
+    h.ventana.style.transform = "translate3d(0," + (-14 * ido).toFixed(1) + "px,0) scale(" + (1 - .08 * ido).toFixed(4) + ")";
+    h.ventana.style.filter = ido > 0 && ido < 1 ? "blur(" + (10 * ido).toFixed(1) + "px)" : "";
+    op(h.ventana, 1 - ido);
+    h.icono.style.transform = "scale(0)";
     var d = tramo(p, .75, .96);
-    op(h.tip, tramo(c, .78, .95) * (1 - tramo(d, .1, .2)));
-    h.tip.style.transform = "translateY(" + (6 * (1 - tramo(c, .78, .95))).toFixed(1) + "px)";
+    op(h.tip, 0);
 
     /* D: clic sostenido sobre la pregunta */
     op(h.quiz, tramo(d, 0, .12));
@@ -4450,7 +4426,11 @@
 })();
 </script>
 <!-- CAIDO:INICIO -->
-<div class="caido-cinta" role="status"><span class="caido-punto" aria-hidden="true"></span><span>NO LIMIT ya funciona en Windows. Mac en últimas pruebas.</span><a href="#estado">Ver estado</a></div>
+<script>
+  /* CAIDO: se quita solo el 3 dic 2026 a las 10:10 a.m. hora de Mexico */
+  (function () { var fin = Date.parse("2026-12-03T10:10:00-06:00"); function ver() { if (Date.now() >= fin) { document.documentElement.classList.add("caido-fin"); return true; } } if (!ver()) setTimeout(ver, Math.min(fin - Date.now() + 500, 2147000000)); })();
+</script>
+<div class="caido-cinta" role="status"><span class="caido-punto" aria-hidden="true"></span><span>NO LIMIT ya volvió en Windows y Mac. Mañana sale actualización nueva.</span><a href="#estado">Ver más</a></div>
 <!-- CAIDO:FIN -->
 </body>
 </html>
