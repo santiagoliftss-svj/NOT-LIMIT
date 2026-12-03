@@ -2,7 +2,9 @@
 
 En la Mac, Tesseract leyó una de las cuatro fórmulas de la Parte 3 como "O2" (sin el "=").
 Antes, esa opción no se contaba y NO LIMIT no marcaba la Parte 3; ahora la banda entre los dos
-títulos cuenta las líneas de texto y solo descarta los exponentes sueltos ("2")."""
+títulos cuenta las líneas de texto y solo descarta los exponentes sueltos ("2"). En la Mac Intel
+el OCR además sacó aparte pedacitos del exponente ("2", "_X"): esos van pegados a la opción de
+su izquierda, no son otra opción."""
 
 import os
 import sys
@@ -38,3 +40,24 @@ def prueba_opciones_con_ocr_ruidoso():
 def prueba_un_exponente_suelto_no_es_opcion():
     texto = TEXTO.replace("[30] (399,431) O2", "[30] (399,431) 2")
     assert [k[0] for k in _opciones_de(texto, "parte 3", "parte 4")] == [28, 29, 31]
+
+
+# lo que leyó el OCR en la Mac Intel: la fila de abajo de la Parte 3 salió en pedacitos
+TEXTO_INTEL = "\n".join([
+    "[26] (518,363) Parte 3: Utilizar el teorema de Pitágoras para calcular 2.",
+    "[27] (421,397) O 2=(a-xX +",
+    "[28] (657,395) O2=d-b",
+    "[29] (399,431) O2=2+",
+    "[30] (635,431) Od=a",
+    "[31] (672,427) 2",
+    "[32] (707,427) 2",
+    "[33] (692,434) _X",
+    "[34] (578,480) Parte 4: Utilizar las respuestas obtenidas en las Partes 2 y 3 para llenar los",
+])
+
+
+def prueba_los_pedacitos_del_exponente_no_son_opciones():
+    p3 = _opciones_de(TEXTO_INTEL, "parte 3", "parte 4")
+    assert [k[0] for k in p3] == [27, 28, 29, 30], p3
+    # la tercera es la de abajo a la izquierda (c² = x² + h²), el clic que hace la autoprueba
+    assert p3[2][0] == 29

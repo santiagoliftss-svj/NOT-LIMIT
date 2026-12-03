@@ -431,3 +431,22 @@ def prueba_opciones_que_son_formulas_aunque_el_ocr_las_lea_mal():
     assert cerebro._texto_cuadra("c^2 = x^2 + h^2", 0, p3)
     # (lo que no es formula sigue igual de estricto)
     assert not cerebro._es_formula("Sus raíces o ceros son x = 1 y x = 3.")
+
+
+def prueba_opcion_que_el_ocr_dejo_en_el_circulo_solamente():
+    """En la Mac arm64 el OCR de la opción buena (c² = x² + h²) quedó como "O2": solo el círculo de la
+    opción y el exponente. Ahí SÍ se pica (empezar con el círculo dice que es una opción); si otra caja
+    de la pregunta se lee bien, sigue mandando esa."""
+    from clw import cerebro
+
+    def caja(x0, y0, x1, y1, t):
+        return {"caja": (x0, y0, x1, y1), "cx": (x0 + x1) / 2, "cy": (y0 + y1) / 2, "texto": t}
+    p3 = [caja(375, 388, 525, 410, "Oe=(a-X +\""), caja(615, 388, 720, 410, "O2=a-b"),
+          caja(375, 430, 420, 452, "O2"), caja(615, 430, 720, 452, "O2=d-x")]
+    assert cerebro._solo_el_circulo("O2") and not cerebro._solo_el_circulo("O2=d-x")
+    assert cerebro._texto_cuadra("c² = x² + h²", 2, p3)
+    # el pedacito suelto ("2") no es una opción: si la IA pica ahí, no se le cree
+    assert not cerebro._texto_cuadra("c² = x² + h²", 0, [caja(375, 430, 385, 452, "2")])
+    # si otra caja dice exactamente la fórmula, esa manda
+    bien = [caja(375, 430, 420, 452, "O2"), caja(615, 430, 720, 452, "c2 = x2 + h2")]
+    assert not cerebro._texto_cuadra("c² = x² + h²", 0, bien)

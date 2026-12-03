@@ -761,7 +761,9 @@ def _cerca(crudos, esperados, tol=0.25):
 def _opciones_de(t, desde, hasta):
     """Las cajas de las opciones (circulos) entre dos titulos ("Parte 1" y "Parte 2"), en el orden en que se leen
     (renglon por renglon, de izquierda a derecha). Sin los exponentes sueltos (lineas de un solo caracter como
-    "2"); el OCR a veces se come el "=" de una opcion, asi que tambien cuentan las lineas de texto de la banda."""
+    "2"); el OCR a veces se come el "=" de una opcion, asi que tambien cuentan las lineas de texto de la banda.
+    Y cuando el OCR saca un pedacito de la formula aparte ("_X", "2"), el pedacito pegado a la derecha de la
+    opcion es parte de ELLA, no otra opcion."""
     lin = _lineas(t)
     y0 = next((y for i, x, y, tx in lin if i.isdigit() and desde in _norm(tx)), None)
     y1 = next((y for i, x, y, tx in lin if i.isdigit() and hasta in _norm(tx)), 10 ** 6)
@@ -771,9 +773,17 @@ def _opciones_de(t, desde, hasta):
     def vale(tx):
         return len(_norm(tx).strip(" .:")) >= 2
 
-    ops = [(int(i), x, y) for i, x, y, tx in lin
-           if i.isdigit() and y0 + 12 < y < y1 - 12 and x < 900 and vale(tx)]
-    return sorted(ops, key=lambda k: (round(k[2] / 30), k[1]))
+    cand = [(int(i), x, y) for i, x, y, tx in lin
+            if i.isdigit() and y0 + 12 < y < y1 - 12 and x < 900 and vale(tx)]
+    cand.sort(key=lambda k: (round(k[2] / 30), k[1]))
+    ops, previo = [], None
+    for k in cand:
+        if previo and round(k[2] / 30) == round(previo[2] / 30) and k[1] - previo[1] <= 60:
+            previo = k              # el exponente que el OCR saco aparte, pegado a la misma opcion
+            continue
+        ops.append(k)
+        previo = k
+    return ops
 
 
 def _contestar_aleks_cosenos(t):

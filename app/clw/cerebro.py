@@ -957,6 +957,14 @@ def _parecido_formula(texto, i, cajas):
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 
+def _solo_el_circulo(texto):
+    """True si el OCR de esa caja solo alcanzo a leer el circulo de la opcion y uno o dos caracteres ("O2",
+    "Oc"): la formula de ALEKS (cursivas y exponentes) quedo casi sin leer."""
+    t = str(texto).strip()
+    m = re.match(r"^[o0O○◯|_()\[\]]+\s*", t)
+    return bool(m) and len(t[m.end():].strip()) <= 2
+
+
 def _texto_cuadra(texto, i, cajas):
     """True si el texto de la opcion que dice la IA es el de la caja i: se parecen, o es la caja que mas se le parece
     y lo unico distinto son numeros que el OCR no alcanzo a leer (por ejemplo se le fue el "3" de "x = 3")."""
@@ -968,6 +976,10 @@ def _texto_cuadra(texto, i, cajas):
         mejor = max((_parecido_formula(texto, j, cajas) for j in range(len(cajas))), default=0.0)
         if mejor >= 0.95:
             return mio >= mejor - 0.03       # otra caja dice EXACTO lo mismo (x = 13 vs x = 1): esa es
+        if _solo_el_circulo(leido) and mejor < 0.9:
+            # la caja EMPIEZA con el circulo de la opcion: si, es una opcion; el OCR solo alcanzo a leer
+            # "O2" y ninguna otra caja de la pregunta se lee bien: se le cree a la IA, que si ve la imagen
+            return True
         return mio >= 0.25 and (mio >= mejor - 0.15 or mejor < 0.7)
     if motor.parecido(texto, leido) >= 0.45:
         return True
