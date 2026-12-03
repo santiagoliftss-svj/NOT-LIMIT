@@ -1,8 +1,8 @@
 """La ventana de Windows (Tk). Muestra lo que dibuja la Interfaz y le pasa el mouse y el teclado.
 
 Cuando NO LIMIT queda activo, la ventana se esconde sin rastro: ni icono junto al reloj ni animacion
-(LockDown Browser vigila la bandeja). La respuesta se ve en el panelcito flotante, que no roba el foco
-ni sale en capturas. Para volver a abrir la ventana se le da doble clic a NO LIMIT como al principio.
+(LockDown Browser vigila la bandeja) y sin ningun panel o aviso en pantalla: contesta directo en el examen.
+Para volver a abrir la ventana se le da doble clic a NO LIMIT como al principio.
 
 Desde que se toca INYECTAR (como NoLock) la ventana pasa desapercibida: solo se ve en el monitor, pero no
 sale en capturas de pantalla, grabaciones ni al compartir pantalla (ver _excluir_de_capturas).
@@ -29,7 +29,7 @@ except ImportError:                      # (en Mac la ventana es de AppKit: clw.
     class TclError(Exception):
         pass
 
-from .. import actualizar, entrada, licencia, overlay, plataforma, rutas, version, voz
+from .. import actualizar, entrada, licencia, plataforma, rutas, version
 from ..bandeja import Bandeja
 from ..proveedores import validar_clave
 from .estilo import ALTO
@@ -123,8 +123,6 @@ class Ventana:
         self._origen = None                # donde estaba la ventana antes de irse al reloj
         self._activo_bandeja = None
         self._alerta = None                # texto del ultimo problema mientras estaba escondida
-        self._panel = None                 # panelcito flotante con la respuesta (se crea al usarse)
-        self._overlay = None               # ventana con la clase que LockDown Browser ignora
         self._instalador = None            # actualizacion ya bajada
         self._actualizando = False
         self._calentando = True            # armar Ajustes y la clave en ratos libres (el primer clic no espera)
@@ -322,11 +320,6 @@ class Ventana:
             self._alfa(1.0)
         self.visible = True
         self.ui.visible = True
-        if self._panel is not None:
-            self._panel.esconder()          # la ventana abierta ya enseña todo
-        actual = getattr(self, "_overlay", None)
-        if actual is not None:
-            actual.esconder()
         self._poner_alerta(None)
         try:
             self.root.lift()
@@ -380,15 +373,6 @@ class Ventana:
             self._actualizando = actualizar.instalar(self._instalador, relanzar=False)
         if self.bandeja is not None:
             self.bandeja.cerrar()
-        if self._panel is not None:
-            self._panel.cerrar()
-        actual = getattr(self, "_overlay", None)
-        if actual is not None:
-            actual.cerrar()
-        try:
-            voz.detener()
-        except Exception:
-            pass
         try:
             self.root.destroy()
         except TclError:
@@ -466,68 +450,17 @@ class Ventana:
         self.root.tk.call(str(self.foto), "copy", str(chica), "-to", x0, y0, "-compositingrule", "set")
 
     def _evento_aparte(self, ev):
-        """Escondida no aparece nada en pantalla... salvo el panelcito flotante con la respuesta."""
+        """Escondida no aparece NADA en pantalla (ni panel ni aviso): lo que pasa se guarda para la alerta
+        de la ventana. La respuesta la deja NO LIMIT directo en el examen."""
         if self.visible:
             return
-        if ev[0] == "estado":
-            if ev[1] == "activo":
-                self._panel_evento("Activo. Mantén presionado el clic 1 s sobre la pregunta. "
-                                   "Toca aquí para cambiar de modo.")
-            elif ev[1] == "apagado":
-                if self._panel is not None:
-                    self._panel.esconder()
-                actual = getattr(self, "_overlay", None)
-                if actual is not None:
-                    actual.esconder()
-        elif ev[0] == "falta_clave":
+        if ev[0] == "falta_clave":
             self._poner_alerta("Revisa tu clave")
         elif ev[0] == "actividad" and len(ev) > 2:
-            if self.bot.activo:
-                self._panel_evento(ev[1])
             if ev[2] == "error":
                 self._poner_alerta(ev[1])
             elif ev[2] == "ok":
                 self._poner_alerta(None)
-
-    def _panel_evento(self, texto):
-        """La respuesta (o lo que pasa) sin que el examen la vea.
-
-        Dentro de LockDown Browser no se crea NINGUNA ventana normal: su seguridad nueva enumera las
-        ventanas y "levanta" las que no conoce (una ventana Tk es de las que no conoce). Se usa una
-        ventana con la clase que LockDown tiene permitida (Texthelp Read&Write) y, ademas, se dice en
-        voz alta. Si el overlay falla, solo se oye. Fuera de LockDown queda el panel de siempre."""
-        if not self.bot.activo:
-            return
-        try:
-            en_examen = bool(entrada.examen_en_lockdown())
-        except Exception:
-            en_examen = False
-        if en_examen:
-            if texto.startswith("Activo."):
-                return                     # el aviso de encendido no necesita ventana ni voz
-            actual = getattr(self, "_overlay", None)
-            if not self.config.get("overlay", True):
-                if actual is not None:
-                    actual.esconder()     # se apago el interruptor: nada dibujado durante el examen
-                voz.decir(texto)          # solo voz
-                return
-            if actual is None:
-                try:
-                    actual = overlay.Overlay()
-                except Exception:
-                    actual = None
-                self._overlay = actual
-            if actual is not None and actual.mostrar(texto):
-                voz.decir(texto)          # doble canal: si el overlay no se ve, se oye
-                return
-            voz.decir(texto)
-            return
-        if self.config.get("voz"):
-            voz.decir(texto)
-        if self._panel is None:
-            self._panel = Panel(self.root, al_tocar=lambda: self.bot.alternar_modo(),
-                                al_ocultar=lambda: self._panel.esconder())
-        self._panel.mostrar(texto)
 
     def _recoger_basura(self):
         """La basura con cosas de Tk (imagenes, variables) se recoge aqui, en el hilo de Tk. Si la recogiera el hilo
@@ -699,75 +632,3 @@ def _sin_error(fn, *args):
         fn(*args)
     except Exception:
         pass
-
-
-class Panel:
-    """Panelcito flotante con la respuesta (como NoLock). No roba el foco (WS_EX_NOACTIVATE: aunque se le
-    de clic, el navegador del examen sigue siendo la ventana activa y no registra que saliste de la prueba) y
-    no sale en capturas, grabaciones ni pantalla compartida (WDA_EXCLUDEFROMCAPTURE). Tocarlo cambia entre
-    'mostrar la respuesta' y 'contestar solo'."""
-
-    def __init__(self, raiz, al_tocar, al_ocultar=None):
-        self.top = tk.Toplevel(raiz)
-        self.top.overrideredirect(True)
-        self.top.attributes("-topmost", True)
-        self.top.configure(bg="#0A0A0A")
-        self.lbl = tk.Label(self.top, text="", bg="#0A0A0A", fg="#FFFFFF", wraplength=280,
-                           justify="left", padx=14, pady=9, font=("Segoe UI", 10))
-        self.lbl.pack()
-        self.lbl.bind("<ButtonRelease-1>", lambda e: al_tocar())
-        self.lbl.bind("<Button-3>", lambda e: al_ocultar and al_ocultar())     # clic derecho: se quita
-        self.top.withdraw()
-        self.visible = False
-
-    def _esquinas(self):
-        try:
-            r = _RECT()
-            if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0):   # SPI_GETWORKAREA
-                return r.right, r.bottom
-        except Exception:
-            pass
-        return self.top.winfo_screenwidth(), self.top.winfo_screenheight()
-
-    def _estilos(self):
-        """Invisible en capturas y sin robar el foco nunca."""
-        if entrada.U32 is None:
-            return
-        try:
-            hwnd = entrada.U32.GetAncestor(self.top.winfo_id(), 2)
-            entrada.U32.SetWindowDisplayAffinity(ctypes.c_void_p(hwnd), 0x11)             # WDA_EXCLUDEFROMCAPTURE
-            entrada.U32.GetWindowLongW.restype = ctypes.c_long
-            estilo = entrada.U32.GetWindowLongW(ctypes.c_void_p(hwnd), -20) & 0xFFFFFFFF  # GWL_EXSTYLE
-            entrada.U32.SetWindowLongW(ctypes.c_void_p(hwnd), -20,
-                                       ctypes.c_long(estilo | 0x08000000 | 0x80))       # NOACTIVATE | TOOLWINDOW
-        except Exception:
-            pass
-
-    def mostrar(self, texto):
-        try:
-            self.lbl.configure(text=texto)
-            self.top.update_idletasks()
-            derecha, abajo = self._esquinas()
-            w, h = self.top.winfo_reqwidth(), self.top.winfo_reqheight()
-            self.top.geometry(f"+{max(0, derecha - w - 14)}+{max(0, abajo - h - 14)}")
-            if not self.visible:
-                self.top.deiconify()
-                self.visible = True
-                self._estilos()
-        except TclError:
-            pass
-
-    def esconder(self):
-        if self.visible:
-            try:
-                self.top.withdraw()
-            except TclError:
-                pass
-            self.visible = False
-
-    def cerrar(self):
-        try:
-            self.top.destroy()
-        except TclError:
-            pass
-        self.visible = False

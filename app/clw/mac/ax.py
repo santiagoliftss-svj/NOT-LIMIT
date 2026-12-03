@@ -296,3 +296,74 @@ def valor_en(x, y):
         if el is None:
             break
     return None
+
+
+# ---------------------------------------------------------------- menus desplegables ("Elige...")
+
+ROLES_MENU = {"AXPopUpButton", "AXComboBox", "AXMenuButton"}
+
+
+def _menu_de(el):
+    """El menu (popup/combo) que contiene ese elemento, subiendo por sus padres."""
+    actual = el
+    for _ in range(6):
+        if actual is None:
+            return None
+        if _texto(_attr(actual, "AXRole")) in ROLES_MENU:
+            return actual
+        actual = _attr(actual, "AXParent")
+    return None
+
+
+def _items_de_menu(menu, limite_nodos=160):
+    """[(texto, marco)] de las opciones del menu (AXMenuItem). Vacio si aun no esta abierto o no se ve."""
+    def recorrer(raiz):
+        out, pila, vistos = [], [raiz], 0
+        while pila and vistos < limite_nodos:
+            nodo = pila.pop()
+            vistos += 1
+            rol = _texto(_attr(nodo, "AXRole"))
+            marco = _marco(nodo)
+            if rol == "AXMenuItem" and marco is not None:
+                texto = (_texto(_attr(nodo, "AXTitle"), 80) or _texto(_attr(nodo, "AXDescription"), 80)
+                         or _texto(_attr(nodo, "AXValue"), 80))
+                if texto:
+                    out.append((texto, marco))
+            hijos = _attr(nodo, "AXChildren")
+            if hijos:
+                try:
+                    pila.extend(reversed(list(hijos)))
+                except TypeError:
+                    pass
+        return out
+
+    items = recorrer(menu)
+    if not items:
+        # en algunos navegadores el menu abierto cuelga aparte: se prueba con lo que tiene el foco
+        try:
+            foco = _attr(AX.AXUIElementCreateSystemWide(), "AXFocusedUIElement")
+        except Exception:
+            foco = None
+        if foco is not None and _texto(_attr(foco, "AXRole")) in ("AXMenu", "AXMenuItem", "AXMenuBar"):
+            items = recorrer(foco)
+    return items
+
+
+def opciones_en(x, y):
+    """Opciones del menu desplegable que esta en ese punto: [{'texto', 'marco'}].
+
+    Se abre el menu con AXPress y se leen sus opciones con su lugar exacto. Si algo falla, [] y se sigue
+    por la vista de siempre (OCR)."""
+    menu = _menu_de(elemento_en(x, y))
+    if menu is None:
+        return []
+    try:
+        AX.AXUIElementPerformAction(menu, "AXPress")
+    except Exception:
+        pass
+    time.sleep(0.45)
+    items = _items_de_menu(menu)
+    if not items:
+        time.sleep(0.3)
+        items = _items_de_menu(menu)
+    return [{"texto": t, "marco": m} for t, m in items]

@@ -28,11 +28,11 @@ from Foundation import (NSActivityLatencyCritical, NSActivityUserInitiatedAllowi
                         NSTimer, NSZeroRect)
 import Quartz as Q
 
-from .. import licencia, rutas, version, voz
+from .. import licencia, rutas, version
 from ..ui.estilo import ALTO, ANCHO
 from ..ui.ventana import Ventana
 from ..ui.vistas import Interfaz
-from . import actualizar_mac, overlay as overlay_mac, permisos, sigilo as sigilo_mac
+from . import actualizar_mac, permisos
 
 log = logging.getLogger("clw")
 
@@ -410,8 +410,6 @@ class VentanaMac(Ventana):
         self._calentar_desde = time.time() + 1.0
         self._evento = None
         self._actividad = None
-        self._panel = None                 # el panelcito flotante es de Windows; en Mac avisa la bandeja
-        self._overlay = None               # NSPanel discreto de Mac (lo usa el interruptor Overlay)
         self.bandeja = self._crear_bandeja() if con_bandeja else None
 
         if mostrar:
@@ -426,33 +424,6 @@ class VentanaMac(Ventana):
         self.root.after(4000, self._revisar_version)
 
     # ---------------------------------------------------------------- lo que cambia en Mac
-    def _panel_evento(self, texto):
-        """Misma politica que Windows: dentro de LockDown manda el overlay (con la voz de respaldo);
-        fuera, la ventanita discreta y la voz solo si el usuario prendio Voz en Ajustes."""
-        if not self.bot.activo:
-            return
-        try:
-            from .. import entrada
-            en_examen = bool(entrada.examen_en_lockdown())
-        except Exception:
-            en_examen = False
-        actual = getattr(self, "_overlay", None)
-        if actual is None:
-            try:
-                actual = overlay_mac.Overlay()
-            except Exception:
-                actual = None
-            self._overlay = actual
-
-        def mostrar(t):
-            return bool(actual is not None and actual.mostrar(t))
-
-        def esconder():
-            if actual is not None:
-                actual.esconder()
-
-        sigilo_mac.decidir(self.config, texto, en_examen, mostrar, voz.decir, esconder)
-
     def hwnd(self):
         try:
             return int(self.ventana.windowNumber())

@@ -152,7 +152,7 @@ def ventana_al_frente():
 
 def proceso_al_frente():
     """Nombre y bundle de la app al frente, en minusculas ('' si no se sabe). Sirve para reconocer
-    Respondus LockDown Browser en Mac y no mandarle clics (la respuesta se dice en voz alta)."""
+    Respondus LockDown Browser en Mac y no mandarle clics."""
     try:
         from AppKit import NSWorkspace
         app = NSWorkspace.sharedWorkspace().frontmostApplication()
@@ -413,6 +413,35 @@ def controles_en(left, top, w, h, punto=None):
         return []
 
 
+def valor_en(x, y):
+    """Lo que muestra el menu o campo que esta en ese punto (pixeles), o None."""
+    try:
+        from . import ax
+        return ax.valor_en(x / _escala, y / _escala)
+    except Exception:
+        return None
+
+
+def opciones_en(x, y):
+    """Opciones (texto y caja en pixeles) del menu desplegable que esta en ese punto, ya abierto o por abrir."""
+    try:
+        from . import ax
+        s = _escala
+        out = []
+        for c in ax.opciones_en(x / s, y / s):
+            x0, y0, x1, y1 = c["marco"]
+            out.append({"texto": c["texto"], "caja": (x0 * s, y0 * s, x1 * s, y1 * s)})
+        return out
+    except Exception:
+        return []
+
+
+def menus_por_accesibilidad():
+    """True: en Mac los menus se eligen con la accesibilidad (las opciones y su lugar exacto)."""
+    return True
+
+
+
 def forma_cursor():
     """En Mac la accesibilidad ya dice si hay un campo (que_hay_en / foco_editable)."""
     return None
@@ -420,7 +449,7 @@ def forma_cursor():
 
 __all__ = ["Cancelado", "tecla_abajo", "boton_izquierdo", "posicion_mouse", "ventana_raiz_en", "clic", "tecla",
            "arrastrar", "mover", "TECLAS", "preparar_accesibilidad", "foco_editable", "controles_en", "que_hay_en",
-           "deshacer", "foco_caja",
+           "deshacer", "foco_caja", "valor_en", "opciones_en", "menus_por_accesibilidad",
            "forma_cursor",
            "eventos_texto", "seleccionar_todo", "escribir", "soltar_ctrl_si_hace_falta", "juego_en_pantalla_completa",
            "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente", "proceso_al_frente",

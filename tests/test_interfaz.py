@@ -234,16 +234,11 @@ def prueba_ajustes():
     _clic(ui, "capturas")
     assert c["guardar_capturas"] is False
     _guardar(ui, "14_ajustes_cambiados")
-    # los interruptores nuevos cambian el estado y lo dejan guardado en el archivo
-    assert c["overlay"] is True and c["voz"] is False
-    _clic(ui, "overlay")
-    assert c["overlay"] is False
-    _clic(ui, "voz")
-    assert c["voz"] is True
-    _guardar(ui, "14b_ajustes_overlay_voz")
+    # ya no hay interruptores Overlay/Voz: lo que se ve en Ajustes es lo que queda guardado
+    assert "overlay" not in c.datos and "voz" not in c.datos
     c2 = config.Config(c.ruta)
-    assert c2["overlay"] is False and c2["voz"] is True
-    assert c2.clave("claude") == "sk-ant-x" and c2["modo_preciso"] is False
+    assert c2["guardar_capturas"] is False and c2.clave("claude") == "sk-ant-x"
+    assert c2["modo_preciso"] is False
     _clic(ui, "carpeta")
     assert "carpeta" in app.log
     _clic(ui, "clave:openai")

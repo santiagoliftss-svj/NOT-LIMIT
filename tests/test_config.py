@@ -49,9 +49,9 @@ def prueba_desproteger_basura():
     assert config.desproteger("otra") == ""
 
 
-def prueba_overlay_y_voz_se_guardan_sin_tocar_lo_demas():
-    """Los interruptores de Ajustes guardan de inmediato y conservan claves, licencia y el resto del JSON.
-    Todo en una carpeta temporal: no toca los ajustes reales del usuario."""
+def prueba_los_ajustes_se_guardan_y_limpian_overlay_y_voz_viejos():
+    """Guardar un interruptor conserva claves, licencia y el resto del JSON. Los campos overlay/voz de la
+    2.13 (panel flotante y voz) ya no existen y se quitan al cargar. Todo en una carpeta temporal."""
     d = tempfile.mkdtemp()
     ruta = os.path.join(d, "a.json")
     original = {
@@ -69,17 +69,19 @@ def prueba_overlay_y_voz_se_guardan_sin_tocar_lo_demas():
         json.dump(original, f)
 
     c = config.Config(ruta)
-    c["overlay"] = False               # lo mismo que hace el interruptor "Overlay"
-    c["voz"] = False                   # lo mismo que hace el interruptor "Voz"
+    assert "overlay" not in c.datos and "voz" not in c.datos
+    c["guardar_capturas"] = True          # lo mismo que hace el interruptor "Guardar capturas"
 
     with open(ruta, encoding="utf-8") as f:
         guardado = json.load(f)
-    assert guardado["overlay"] is False and guardado["voz"] is False
+    assert "overlay" not in guardado and "voz" not in guardado
     for k in ("licencia", "claves", "modo_preciso", "guardar_capturas", "campo_de_otra_version"):
-        assert guardado[k] == original[k], k
+        if k == "guardar_capturas":
+            assert guardado[k] is True
+        else:
+            assert guardado[k] == original[k], k
 
     c2 = config.Config(ruta)
-    assert c2["overlay"] is False and c2["voz"] is False
     assert c2["licencia"] == "NL-AAAA-BBBB-CCCC"
     assert c2["claves"] == {"claude": "dpapi:AAAA", "gemini": "b64:QUJD"}
     assert c2["campo_de_otra_version"] == {"x": 1}

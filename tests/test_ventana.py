@@ -152,21 +152,6 @@ class BandejaFalsa:
         self.cerrada = True
 
 
-class PanelFalso:
-    def __init__(self):
-        self.textos, self.escondido, self.cerrado = [], False, False
-
-    def mostrar(self, texto):
-        self.textos.append(texto)
-        self.escondido = False
-
-    def esconder(self):
-        self.escondido = True
-
-    def cerrar(self):
-        self.cerrado = True
-
-
 class BotFalso:
     def __init__(self, con_clave=True):
         self.eventos = queue.Queue()
@@ -219,7 +204,6 @@ def _ventana(con_bandeja=True, con_clave=True):
     v._evento = None
     v._hwnd = None
     v.bandeja = None                       # ya no hay icono junto al reloj (LockDown Browser lo vigila)
-    v._panel = PanelFalso()
     v._enfocada = lambda: True
     # cuenta los cuadros que de verdad llegan a la pantalla
     v.cuadros = 0
@@ -260,7 +244,7 @@ def prueba_inyectar_se_esconde_sin_rastro():
     assert v.root.pos == (700, 200)
     bot.eventos.put(("actividad", "No vi ninguna pregunta ahí", "info"))
     _correr(v, reloj, 0.3)
-    assert v._panel.textos[-1] == "No vi ninguna pregunta ahí"
+    assert not v.visible and v.root.estado == "withdrawn", "no aparece ningún panel ni aviso"
     # escondida: no dibuja nada y casi no despierta
     antes = v.cuadros
     vueltas = _correr(v, reloj, 5.0)
@@ -283,10 +267,11 @@ def prueba_mientras_contesta_no_aparece_nada():
     bot.eventos.put(("actividad", "Tu cuenta de Claude no tiene saldo.", "error"))
     bot.eventos.put(("actividad", "No vi ninguna pregunta ahí", "info"))
     _correr(v, reloj, 0.5)
-    assert v._panel.textos[-1] == "No vi ninguna pregunta ahí", "la respuesta se ve en el panel flotante"
+    assert not v.visible and v.root.estado == "withdrawn", "nada en pantalla mientras contesta"
+    assert v._alerta == "Tu cuenta de Claude no tiene saldo."       # solo queda para la ventana
     bot.eventos.put(("actividad", "Marcó: Canberra", "ok"))
     _correr(v, reloj, 0.3)
-    assert v._panel.textos[-1] == "Marcó: Canberra"
+    assert v._alerta is None and not v.visible
     # si falta la clave tampoco se abre sola
     bot.eventos.put(("falta_clave", "claude"))
     _correr(v, reloj, 0.5)
@@ -319,11 +304,10 @@ def prueba_la_x_esconde_si_esta_activo_y_cierra_si_no():
     v.cola.put(v._alternar)                # Detener (lo mismo que hacia el menu del reloj)
     _correr(v, reloj, 0.5)
     assert not bot.activo and bot.log[-1] == "detener"
-    assert v._panel.escondido              # al apagar se esconde el panel
     v.mostrar()
     _correr(v, reloj, 0.5)
     v._al_cerrar()
-    assert v._cerrado and v.root.destruida and v._panel.cerrado
+    assert v._cerrado and v.root.destruida
 
 
 def prueba_activar_sin_clave_abre_la_ventana():
@@ -342,7 +326,7 @@ def prueba_salir():
     _correr(v, reloj, 2.0)
     v.cola.put(v.salir)
     v._tick()
-    assert v._cerrado and not bot.activo and v._panel.cerrado and v.root.destruida
+    assert v._cerrado and not bot.activo and v.root.destruida
 
 
 def prueba_sin_bandeja_siempre_se_esconde():
@@ -449,73 +433,18 @@ def prueba_arma_las_otras_pantallas_en_ratos_libres():
 
 
 
-class _OverlayFalso:
-    devolver = True
-    creados = []
 
-    def __init__(self):
-        self.textos, self.escondido = [], 0
-        _OverlayFalso.creados.append(self)
-
-    def mostrar(self, texto):
-        self.textos.append(texto)
-        return self.devolver
-
-    def esconder(self):
-        self.escondido += 1
-
-    def cerrar(self):
-        pass
-
-
-def prueba_panel_evento_en_lockdown_respeta_overlay():
-    """Con Overlay prendido se dibuja la ventana permitida; apagado, se esconde y solo se oye."""
+def prueba_escondida_nada_aparece_en_pantalla():
+    """Ya no hay panel flotante, overlay ni voz: escondida no se abre NINGUNA ventana."""
     v, bot, reloj = _ventana()
     bot.activo = True
-    dichos = []
-    viejo = (V.entrada.examen_en_lockdown, V.overlay.Overlay, V.voz.decir)
-    _OverlayFalso.creados, _OverlayFalso.devolver = [], True
-    try:
-        V.entrada.examen_en_lockdown = lambda: True
-        V.overlay.Overlay = _OverlayFalso
-        V.voz.decir = lambda texto: dichos.append(texto)
-
-        v._panel_evento("Activo. Mantén presionado el clic")       # el aviso no dibuja ni habla
-        assert not _OverlayFalso.creados and not dichos
-
-        v.config["overlay"] = True
-        v._panel_evento("Respuesta: B")
-        o = _OverlayFalso.creados[0]
-        assert o.textos == ["Respuesta: B"] and dichos == ["Respuesta: B"]
-        assert not v._panel.textos, "dentro de LockDown no se usa el panel normal"
-
-        v.config["overlay"] = False                                # modo solo voz en caliente
-        v._panel_evento("Respuesta: C")
-        assert o.escondido == 1 and dichos[-1] == "Respuesta: C"
-        assert len(_OverlayFalso.creados) == 1
-
-        v.config["overlay"] = True
-        _OverlayFalso.devolver = False                             # el overlay no se pudo mostrar
-        v._panel_evento("Respuesta: D")
-        assert dichos[-1] == "Respuesta: D" and o.textos[-1] == "Respuesta: D"
-    finally:
-        V.entrada.examen_en_lockdown, V.overlay.Overlay, V.voz.decir = viejo
-
-
-def prueba_panel_evento_fuera_de_lockdown_voz_opcional():
-    """Fuera de LockDown siempre se ve el panel; la voz solo si el interruptor está prendido."""
-    v, bot, reloj = _ventana()
-    bot.activo = True
-    dichos = []
-    viejo = (V.entrada.examen_en_lockdown, V.voz.decir)
-    try:
-        V.entrada.examen_en_lockdown = lambda: False
-        V.voz.decir = lambda texto: dichos.append(texto)
-        v.config["voz"] = False
-        v._panel_evento("Respuesta: A")
-        assert v._panel.textos[-1] == "Respuesta: A" and not dichos
-        v.config["voz"] = True
-        v._panel_evento("Respuesta: B")
-        assert dichos == ["Respuesta: B"] and v._panel.textos[-1] == "Respuesta: B"
-    finally:
-        V.entrada.examen_en_lockdown, V.voz.decir = viejo
+    v.esconder()
+    _correr(v, reloj, 0.3)
+    antes = v.cuadros
+    for ev in (("estado", "activo"), ("actividad", "Respuesta: B", "ok"),
+               ("actividad", "No vi ninguna pregunta ahí", "info")):
+        bot.eventos.put(ev)
+    _correr(v, reloj, 1.2)
+    assert v.root.estado == "withdrawn" and not v.visible
+    assert v.cuadros == antes, "no se dibuja nada escondida"
+    assert v._alerta is None

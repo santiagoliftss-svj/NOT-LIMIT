@@ -20,8 +20,6 @@ _PREDETERMINADO = {
     "modo_preciso": True,
     "comprobar": True,                 # las de calcular se resuelven dos veces (y se desempata si no cuadran)
     "guardar_capturas": True,
-    "voz": False,              # leer la respuesta en voz alta fuera de LockDown Browser
-    "overlay": True,            # dentro de LockDown: ventana con clase permitida (si no, solo voz)
     "modelos_propios": {},   # para cambiar el id de un modelo sin actualizar la app
     "aviso_bandeja": False,
     "acepto_terminos": "",
@@ -95,7 +93,7 @@ class Config:
 
     def cargar(self):
         """Lee el archivo sin perder campos: lo que esta version no conoce se conserva y se vuelve a guardar.
-        Asi los interruptores nuevos (overlay, voz) no borran claves, licencia ni ajustes de otras versiones."""
+        Asi los ajustes nuevos no borran claves, licencia ni ajustes de otras versiones."""
         try:
             with open(self.ruta, "r", encoding="utf-8") as f:
                 guardado = json.load(f)
@@ -109,6 +107,9 @@ class Config:
                 datos[k] = v
         if datos.get("version_ajustes", 1) < 2:
             datos["modo_preciso"] = True   # 1.1: pensar antes de contestar por defecto
+        # 2.14: ya no hay panel flotante, overlay ni voz: se limpian los interruptores viejos
+        datos.pop("overlay", None)
+        datos.pop("voz", None)
         datos["version_ajustes"] = VERSION_AJUSTES
         self.datos = datos
 

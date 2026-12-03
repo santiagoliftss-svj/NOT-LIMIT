@@ -11,6 +11,7 @@ Si algo no cuadra (Windows viejo, una app sin accesibilidad), todo regresa None 
 import ctypes
 import logging
 import threading
+import time
 
 log = logging.getLogger("clw.uia")
 
@@ -288,6 +289,106 @@ def escribir_en(x, y, texto):
         return _poner_valor(objetivo, texto)
     finally:
         _soltar(objetivo)
+
+
+# ---------------------------------------------------------------- menus desplegables (Canvas: "Elige...")
+
+_EXPANDIR = 10005              # UIA_ExpandCollapsePatternId
+
+
+def _combo_en(uia, x, y):
+    """El menu desplegable (COMBO) que hay en ese punto, o None. Se sueltan los padres que no sirven."""
+    actual = _en_punto(uia, x, y)
+    if not actual:
+        return None
+    for _ in range(6):
+        if _tipo(actual) == COMBO:
+            return actual
+        padre = _padre(uia, actual)
+        _soltar(actual)
+        actual = padre
+        if not actual:
+            return None
+    _soltar(actual)
+    return None
+
+
+def valor_en(x, y):
+    """Lo que muestra el menu o campo que esta en ese punto (el valor real de la pagina), o None."""
+    uia = _uia()
+    if not uia:
+        return None
+    el = _combo_en(uia, x, y)
+    if el is None:
+        el = _editable_en(uia, x, y)
+    if el is None:
+        return None
+    try:
+        return _texto_valor(el)
+    finally:
+        _soltar(el)
+
+
+def _opciones_de(uia, raiz, tope=1200):
+    """Opciones (texto y caja en pantalla) que cuelgan de ese elemento. Suelta 'raiz' al terminar."""
+    cam = ctypes.c_void_p()
+    if _metodo(uia, _U_CAMINANTE, ctypes.POINTER(ctypes.c_void_p))(ctypes.byref(cam)) != 0 or not cam.value:
+        _soltar(raiz)
+        return []
+    out, pila, vistos = [], [raiz], 0
+    try:
+        while pila and vistos < tope:
+            el = pila.pop()
+            vistos += 1
+            tipo = _tipo(el)
+            if tipo in (ELEMENTO_MENU, ELEMENTO_LISTA):
+                caja = _caja(el)
+                texto = " ".join(_nombre(el).split())
+                if caja and caja[2] - caja[0] >= 4 and caja[3] - caja[1] >= 4 and texto:
+                    out.append({"texto": texto, "caja": caja})
+            hijo = ctypes.c_void_p()
+            hr = _metodo(cam.value, _C_PRIMERO, ctypes.c_void_p,
+                         ctypes.POINTER(ctypes.c_void_p))(el, ctypes.byref(hijo))
+            while hr == 0 and hijo.value:
+                pila.append(hijo.value)
+                siguiente = ctypes.c_void_p()
+                hr = _metodo(cam.value, _C_SIGUIENTE, ctypes.c_void_p,
+                             ctypes.POINTER(ctypes.c_void_p))(hijo.value, ctypes.byref(siguiente))
+                hijo = siguiente
+            _soltar(el)
+    finally:
+        _soltar(cam.value)
+    return out
+
+
+def opciones_en(x, y):
+    """Opciones del menu desplegable que esta en ese punto: [{'texto', 'caja'}]. Si cerrado no las expone,
+    se abre con el patron de expandir y se vuelven a leer. [] si no se puede (se sigue por la vista)."""
+    uia = _uia()
+    if not uia:
+        return []
+    combo = _combo_en(uia, x, y)
+    if combo is None:
+        return []
+    opciones = _opciones_de(uia, combo)          # (lo suelta)
+    if not opciones:
+        combo = _combo_en(uia, x, y)
+        if combo is None:
+            return []
+        p = _patron(combo, _EXPANDIR)
+        if p:
+            try:
+                _metodo(p, 4)()                    # Expand
+            except Exception:
+                pass
+            _soltar(p)
+        _soltar(combo)
+        time.sleep(0.45)
+        combo = _combo_en(uia, x, y)
+        if combo is not None:
+            opciones = _opciones_de(uia, combo)
+    return opciones[:80]
+
 
 
 # ================================================================ la pagina entera

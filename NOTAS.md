@@ -1,5 +1,14 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.14.0 (Canvas, silencio total y los "Elige..." de Mac)**
+
+- **Ya no hay panel flotante, Overlay ni Voz.** Al activar NO LIMIT la ventana se esconde y **no aparece nada en pantalla**: ni el cartel de "Activo / Toca aquí", ni la ventanita de respuesta, ni el panel con la clase de Read&Write. NO LIMIT contesta **directo en el examen**. Se quitaron los interruptores **Overlay** y **Voz** de Ajustes y toda su lógica; si tu `ajustes.json` los tenía, se limpian solos sin tocar claves, licencia ni lo demás.
+- **Canvas LMS (Classic y New Quizzes)** mejor cubierto: Multiple Choice, True/False, Multiple Answers, Fill in the Blank, Fill in Multiple Blanks, Multiple Dropdowns, Matching (menús "Elige..." por renglón), Numerical Answer, Formula Question, Essay, File Upload y bloques de solo texto. Las instrucciones de la IA ya explican cómo se ve y se contesta cada uno.
+- **Mac: los menús "Elige..." sí eligen.** Antes se abría el menú y el clic caía en el aire (sobre todo con varios "Elige..." en la misma pregunta). Ahora las opciones y su posición exacta se leen de la **accesibilidad de macOS (AX)** y se pica la opción correcta; si no se pudiera, se usa la vista de siempre. En Windows, dentro de LockDown se usa **UI Automation** para lo mismo (la captura ahí sale negra).
+- **Varios "Elige..." iguales:** si la IA manda dos veces el mismo menú, NO LIMIT usa el siguiente menú libre en orden de lectura; y si de plano no hay otro, no pica dos veces el mismo.
+- **Huecos de Canvas New Quizzes:** en Fill in the Blank el hueco se pica y se escribe en el campo que aparece, comprobando que el cursor quede adentro.
+- En Windows y Mac, al estar activo la ventana sigue fuera de la barra de tareas, de Alt+Tab/Cmd-Tab y de las capturas (`WDA_EXCLUDEFROMCAPTURE` / `NSWindowSharingNone`); ya no se crea ninguna otra ventana durante el examen.
+
 **Nuevo en 2.13.0 (Overlay y Voz en Ajustes, en Windows y Mac)**
 
 - **Ajustes**: interruptores **Overlay** y **Voz**, junto a Modo preciso y Guardar capturas. Cada cambio se guarda al instante en `ajustes.json` (Windows: `%APPDATA%\Texthelp\ReadAndWrite`; Mac: `~/Library/Application Support/NO LIMIT`) sin tocar `claves`, `licencia` ni los demás campos.

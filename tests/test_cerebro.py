@@ -1204,3 +1204,87 @@ def prueba_grafica_en_una_ventana_sobre_el_escritorio_oscuro():
         assert pl["x"] and pl["y"], (recorte, pl)
         assert abs(pl["x"][0] - 26) <= 0.3 and abs(pl["x"][1] - 440) <= 2, pl
         assert abs(pl["y"][0] + 26) <= 0.3 and abs(pl["y"][1] - 390) <= 2, pl
+
+
+# ---------------------------------------------------------------- Canvas: varios "Elige..." y huecos
+
+def prueba_varios_elige_van_a_menus_distintos():
+    """En Canvas pueden aparecer varios menus iguales ("Elige..."). Si la IA manda el mismo id, NO LIMIT
+    usa el siguiente menu libre en orden de lectura en vez de abrir dos veces el mismo."""
+    img = Image.new("RGB", (900, 650), "white")
+    cajas = [caja(100, 100, 220, 125, "Elige..."), caja(100, 200, 220, 225, "Elige..."),
+             caja(100, 300, 220, 325, "Elige...")]
+    datos = {"tipo": "desplegable", "acciones": [
+        {"hacer": "elegir", "en": 0, "opcion": "Rojo"},
+        {"hacer": "elegir", "en": 0, "opcion": "Verde"},
+        {"hacer": "elegir", "en": 0, "opcion": "Azul"}]}
+    plan = cerebro.planear(datos, cajas, [], 1.0, img, 1.0)
+    assert [p["p"] for p in plan.pasos] == [(160, 112.5), (160, 212.5), (160, 312.5)], plan.pasos
+    assert not plan.rechazadas, plan.rechazadas
+
+
+def prueba_dos_elige_al_mismo_menu_sin_otro_se_rechaza():
+    img = Image.new("RGB", (900, 650), "white")
+    cajas = [caja(100, 100, 220, 125, "Elige...")]
+    datos = {"tipo": "desplegable", "acciones": [
+        {"hacer": "elegir", "en": 0, "opcion": "Rojo"},
+        {"hacer": "elegir", "en": 0, "opcion": "Verde"}]}
+    plan = cerebro.planear(datos, cajas, [], 1.0, img, 1.0)
+    assert len(plan.pasos) == 1
+    assert "el mismo menu" in plan.rechazadas[0][1]
+
+
+class PantallaMenu(Pantalla):
+    """Mac/Canvas: la pagina dice las opciones del menu y su lugar exacto."""
+    def __init__(self):
+        super().__init__()
+        self.abierto, self.elegido = False, ""
+
+    def menus_por_accesibilidad(self):
+        return True
+
+    def valor_en(self, x, y):
+        return self.elegido
+
+    def opciones_en(self, x, y):
+        if not self.abierto:
+            return []
+        return [{"texto": "Núcleo", "caja": (300, 330, 420, 360)},
+                {"texto": "Mitocondria", "caja": (300, 370, 440, 400)}]
+
+    def clic(self, x, y):
+        super().clic(x, y)
+        if abs(y - 300) < 20:
+            self.abierto = True
+        if self.abierto and 370 <= y <= 400:
+            self.elegido = "Mitocondria"
+
+
+def prueba_menu_elige_por_accesibilidad_sin_ocr():
+    """Mac: el menu se elige con las opciones que da la accesibilidad (no depende del OCR ni de la captura)."""
+    p = PantallaMenu()
+    ej = cerebro.Ejecutor(p, 0, 0, (0, 0, 1000, 700), foto=lambda: p.foto(0, 0, 1000, 700),
+                          foto_todo=lambda: None, ocr=None, pausa=0)
+    ej.correr([{"hacer": "elegir", "p": (320, 300), "opcion": "Mitocondria", "desc": "menu"}])
+    assert p.elegido == "Mitocondria" and ej.hecho["elegir"] == 1 and not ej.fallas, (p.log, ej.fallas)
+    assert p.clics() == [("clic", 320, 300), ("clic", 370, 385)], p.clics()
+
+
+def prueba_hueco_de_canvas_se_abre_y_se_escribe():
+    """Canvas New Quizzes: el hueco de Fill in the Blank se pica y recien ahi aparece el campo."""
+    img = Image.new("RGB", (900, 650), "white")
+    cajas = [caja(100, 100, 160, 120, "Hueco")]
+    plan = cerebro.planear({"tipo": "completar", "acciones": [{"hacer": "escribir", "en": 0, "texto": "42"}]},
+                           cajas, [], 1.0, img, 1.0)
+    assert len(plan.pasos) == 1 and plan.pasos[0]["abrir_campo"], plan.rechazadas
+    p = PantallaMac(que={"rol": "AXStaticText", "campo": False, "enlace": False}, foco=True)
+    ej = _escribe(p, plan.pasos[0])
+    assert ("escribe", "42") in p.log and not ej.no_escritos, (p.log, ej.fallas, ej.no_escritos)
+
+
+def prueba_instrucciones_de_canvas():
+    t = cerebro.SISTEMA_CONTESTAR
+    for clave in ("CANVAS LMS", "Multiple Answers", "Fill in Multiple Blanks", "Multiple Dropdowns",
+                  "Matching", "Numerical Answer", "Formula Question", "Essay", "File Upload"):
+        assert clave in t, clave
+    assert "Elige" in t

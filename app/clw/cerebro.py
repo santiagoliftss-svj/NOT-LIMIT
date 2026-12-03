@@ -41,6 +41,7 @@ Responde SOLO un JSON en una linea:
 - "caja" encierra TODA esa pregunta: el enunciado, sus imagenes, graficas o tablas, y TODOS sus controles para contestar (opciones, casillas, campos, menus, elementos para arrastrar y los lugares donde se sueltan, el plano para graficar CON los numeros de sus ejes y su barra de herramientas: lapiz, recta, punto, parabola, etc.). Si el puntero esta sobre una parte (un cuadro, un inciso), encierra solo esa parte; si esta sobre la instruccion general, encierra todo lo que pide. El lugar para escribir puede ser de cualquier color o forma (caja delgada azul o gris, angosta, redondeada, con fondo oscuro, solo una raya abajo, la caja de un juego de preguntas) y puede estar abajo o a un lado: tambien va dentro. Si dudas, hazla un poco mas grande, pero no metas otras preguntas.
 - "tipo" es uno de: opcion_unica, opcion_multiple, verdadero_falso, completar, desplegable, relacionar, abierta, numerica, matematica, zona_clic, graficar, estadistica, pasos, ordenar, arrastrar, matriz, simulacion, audio_video, otra.
   (opcion_multiple = varias casillas; desplegable = menus para elegir, tambien dentro de un parrafo; matematica = editor de ecuaciones; zona_clic = dar clic en una parte de una imagen; matriz = tabla de filas y columnas con circulos o casillas.)
+- En Canvas LMS (Classic y New Quizzes): Multiple Choice y True/False son opcion_unica/verdadero_falso; Multiple Answers es opcion_multiple; Fill in the Blank y Fill in Multiple Blanks son completar; Multiple Dropdowns (y el "Elige..." de cada renglon de Matching) es desplegable; Numerical Answer es numerica; Formula Question es matematica; Essay es abierta; File Upload es otra. Un bloque de solo texto, sin pregunta, no es una pregunta.
 - Si no hay ninguna pregunta cerca del puntero: {"hay_pregunta": false}"""
 
 SISTEMA_CONTESTAR = """Eres el motor de NO LIMIT: contestas UNA pregunta que el usuario tiene en su pantalla y dices exactamente que acciones hacer con el mouse y el teclado para dejarla contestada.
@@ -88,6 +89,17 @@ Reglas de seguridad (muy importantes):
 - Lee las instrucciones de la pregunta (redondeo, unidades, "escribe solo el numero", "usa el boton o", el orden de los puntos) y siguelas al pie de la letra.
 - Pon "seguro":"bajo" si no estas seguro de COMO se contesta en esta pantalla (donde dar clic, que arrastrar). Asi NO LIMIT no toca nada y solo muestra la respuesta.
 - Si no se puede contestar (audio, video, algo que no se ve), pon "acciones": [] y explica en "no_se_puede".
+
+EN CANVAS LMS (Classic y New Quizzes), que es lo mas comun:
+- Multiple Choice / True or False: un clic en el circulo de la opcion correcta (o en su texto).
+- Multiple Answers: un clic en CADA casilla correcta, revisando "selecciona todas las que aplican".
+- Fill in the Blank (New Quizzes): el hueco es una raya o una cajita que dice "Escribe tu respuesta"; al picarla se abre el campo. Un "escribir" en ese hueco con solo el dato que va.
+- Fill in Multiple Blanks / Fill in the Blank (Classic, con [blank1], [blank2]...): un "escribir" por CADA hueco, en orden, cada valor en su hueco.
+- Multiple Dropdowns (dentro de una oracion) y Matching (un menu por renglon, casi siempre dice "Elige..." o "Select..."): un "elegir" por CADA menu, en orden de arriba a abajo, con la opcion exacta y completa. "en" es ESE menu: su A#, su id azul o su centro; si hay varios menus iguales, usa ids o puntos DISTINTOS (nunca mandes dos "elegir" al mismo menu).
+- Numerical Answer: escribe solo el numero (con las unidades o el redondeo que pida). Formula Question: la expresion exacta con ^, / y sqrt.
+- Essay: un solo "escribir" en el area grande, con un parrafo de 3 a 6 oraciones.
+- File Upload: no tiene campo para escribir; pon "acciones": [] y "no_se_puede": "es de subir un archivo".
+- Un bloque de solo texto o una instruccion general: "acciones": [].
 
 Por tipo:
 - OPCION UNICA, VERDADERO O FALSO, SI O NO: un clic en la opcion correcta (el id de su texto). Si las opciones son imagenes sin texto, el centro de la imagen.
@@ -727,6 +739,52 @@ def _control_en(x, y, controles, margen=0):
     return mejor[1] if mejor else None
 
 
+# ---------------------------------------------------------------- varios menus "Elige..." en la misma pregunta
+
+_MENU_TEXTO = {"elige", "elige una", "elige una opcion", "selecciona", "selecciona una", "selecciona una opcion",
+               "seleccionar", "select", "select an option", "choose", "escoge", "escoge una", "elegir",
+               "-select-", "-select", "select...", "elige..."}
+
+
+def _es_menu_texto(texto):
+    t = motor._norm(str(texto or "")).strip(" .:>-")
+    if t in _MENU_TEXTO:
+        return True
+    return len(t) <= 24 and any(t.startswith(p) for p in ("elige", "selecciona", "escoge", "select", "choose"))
+
+
+def _clave_punto(x, y):
+    return round(float(x) / 8.0), round(float(y) / 8.0)
+
+
+def _otro_menu(x, y, i, ic, cajas, controles, usados):
+    """Si la IA manda dos 'elegir' al MISMO menu (porque todos dicen 'Elige...'), se usa el siguiente menu
+    libre en orden de lectura. Devuelve (x, y, i_caja, i_control) del menu que toca."""
+    if _clave_punto(x, y) not in usados:
+        return x, y, i, ic
+    cand = []
+    for j, c in enumerate(controles or ()):
+        if c.get("tipo") != "menu":
+            continue
+        cx, cy = _centro(c["caja"])
+        if _clave_punto(cx, cy) not in usados:
+            cand.append((cy, cx, cx, cy, None, j))
+    for k, c in enumerate(cajas or ()):
+        if not _es_menu_texto(c.get("texto")):
+            continue
+        cx, cy = c.get("cx"), c.get("cy")
+        if cx is None or _clave_punto(cx, cy) in usados:
+            continue
+        cand.append((cy, cx, cx, cy, k, None))
+    if not cand:
+        return x, y, i, ic
+    cand.sort(key=lambda q: (q[0], q[1]))                # orden de lectura: de arriba a abajo y de izquierda a derecha
+    despues = [q for q in cand if (q[0], q[1]) > (y, x)]
+    elegido = despues[0] if despues else cand[0]
+    return elegido[2], elegido[3], elegido[4], elegido[5]
+
+
+
 def _num(v):
     n = motor._numero(v)
     if n is None:
@@ -1167,6 +1225,7 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
     W, H = region_img.size
     vistos = set()
     ax_usados = set()
+    menus_usados = set()            # puntos de los menus ya usados (Canvas puede tener varios "Elige...")
     plano = plano if plano is not None else ejes(cajas)
     if (not plano["x"] or not plano["y"]) and _usa_plano(datos):
         # graficas tipo MyLab: los numeros de los ejes se leen rayita por rayita (el OCR general se confunde
@@ -1282,6 +1341,7 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
                             k = kk
                             break
             verificar = False
+            abrir = False
             if k is not None:
                 x, y = campos[k]["cx"], campos[k]["cy"]
                 caja = campos[k]["caja"]
@@ -1295,6 +1355,12 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
                     # del cursor). Si no, no se toca nada. Nunca encima del texto de la pregunta.
                     caja = (x - 8 * zoom, y - 8 * zoom, x + 8 * zoom, y + 8 * zoom)
                     verificar = True
+                elif plan.tipo == "completar" and (isinstance(obj, dict) or i is not None):
+                    # Canvas New Quizzes: el hueco de "Fill in the Blank" se ve como una raya o una cajita que
+                    # recien abre el campo al picarla. Se pica ahi y se escribe solo si el cursor quedo adentro.
+                    caja = (x - 10 * zoom, y - 8 * zoom, x + 10 * zoom, y + 8 * zoom)
+                    verificar = True
+                    abrir = True
                 else:
                     rechazar(a, "no se ve un campo para escribir ahi")
                     continue
@@ -1317,7 +1383,7 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
                 rechazar(a, f"esa casilla ya lleva '{otra['texto']}'")
                 continue
             plan.pasos.append({"hacer": "escribir", "p": (x, y), "texto": texto, "caja": caja,
-                               "seguro_campo": k is not None, "verificar_campo": verificar,
+                               "seguro_campo": k is not None, "verificar_campo": verificar, "abrir_campo": abrir,
                                "con_texto": _con_texto(caja, cajas), "solo_ayuda": _solo_ayuda(caja, cajas)})
 
         elif hacer == "elegir":
@@ -1330,6 +1396,12 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
             if i is not None and es_navegacion(cajas[i]["texto"]):
                 rechazar(a, "es un boton")
                 continue
+            x, y, i, ic = _otro_menu(x, y, i, ic, cajas, controles, menus_usados)
+            clave_m = _clave_punto(x, y)
+            if clave_m in menus_usados:
+                rechazar(a, "el mismo menu otra vez (hay varios 'Elige...': hace falta su id o punto)")
+                continue
+            menus_usados.add(clave_m)
             plan.pasos.append({"hacer": "elegir", "p": (x, y), "opcion": opcion,
                                "desc": cajas[i]["texto"] if i is not None else (
                                    controles[ic].get("etiqueta") if ic is not None else "menu") or "menu"})
@@ -1760,7 +1832,7 @@ class Ejecutor:
             self.fallas.append((paso, "ahi hay un enlace, no un campo"))
             self.no_escritos.append(texto)
             return antes
-        if info and info.get("campo") is False and not paso.get("seguro_campo"):
+        if info and info.get("campo") is False and not paso.get("seguro_campo") and not paso.get("abrir_campo"):
             self.fallas.append((paso, f"ahi no hay un campo para escribir ({info.get('rol')})"))
             self.no_escritos.append(texto)
             return antes
@@ -1770,7 +1842,8 @@ class Ejecutor:
             self.no_escritos.append(texto)
             return antes
         # un lugar que la IA ve pero que no tiene forma de campo: hay que confirmarlo antes de tocar
-        verificar = bool(paso.get("verificar_campo")) and not (info and info.get("campo") is True)
+        verificar = bool(paso.get("verificar_campo") or paso.get("abrir_campo")) and not (
+            info and info.get("campo") is True)
         if hasattr(self.a, "mover"):
             self.a.mover(X, Y)
             time.sleep(0.15)
@@ -1920,8 +1993,73 @@ class Ejecutor:
                 return True
         return False
 
+    def _valor(self, X, Y):
+        f = getattr(self.a, "valor_en", None)
+        try:
+            return f(X, Y) if f else None
+        except Exception:
+            return None
+
+    def _opciones(self, X, Y):
+        f = getattr(self.a, "opciones_en", None)
+        try:
+            return list(f(X, Y) or []) if f else []
+        except Exception:
+            return []
+
+    def _menus_ax(self):
+        f = getattr(self.a, "menus_por_accesibilidad", None)
+        try:
+            return bool(f()) if f else False
+        except Exception:
+            return False
+
+    def _elegir_asistido(self, X, Y, opcion):
+        """Elige una opcion con lo que la PAGINA dice (Mac: accesibilidad; Windows: UI Automation dentro de
+        LockDown): las opciones del menu y su lugar exacto, sin depender del OCR ni de la captura (que en
+        LockDown sale negra). True si quedo elegida."""
+        actual = self._valor(X, Y)
+        if actual and motor.parecido(actual, opcion) >= 0.82:
+            return True
+        opciones = self._opciones(X, Y)              # (en Mac, si hace falta, abre el menu)
+        if not opciones:
+            self.a.clic(X, Y)
+            time.sleep(0.45)
+            opciones = self._opciones(X, Y)
+        mejor = None
+        for o in opciones:
+            caja = o.get("caja") or ()
+            if len(caja) != 4 or caja[2] - caja[0] < 4 or caja[3] - caja[1] < 4:
+                continue
+            v = motor.parecido(str(o.get("texto") or ""), opcion)
+            if mejor is None or v > mejor[0]:
+                mejor = (v, o)
+        if mejor is None or mejor[0] < 0.72:
+            return False
+        x0, y0, x1, y1 = mejor[1]["caja"]
+        self.a.clic((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+        time.sleep(self.pausa + 0.15)
+        leido = self._valor(X, Y)
+        return leido is None or motor.parecido(leido, opcion) >= 0.7
+
     def _elegir(self, paso, antes):
         X, Y = self.pantalla(*paso["p"])
+        if self._menus_ax():
+            try:
+                if self._elegir_asistido(X, Y, paso["opcion"]):
+                    self.hecho["elegir"] += 1
+                    self.marcados.append(paso["opcion"])
+                    paso["ok_local"] = True
+                    return self.foto()
+            except self.a.Cancelado:
+                raise
+            except Exception as e:
+                self.fallas.append((paso, f"menu por accesibilidad: {e}"))
+            try:
+                self.a.tecla("escape")           # si quedo abierto, se cierra antes de seguir por la vista
+                time.sleep(0.2)
+            except Exception:
+                pass
         todo_antes = self.foto_todo()
         self.a.clic(X, Y)
         time.sleep(0.55)

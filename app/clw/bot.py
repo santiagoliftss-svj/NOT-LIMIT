@@ -157,24 +157,6 @@ class Bot:
             break
         time.sleep(0.12)
 
-    # ------------------------------------------------ modo de respuesta (panel o clic)
-    def modo_panel(self):
-        """True si la respuesta solo se muestra en el panel flotante (no se pica nada). En LockDown Browser
-        hace falta correr como administrador para poder picarle: como administrador, NO LIMIT contesta
-        solo hasta dentro de el."""
-        if getattr(self, "_forzar_panel", None) is not None:
-            return self._forzar_panel
-        try:
-            if entrada.es_administrador():
-                return False                # de administrador: puede picar hasta en LockDown Browser
-            return bool(entrada.examen_en_lockdown())
-        except Exception:
-            return False
-
-    def alternar_modo(self):
-        """Cambia entre 'contestar solo' y 'mostrar la respuesta en el panel' (se toca el panel)."""
-        self._forzar_panel = not self.modo_panel()
-
     def _vigilar_esc(self, fin):
         """Mientras lee y piensa: si presionan Esc se cancela al instante (no da clic ni escribe nada)."""
         entrada.bajar_prioridad_hilo()
@@ -335,12 +317,6 @@ class Bot:
             cerebro.guardar_revision(os.path.join(rutas.carpeta_datos(), "revision"), img, region, cajas, campos,
                                      plan.pasos)
         self._cancelado()
-
-        if self.modo_panel():
-            # LockDown Browser (o modo elegido): nada de clics; la respuesta se muestra en el panel flotante
-            respuesta = _corto(plan.respuesta, 160)
-            self._emitir("actividad", f"Respuesta: {respuesta}" if respuesta else "No pude con esta", "ok")
-            return plan, None
 
         ej = cerebro.Ejecutor(self.acciones, left, top, region, cancelar=self._cancelar.is_set,
                               foto=lambda: self._foto(left, top, region),

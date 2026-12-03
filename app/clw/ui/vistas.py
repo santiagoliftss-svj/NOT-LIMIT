@@ -338,10 +338,6 @@ class Interfaz:
             c["modo_preciso"] = not c["modo_preciso"]
         elif zid == "capturas":
             c["guardar_capturas"] = not c["guardar_capturas"]
-        elif zid == "overlay":
-            c["overlay"] = not c["overlay"]            # se guarda al instante (Config.guardar)
-        elif zid == "voz":
-            c["voz"] = not c["voz"]                    # se guarda al instante (Config.guardar)
         elif zid == "carpeta":
             self.app.abrir_carpeta()
         elif zid == "pagina":
@@ -575,7 +571,7 @@ class Interfaz:
         c = self.config
         fila_animada = t - self._t_fila < T_FILA
         return (self.pantalla, self.capa, self.estado, tuple(self.actividad), fila_animada, c["modelo"], c["modo_preciso"],
-                c["guardar_capturas"], c["overlay"], c["voz"], tuple(sorted(c["claves"].keys())), self.nueva_version,
+                c["guardar_capturas"], tuple(sorted(c["claves"].keys())), self.nueva_version,
                 self.descarga, self.actualizacion_lista, self.restantes, self.ia_incluida(),
                 c.get("modelo_servidor")) + extra
 
@@ -1174,12 +1170,10 @@ class Interfaz:
     def _ajustes_resto(self, l):
         c = self.config
         l.texto(26, 318, "CÓMO CONTESTA", "seccion", TENUE)
-        l.vidrio(24, 334, 332, 188, 20, borde=(95, 22), relleno=(10, 3))
+        l.vidrio(24, 334, 332, 100, 20, borde=(95, 22), relleno=(10, 3))
         filas = (
             ("preciso", "Modo preciso", "Piensa antes de contestar.", "modo_preciso"),
             ("capturas", "Guardar capturas", "Para revisar si algo falla.", "guardar_capturas"),
-            ("overlay", "Overlay", "Dentro de LockDown; si no, solo voz.", "overlay"),
-            ("voz", "Voz", "En voz alta fuera de LockDown.", "voz"),
         )
         for i, (zid, nombre, desc, clave) in enumerate(filas):
             y = 340 + i * 46
@@ -1203,9 +1197,9 @@ class Interfaz:
             txt = "Revisar mi código de NO LIMIT"
         else:
             txt = "Activar NO LIMIT con tu código"
-        ancho = l.texto(26, 530, txt, "chico", TEXTO if hov else SUAVE)
-        l.linea_h(26, 545, ancho, (255, 255, 255, 150 if hov else 50))
-        l.zona("licencia", 22, 522, ancho + 8, 28)
+        ancho = l.texto(26, 452, txt, "chico", TEXTO if hov else SUAVE)
+        l.linea_h(26, 467, ancho, (255, 255, 255, 150 if hov else 50))
+        l.zona("licencia", 22, 444, ancho + 8, 28)
 
         hov = self.hover == "pagina"
         ancho = l.texto_centrado_v(24, PIE_Y, "Página", "chico", TEXTO if hov else SUAVE)

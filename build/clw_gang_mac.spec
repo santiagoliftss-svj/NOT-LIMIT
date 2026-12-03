@@ -14,7 +14,7 @@ a = Analysis(
     pathex=[APP],
     datas=[(os.path.join(APP, "assets"), "assets")],
     hiddenimports=["objc", "AppKit", "Foundation", "Quartz", "HIServices", "certifi",
-                   "clw.mac.ventana", "clw.mac.overlay", "clw.mac.sigilo", "clw.mac.escucha", "clw.mac.entrada",
+                   "clw.mac.ventana", "clw.mac.ax", "clw.mac.escucha", "clw.mac.entrada",
                    "clw.mac.captura", "clw.mac.llavero", "clw.mac.permisos", "clw.mac.autoprueba",
                    "clw.prueba_navegador", "clw.servidor_local"],
     excludes=["tkinter", "_tkinter", "PIL.ImageTk", "PIL._tkinter_finder", "numpy", "matplotlib", "pytest",

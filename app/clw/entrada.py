@@ -386,7 +386,8 @@ __all__ = ["Cancelado", "tecla_abajo", "boton_izquierdo", "posicion_mouse", "ven
            "arrastrar", "mover", "TECLAS", "deshacer", "foco_caja",
            "eventos_texto", "seleccionar_todo", "escribir", "escribir_en", "soltar_ctrl_si_hace_falta",
            "juego_en_pantalla_completa",
-           "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente"]
+           "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente",
+           "valor_en", "opciones_en", "menus_por_accesibilidad"]
 
 # ---------------------------------------------------------------- accesibilidad (UI Automation: ver uia.py)
 
@@ -444,6 +445,32 @@ def que_hay_en(x, y):
         return uia.que_hay_en(x, y)
     except Exception:
         return None
+
+
+def valor_en(x, y):
+    """Lo que muestra el menu o campo que esta en ese punto (el valor real de la pagina), o None."""
+    try:
+        from . import uia
+        return uia.valor_en(x, y)
+    except Exception:
+        return None
+
+
+def opciones_en(x, y):
+    """Opciones del menu desplegable que esta en ese punto: [{'texto', 'caja'}]."""
+    try:
+        from . import uia
+        return uia.opciones_en(x, y) or []
+    except Exception:
+        return []
+
+
+def menus_por_accesibilidad():
+    """Dentro de LockDown Browser los menus se eligen por accesibilidad (la pantalla sale negra)."""
+    try:
+        return bool(examen_en_lockdown())
+    except Exception:
+        return False
 
 
 class _CURSORINFO(ctypes.Structure):
