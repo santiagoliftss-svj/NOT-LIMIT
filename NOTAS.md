@@ -1,5 +1,11 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.14.3 (las preguntas mixtas de "Completar" ya no pierden los clics, y la autoprueba de Mac vuelve a quedar en verde)**
+
+- **Completar con opciones:** una pregunta de *Completar espacios* que además trae círculos o casillas (como la de ALEKS de demostrar la ley de los cosenos) ya contesta sus dos partes. El candado del tipo `completar` solo dejaba escribir y elegir, así que tiraba los clics de las opciones y dejaba esas partes sin marcar; ahora también permite el clic, y la instrucción exacta del tipo se lo dice a la IA.
+- **Mac: la revisión de la ventana vuelve a funcionar.** La ventana se esconde de las capturas (`NSWindowSharingNone`, igual que en 2.14.2) y por eso la foto que toma la autoprueba de su propia ventana salía negra. Durante esa revisión se deja leer un instante y luego se vuelve a esconder; en el uso normal sigue invisible a capturas y grabaciones.
+- Las pruebas locales y las de GitHub en Windows y Mac quedan completas (incluye la pregunta de ALEKS con círculos y huecos y la ventana de Mac).
+
 **Nuevo en 2.14.2 (cada tipo de pregunta con su instrucción exacta y los "Elige..." de Mac sí se marcan)**
 
 - **El cerebro clasifica el tipo y lee su instrucción exacta.** Antes de contestar se le manda la instrucción del tipo (Opción múltiple, Varias casillas, Verdadero o falso, Completar espacios, Menús desplegables, Relacionar columnas, Preguntas abiertas, Problemas con números, Ecuaciones, Trazar gráficas, Desigualdades, Puntos en el plano, Leer gráficas y tablas, Clic en una imagen, Ordenar, Arrastrar etiquetas, Matrices, Juegos de preguntas, Instrucciones y Solo una parte) y la de Canvas LMS (Multiple Choice, True/False, Fill In the Blank, Fill In Multiple Blanks, Multiple Answers, Multiple Dropdowns, Matching, Numerical Answer, Formula Question, Essay, File Upload y Text no question).

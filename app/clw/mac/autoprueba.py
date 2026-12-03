@@ -365,7 +365,22 @@ def ventana_y_e2e(salida, RESULTADOS, IA, buscar, ESPERADO, fases=None, id_de=No
     # -------- la ventana se ve (nitida y derecha)
     def paso_ventana():
         try:
-            im = foto_ventana(v.hwnd())
+            # En produccion la ventana es NSWindowSharingNone (no sale en capturas ni grabaciones). Con eso
+            # CGWindowListCreateImage la entrega en negro: para revisarla de verdad, en la prueba se deja leer
+            # un momento y luego se vuelve a esconder.
+            try:
+                v.ventana.setSharingType_(1)          # NSWindowSharingReadOnly
+                v.ventana.display()
+                time.sleep(0.15)
+            except Exception:
+                pass
+            try:
+                im = foto_ventana(v.hwnd())
+            finally:
+                try:
+                    v.ventana.setSharingType_(0)      # NSWindowSharingNone, otra vez invisible a las capturas
+                except Exception:
+                    pass
             guardar("ventana_inicio", im)
             ref = v.ui.render().convert("RGB")
             det = {"tam": im.size, "escala": v.e, "render": ref.size, "bandeja": v.en_bandeja(),

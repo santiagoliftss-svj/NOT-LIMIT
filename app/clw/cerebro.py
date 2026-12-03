@@ -106,7 +106,8 @@ INSTRUCCION_TIPO = {
                         "una de menos; revisa 'selecciona todas las que aplican'.",
     "verdadero_falso": "Verdadero o falso: UN clic en la opcion correcta (Verdadero/Falso, True/False, Si/No).",
     "completar": "Completar espacios / Fill in the Blank / Fill in Multiple Blanks: un escribir por CADA hueco, "
-                  "en orden, solo con el dato que va. Si el hueco abre el campo al picarlo, pica el hueco y escribe.",
+                  "en orden, solo con el dato que va. Si el hueco abre el campo al picarlo, pica el hueco y escribe. "
+                  "Si la misma pregunta trae circulos o casillas (pasos con opciones), pica la correcta.",
     "desplegable": "Menus desplegables / Multiple Dropdowns / Matching con 'Elige...': un elegir por CADA menu, "
                     "en orden de arriba a abajo, con la opcion exacta y completa; cada elegir va a un menu DISTINTO.",
     "relacionar": "Relacionar columnas / Matching: si cada concepto tiene su menu, un elegir por concepto; si se "
@@ -151,7 +152,8 @@ def instruccion_de_tipo(tipo):
 ACCIONES_TIPO = {
     "opcion_unica": {"clic", "elegir"}, "verdadero_falso": {"clic", "elegir"},
     "opcion_multiple": {"clic", "elegir"}, "zona_clic": {"clic"}, "graficar": {"clic"},
-    "completar": {"escribir", "elegir"}, "numerica": {"escribir"}, "matematica": {"escribir"},
+    # (una misma pregunta puede traer huecos Y circulos: ALEKS "demostrar la ley de los cosenos" tiene las dos)
+    "completar": {"escribir", "elegir", "clic"}, "numerica": {"escribir"}, "matematica": {"escribir"},
     "abierta": {"escribir"}, "desplegable": {"elegir"},
     "relacionar": {"elegir", "arrastrar", "escribir", "clic"}, "ordenar": {"ordenar"},
     "arrastrar": {"arrastrar"}, "matriz": {"clic", "elegir"}, "estadistica": {"arrastrar", "clic"},

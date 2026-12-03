@@ -1333,6 +1333,22 @@ def prueba_clic_en_un_menu_se_ejecuta_como_elegir():
     assert not plan.rechazadas, plan.rechazadas
 
 
+def prueba_completar_con_circulos_permite_clic_y_escritura():
+    """Como ALEKS ('demostrar la ley de los cosenos'): una misma pregunta trae partes con circulos y huecos para
+    escribir. Es de tipo completar, pero el candado NO debe tirar los clics de las opciones."""
+    img = Image.new("RGB", (1000, 640), "white")
+    cajas = [caja(350, 160, 470, 180, "OB=2+1"), caja(600, 160, 730, 180, "OB=d-"),
+             caja(350, 195, 470, 215, "OB=d-x"), caja(620, 195, 752, 217, "Ob=(a-X+R")]
+    campos = [campo(480, 288, 500, 304)]
+    plan = cerebro.planear({"tipo": "completar", "acciones": [
+        {"hacer": "clic", "en": 3, "texto": "b² = (a − x)² + h²"},
+        {"hacer": "escribir", "en": "C0", "texto": "a"}]}, cajas, campos, 1.0, img, 1.0)
+    assert [p["hacer"] for p in plan.pasos] == ["clic", "escribir"], (plan.pasos, plan.rechazadas)
+    assert not plan.rechazadas, plan.rechazadas
+    assert "clic" in cerebro.ACCIONES_TIPO["completar"]
+    assert "clic" not in cerebro.ACCIONES_TIPO["abierta"]       # (en una abierta sigue sin picarse)
+
+
 def prueba_accion_que_no_toca_al_tipo_se_rechaza():
     """En una pregunta abierta no se pica: toca escribir. La accion equivocada no se ejecuta."""
     img = Image.new("RGB", (900, 650), "white")
