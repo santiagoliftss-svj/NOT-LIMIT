@@ -2021,11 +2021,9 @@ class Ejecutor:
         actual = self._valor(X, Y)
         if actual and motor.parecido(actual, opcion) >= 0.82:
             return True
-        opciones = self._opciones(X, Y)              # (en Mac, si hace falta, abre el menu)
+        opciones = self._opciones(X, Y)              # (en Mac/Windows la accesibilidad lo abre si hace falta)
         if not opciones:
-            self.a.clic(X, Y)
-            time.sleep(0.45)
-            opciones = self._opciones(X, Y)
+            return None                               # no es un menu que la pagina sepa enumerar: lo ve el OCR
         mejor = None
         for o in opciones:
             caja = o.get("caja") or ()
@@ -2035,7 +2033,7 @@ class Ejecutor:
             if mejor is None or v > mejor[0]:
                 mejor = (v, o)
         if mejor is None or mejor[0] < 0.72:
-            return False
+            return False                              # (se abrio, pero no hay opcion parecida)
         x0, y0, x1, y1 = mejor[1]["caja"]
         self.a.clic((x0 + x1) / 2.0, (y0 + y1) / 2.0)
         time.sleep(self.pausa + 0.15)
@@ -2045,8 +2043,10 @@ class Ejecutor:
     def _elegir(self, paso, antes):
         X, Y = self.pantalla(*paso["p"])
         if self._menus_ax():
+            hecho = None
             try:
-                if self._elegir_asistido(X, Y, paso["opcion"]):
+                hecho = self._elegir_asistido(X, Y, paso["opcion"])
+                if hecho:
                     self.hecho["elegir"] += 1
                     self.marcados.append(paso["opcion"])
                     paso["ok_local"] = True
@@ -2055,11 +2055,13 @@ class Ejecutor:
                 raise
             except Exception as e:
                 self.fallas.append((paso, f"menu por accesibilidad: {e}"))
-            try:
-                self.a.tecla("escape")           # si quedo abierto, se cierra antes de seguir por la vista
-                time.sleep(0.2)
-            except Exception:
-                pass
+            if hecho is False:
+                # se abrio el menu y no hubo opcion parecida: se cierra antes de seguir por la vista
+                try:
+                    self.a.tecla("escape")
+                    time.sleep(0.2)
+                except Exception:
+                    pass
         todo_antes = self.foto_todo()
         self.a.clic(X, Y)
         time.sleep(0.55)

@@ -1,5 +1,11 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.14.1 (los menús "Seleccionar" de las tarjetas vuelven a marcarse)**
+
+- La accesibilidad de Mac ahora **solo abre el menú cuando la página de verdad lo expone** como menú (un `<select>` o un `NSPopUpButton`). Si no (los "Seleccionar" de una tarjeta web, como en Canvas/quiz y en la autoprueba), NO LIMIT **no lo toca**: usa la vista/OCR de siempre.
+- Antes el intento por accesibilidad abría la lista y el clic siguiente la cerraba, así que no encontraba la opción y avisaba "No la marqué para no picar algo mal". Ya no.
+- Los menús nativos de Mac y los `<select>` de Canvas siguen eligiéndose por accesibilidad, con el OCR como respaldo.
+
 **Nuevo en 2.14.0 (Canvas, silencio total y los "Elige..." de Mac)**
 
 - **Ya no hay panel flotante, Overlay ni Voz.** Al activar NO LIMIT la ventana se esconde y **no aparece nada en pantalla**: ni el cartel de "Activo / Toca aquí", ni la ventanita de respuesta, ni el panel con la clase de Read&Write. NO LIMIT contesta **directo en el examen**. Se quitaron los interruptores **Overlay** y **Voz** de Ajustes y toda su lógica; si tu `ajustes.json` los tenía, se limpian solos sin tocar claves, licencia ni lo demás.

@@ -325,6 +325,10 @@ def prueba_escribir_con_teclas_de_ecuacion():
 
 def prueba_menu_desplegable_elige_la_opcion_que_aparecio():
     p = Pantalla()
+    # la pagina no expone las opciones por accesibilidad (es un div "Seleccionar"): debe usar el OCR de siempre
+    p.menus_por_accesibilidad = lambda: True
+    p.valor_en = lambda x, y: None
+    p.opciones_en = lambda x, y: []
     d = ImageDraw.Draw(p.img)
     d.text((400, 100), "Mitocondria", fill=(0, 0, 0))              # el mismo texto ya estaba en la pregunta
 
@@ -1247,8 +1251,8 @@ class PantallaMenu(Pantalla):
         return self.elegido
 
     def opciones_en(self, x, y):
-        if not self.abierto:
-            return []
+        if not self.abierto:               # (como AXPress en Mac: la accesibilidad abre el menu)
+            self.abierto = True
         return [{"texto": "Núcleo", "caja": (300, 330, 420, 360)},
                 {"texto": "Mitocondria", "caja": (300, 370, 440, 400)}]
 
@@ -1267,7 +1271,7 @@ def prueba_menu_elige_por_accesibilidad_sin_ocr():
                           foto_todo=lambda: None, ocr=None, pausa=0)
     ej.correr([{"hacer": "elegir", "p": (320, 300), "opcion": "Mitocondria", "desc": "menu"}])
     assert p.elegido == "Mitocondria" and ej.hecho["elegir"] == 1 and not ej.fallas, (p.log, ej.fallas)
-    assert p.clics() == [("clic", 320, 300), ("clic", 370, 385)], p.clics()
+    assert p.clics() == [("clic", 370, 385)], p.clics()       # solo la opcion: no abre a ciegas
 
 
 def prueba_hueco_de_canvas_se_abre_y_se_escribe():
