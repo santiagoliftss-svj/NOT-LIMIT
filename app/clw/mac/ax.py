@@ -283,12 +283,66 @@ def controles(zona, punto=None, limite_nodos=4000, limite_seg=1.6):
     return out[:80]
 
 
+def _foco_crudo():
+    try:
+        return _attr(AX.AXUIElementCreateSystemWide(), "AXFocusedUIElement")
+    except Exception:
+        return None
+
+
+def escribir_en(x, y, texto):
+    """Pone el texto en el campo con el valor de la accesibilidad (AXValue), sin mandar teclas.
+
+    Dentro de LockDown Browser en Mac las teclas simuladas pueden no llegar a la pagina. True solo si el
+    campo quedo de verdad con ese texto; si no, el ejecutor sigue con las teclas de siempre."""
+    if AX is None or not texto:
+        return False
+    objetivo, actual = None, elemento_en(x, y)
+    for _ in range(8):
+        if actual is None:
+            break
+        if _texto(_attr(actual, "AXRole")) in EDITABLES:
+            objetivo = actual
+            break
+        actual = _attr(actual, "AXParent")
+    if objetivo is None:
+        foco = _foco_crudo()
+        if foco is not None and _texto(_attr(foco, "AXRole")) in EDITABLES:
+            marco = _marco(foco)
+            if marco is not None:
+                cerca = (marco[0] - 30 <= x <= marco[0] + marco[2] + 30
+                         and marco[1] - 30 <= y <= marco[1] + marco[3] + 30)
+                if cerca:
+                    objetivo = foco
+    if objetivo is None:
+        return False
+    try:
+        err = AX.AXUIElementSetAttributeValue(objetivo, "AXValue", texto)
+        if err != 0:
+            return False
+        leido = _texto(_attr(objetivo, "AXValue"), 2000)
+        esperado = " ".join(str(texto).split())
+        return bool(leido) and (leido == esperado or leido[:60] == esperado[:60])
+    except Exception:
+        return False
+
+
+def confiable():
+    """True si macOS ya dio el permiso de Accesibilidad (sin el, AX no ve la pagina)."""
+    if AX is None:
+        return False
+    try:
+        return bool(AX.AXIsProcessTrusted())
+    except Exception:
+        return False
+
+
 def valor_en(x, y):
     """Valor del control que esta en ese punto (para ver si una casilla quedo marcada): texto o None."""
     el = elemento_en(x, y)
     if el is None:
         return None
-    for _ in range(4):
+    for _ in range(8):
         rol = _texto(_attr(el, "AXRole"))
         if rol in INTERACTIVOS:
             return _texto(_attr(el, "AXValue"), 50)
@@ -315,11 +369,49 @@ def _menu_de(el):
     return None
 
 
+def _foco_sistema():
+    try:
+        return _attr(AX.AXUIElementCreateSystemWide(), "AXFocusedUIElement")
+    except Exception:
+        return None
+
+
+def _menu_de_zona(el):
+    """El menu (AXMenu/AXPopUpButton) del que cuelga ese elemento, subiendo por sus padres."""
+    actual = el
+    for _ in range(8):
+        if actual is None:
+            return None
+        if _texto(_attr(actual, "AXRole")) in ROLES_MENU | {"AXMenu"}:
+            return actual
+        actual = _attr(actual, "AXParent")
+    return None
+
+
+def _ventanas_de(el):
+    """Las ventanas de la app de ese elemento (ahi cuelga el menu abierto en varios navegadores)."""
+    pid = _pid(el)
+    if not pid:
+        return []
+    try:
+        app = _con_tiempo(AX.AXUIElementCreateApplication(pid))
+        try:
+            return list(_attr(app, "AXWindows") or [])
+        except TypeError:
+            return []
+    except Exception:
+        return []
+
+
 def _items_de_menu(menu, limite_nodos=160):
-    """[(texto, marco)] de las opciones del menu (AXMenuItem). Vacio si aun no esta abierto o no se ve."""
-    def recorrer(raiz):
+    """[(texto, marco)] de las opciones del menu (AXMenuItem). Vacio si aun no esta abierto o no se ve.
+
+    Chrome/Safari a veces NO cuelgan las opciones del AXPopUpButton: el menu abierto es otra ventana de la
+    app (AXMenu) o lo que tiene el foco. Se buscan esas raices antes de rendirse, para que "Elige..." de
+    Canvas (Multiple Dropdowns y Matching) se pueda marcar de verdad y no solo abrir."""
+    def recorrer(raiz, tope=160):
         out, pila, vistos = [], [raiz], 0
-        while pila and vistos < limite_nodos:
+        while pila and vistos < tope:
             nodo = pila.pop()
             vistos += 1
             rol = _texto(_attr(nodo, "AXRole"))
@@ -338,32 +430,59 @@ def _items_de_menu(menu, limite_nodos=160):
         return out
 
     items = recorrer(menu)
-    if not items:
-        # en algunos navegadores el menu abierto cuelga aparte: se prueba con lo que tiene el foco
+    if items:
+        return items
+    # 1) lo que tiene el foco (o su menu padre): asi abre Chrome el <select>
+    foco = _menu_de_zona(_foco_sistema())
+    if foco is not None and foco is not menu:
+        items = recorrer(foco)
+        if items:
+            return items
+    # 2) una ventana aparte de la misma app con rol AXMenu
+    ventanas = _ventanas_de(menu)
+    for v in ventanas:
+        if _texto(_attr(v, "AXRole")) == "AXMenu":
+            items = recorrer(v)
+            if items:
+                return items
         try:
-            foco = _attr(AX.AXUIElementCreateSystemWide(), "AXFocusedUIElement")
-        except Exception:
-            foco = None
-        if foco is not None and _texto(_attr(foco, "AXRole")) in ("AXMenu", "AXMenuItem", "AXMenuBar"):
-            items = recorrer(foco)
-    return items
+            hijos = list(_attr(v, "AXChildren") or [])[:60]
+        except TypeError:
+            hijos = []
+        for h in hijos:
+            if _texto(_attr(h, "AXRole")) == "AXMenu":
+                items = recorrer(h)
+                if items:
+                    return items
+    # 3) ultimo recurso: barrer las ventanas (el menu puede ser una subventana sin rol AXMenu)
+    for v in ventanas:
+        items = recorrer(v, 1200)
+        if items:
+            return items
+    return []
 
 
-def opciones_en(x, y):
+def opciones_en(x, y, abrir=True):
     """Opciones del menu desplegable que esta en ese punto: [{'texto', 'marco'}].
 
-    Se abre el menu con AXPress y se leen sus opciones con su lugar exacto. Si algo falla, [] y se sigue
-    por la vista de siempre (OCR)."""
+    Primero lee el menu si ya esta abierto (AXPress en un menu abierto lo CERRARIA). Si esta cerrado y
+    'abrir' es True, lo abre con AXPress (o AXShowMenu) y vuelve a leer. [] si no es un menu que la
+    pagina exponga, o si aun asi no se pueden leer sus opciones."""
     menu = _menu_de(elemento_en(x, y))
     if menu is None:
         return []
-    try:
-        AX.AXUIElementPerformAction(menu, "AXPress")
-    except Exception:
-        pass
-    time.sleep(0.45)
     items = _items_de_menu(menu)
-    if not items:
-        time.sleep(0.3)
+    if items:
+        return [{"texto": t, "marco": m} for t, m in items]
+    if not abrir:
+        return []
+    for accion, espera in (("AXPress", 0.45), ("AXShowMenu", 0.3)):
+        try:
+            AX.AXUIElementPerformAction(menu, accion)
+        except Exception:
+            pass
+        time.sleep(espera)
         items = _items_de_menu(menu)
+        if items:
+            break
     return [{"texto": t, "marco": m} for t, m in items]

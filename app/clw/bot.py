@@ -284,6 +284,9 @@ class Bot:
         t1 = time.time()
         b64, mime, s, tam = cerebro.preparar_imagen(recorte, campos, puntero=(cpx, cpy), cajas=cajas, controles=controles)
         pista = f"Tipo probable: {ub.tipo or 'no se sabe'}. Se contesta con: {ub.controles or 'no se sabe'}.\n"
+        exacta = cerebro.instruccion_de_tipo(ub.tipo)
+        if exacta:
+            pista += f"INSTRUCCION EXACTA PARA ESTE TIPO ({cerebro.tipo_canonico(ub.tipo)}): {exacta}\n"
         texto = "FASE: CONTESTAR\n" + pista + cerebro.texto_cajas(cajas, campos, s, tam, (cpx, cpy), controles)
         if motor.describir_plano(plano, s):
             texto += "\n" + motor.describir_plano(plano, s)

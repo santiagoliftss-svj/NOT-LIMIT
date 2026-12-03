@@ -24,6 +24,9 @@ class _Nodo:
         self.attrs.update(attrs or {})
 
 
+_FOCO, _VENTANAS, _ABRE = None, [], True
+
+
 class _AXFalso:
     llamadas = []
 
@@ -39,20 +42,38 @@ class _AXFalso:
         pass
 
     @staticmethod
+    def AXUIElementSetAttributeValue(el, nombre, valor):
+        el.attrs[nombre] = valor
+        return 0
+
+    @staticmethod
     def AXValueGetValue(v, tipo, _):
         if tipo == K_PUNTO:
             return True, type("P", (), {"x": v.a, "y": v.b})()
         return True, type("T", (), {"width": v.a, "height": v.b})()
 
     @staticmethod
+    def AXUIElementCreateSystemWide():
+        return _Nodo("AXSystemWide", {"AXFocusedUIElement": _FOCO})
+
+    @staticmethod
+    def AXUIElementGetPid(el, _):
+        return 0, 4242
+
+    @staticmethod
+    def AXUIElementCreateApplication(pid):
+        return _Nodo("AXApplication", {"AXWindows": list(_VENTANAS)})
+
+    @staticmethod
     def AXUIElementPerformAction(el, accion):
         _AXFalso.llamadas.append((accion, el))
-        el.attrs["AXChildren"] = [_Nodo("AXMenuItem", {"AXTitle": "Núcleo",
-                                                        "AXPosition": _Valor(K_PUNTO, 300, 330),
-                                                        "AXSize": _Valor(K_TAM, 120, 30)}),
-                                   _Nodo("AXMenuItem", {"AXTitle": "Mitocondria",
-                                                         "AXPosition": _Valor(K_PUNTO, 300, 370),
-                                                         "AXSize": _Valor(K_TAM, 140, 30)})]
+        if _ABRE:
+            el.attrs["AXChildren"] = [_Nodo("AXMenuItem", {"AXTitle": "Núcleo",
+                                                            "AXPosition": _Valor(K_PUNTO, 300, 330),
+                                                            "AXSize": _Valor(K_TAM, 120, 30)}),
+                                       _Nodo("AXMenuItem", {"AXTitle": "Mitocondria",
+                                                             "AXPosition": _Valor(K_PUNTO, 300, 370),
+                                                             "AXSize": _Valor(K_TAM, 140, 30)})]
         return 0
 
 
@@ -71,13 +92,15 @@ def _menu(abierto=False, valor=None):
 
 
 def _con(fn):
-    viejo = (ax.AX, ax.elemento_en, ax.time)
+    global _FOCO, _VENTANAS, _ABRE
+    viejo = (ax.AX, ax.elemento_en, ax.time, _FOCO, _VENTANAS, _ABRE)
     ax.AX = _AXFalso
     ax.time = type("T", (), {"time": staticmethod(lambda: 0.0), "sleep": staticmethod(lambda s: None)})()
+    _FOCO, _VENTANAS, _ABRE = None, [], True
     try:
         return fn()
     finally:
-        ax.AX, ax.elemento_en, ax.time = viejo
+        ax.AX, ax.elemento_en, ax.time, _FOCO, _VENTANAS, _ABRE = viejo
         _AXFalso.llamadas = []
 
 
@@ -107,3 +130,66 @@ def prueba_ax_sin_accesibilidad_no_truena():
     ax.elemento_en = lambda x, y: None
     assert _con(lambda: ax.opciones_en(340, 300)) == []
     assert _con(lambda: ax.valor_en(340, 300)) is None
+
+
+def prueba_ax_lee_opciones_desde_el_foco():
+    """Chrome abre el <select> en un AXMenu aparte y el foco queda en un AXMenuItem: se sube al menu y se
+    leen sus opciones (antes se rendia y el "Elige..." de Canvas se quedaba sin marcar)."""
+    menu = _menu()
+    abierto = _Nodo("AXMenu", {"AXChildren": [
+        _Nodo("AXMenuItem", {"AXTitle": "Núcleo", "AXPosition": _Valor(K_PUNTO, 300, 330),
+                              "AXSize": _Valor(K_TAM, 120, 30)}),
+        _Nodo("AXMenuItem", {"AXTitle": "Mitocondria", "AXPosition": _Valor(K_PUNTO, 300, 370),
+                              "AXSize": _Valor(K_TAM, 140, 30)})]})
+    ax.elemento_en = lambda x, y: menu
+
+    def leer():
+        global _FOCO, _ABRE
+        _FOCO = _Nodo("AXMenuItem", {"AXTitle": "Mitocondria", "AXParent": abierto})
+        _ABRE = False
+        return ax.opciones_en(340, 300)
+    ops = _con(leer)
+    assert [o["texto"] for o in ops] == ["Núcleo", "Mitocondria"], ops
+
+
+def prueba_ax_lee_opciones_de_una_ventana_aparte():
+    """El menu abierto es una ventana de la app con rol AXMenu (no cuelga del popup)."""
+    menu = _menu()
+    ax.elemento_en = lambda x, y: menu
+
+    def leer():
+        global _VENTANAS, _ABRE
+        _VENTANAS = [_Nodo("AXMenu", {"AXChildren": [
+            _Nodo("AXMenuItem", {"AXTitle": "Núcleo", "AXPosition": _Valor(K_PUNTO, 300, 330),
+                                  "AXSize": _Valor(K_TAM, 120, 30)}),
+            _Nodo("AXMenuItem", {"AXTitle": "Mitocondria", "AXPosition": _Valor(K_PUNTO, 300, 370),
+                                  "AXSize": _Valor(K_TAM, 140, 30)})]})]
+        _ABRE = False
+        return ax.opciones_en(340, 300)
+    ops = _con(leer)
+    assert [o["texto"] for o in ops] == ["Núcleo", "Mitocondria"], ops
+
+
+def prueba_ax_no_vuelve_a_presionar_un_menu_ya_abierto():
+    """AXPress en un menu abierto lo cerraria: primero se lee; si ya tiene opciones, no se toca."""
+    menu = _menu(abierto=True)
+    ax.elemento_en = lambda x, y: menu
+    ops, llamadas = _con(lambda: (ax.opciones_en(340, 300), list(_AXFalso.llamadas)))
+    assert [o["texto"] for o in ops] == ["Núcleo", "Mitocondria"], ops
+    assert llamadas == [], llamadas
+
+
+def prueba_ax_leer_sin_abrir_no_presiona():
+    menu = _menu()
+    ax.elemento_en = lambda x, y: menu
+    ops, llamadas = _con(lambda: (ax.opciones_en(340, 300, abrir=False), list(_AXFalso.llamadas)))
+    assert ops == [] and llamadas == [], (ops, llamadas)
+
+
+def prueba_ax_escribe_por_valor_sin_teclas():
+    """En Mac, dentro de LockDown, el texto se pone con AXValue y se comprueba que quedo."""
+    campo = _Nodo("AXTextField", {"AXValue": "", "AXPosition": _Valor(K_PUNTO, 200, 200),
+                                   "AXSize": _Valor(K_TAM, 300, 30)})
+    ax.elemento_en = lambda x, y: campo
+    assert _con(lambda: ax.escribir_en(220, 215, "Mitocondria")) is True
+    assert campo.attrs["AXValue"] == "Mitocondria"

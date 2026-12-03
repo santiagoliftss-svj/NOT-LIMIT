@@ -362,6 +362,7 @@ def prueba_menu_desplegable_elige_la_opcion_que_aparecio():
     clics = p.clics()
     assert len(clics) == 2 and clics[0] == ("clic", 320, 300), clics
     assert 300 <= clics[1][1] <= 440 and 375 <= clics[1][2] <= 410, clics       # la del menu, no la de la pregunta
+    assert ("tecla", "escape") in p.log, p.log        # cierra lo que la accesibilidad pudo dejar abierto
     assert ej.hecho["elegir"] == 1 and not ej.fallas, ej.fallas
 
 
@@ -1292,3 +1293,51 @@ def prueba_instrucciones_de_canvas():
                   "Matching", "Numerical Answer", "Formula Question", "Essay", "File Upload"):
         assert clave in t, clave
     assert "Elige" in t
+
+
+def prueba_tipos_de_pregunta_y_su_instruccion():
+    """Cada tipo de la matriz general y de Canvas se clasifica y tiene su instruccion exacta."""
+    casos = {
+        "Multiple Choice": "opcion_unica", "Multiple Answers": "opcion_multiple",
+        "True/False": "verdadero_falso", "Fill In the Blank": "completar",
+        "Fill In Multiple Blanks": "completar", "Multiple Dropdowns": "desplegable",
+        "Matching": "relacionar", "Numerical Answer": "numerica", "Formula Question": "matematica",
+        "Essay Question": "abierta", "File Upload Question": "otra", "Text (no question)": "instruccion",
+        "Varias casillas": "opcion_multiple", "Verdadero o falso": "verdadero_falso",
+        "Completar espacios": "completar", "Menus desplegables": "desplegable",
+        "Relacionar columnas": "relacionar", "Preguntas abiertas": "abierta",
+        "Problemas con numeros": "numerica", "Ecuaciones": "matematica", "Trazar graficas": "graficar",
+        "Desigualdades": "graficar", "Puntos en el plano": "graficar", "Leer graficas y tablas": "estadistica",
+        "Clic en una imagen": "zona_clic", "Ordenar": "ordenar", "Arrastrar etiquetas": "arrastrar",
+        "Matrices": "matriz", "Juegos de preguntas": "juego", "Instrucciones": "instruccion",
+        "Solo una parte": "parcial",
+    }
+    for nombre, esperado in casos.items():
+        assert cerebro.tipo_canonico(nombre) == esperado, (nombre, cerebro.tipo_canonico(nombre))
+    for t in cerebro.TIPOS:
+        assert cerebro.INSTRUCCION_TIPO.get(t), t
+    assert "elegir" in cerebro.instruccion_de_tipo("Multiple Dropdowns")
+    assert "escribir" in cerebro.instruccion_de_tipo("Fill In the Blank")
+    assert cerebro.tipo_canonico("desplegable") == "desplegable"       # nombres internos intactos
+    assert cerebro.tipo_canonico("opcion_multiple") == "opcion_multiple"
+
+
+def prueba_clic_en_un_menu_se_ejecuta_como_elegir():
+    """Si la IA dice 'desplegable' pero manda un clic sobre el menu, se hace el 'elegir' correcto."""
+    img = Image.new("RGB", (900, 650), "white")
+    cajas = [caja(100, 100, 220, 125, "Elige...")]
+    plan = cerebro.planear({"tipo": "desplegable", "acciones": [
+        {"hacer": "clic", "en": 0, "texto": "Rojo"}]}, cajas, [], 1.0, img, 1.0)
+    assert len(plan.pasos) == 1 and plan.pasos[0]["hacer"] == "elegir", (plan.pasos, plan.rechazadas)
+    assert plan.pasos[0]["opcion"] == "Rojo"
+    assert not plan.rechazadas, plan.rechazadas
+
+
+def prueba_accion_que_no_toca_al_tipo_se_rechaza():
+    """En una pregunta abierta no se pica: toca escribir. La accion equivocada no se ejecuta."""
+    img = Image.new("RGB", (900, 650), "white")
+    cajas = [caja(100, 100, 300, 125, "Explica la fotosintesis")]
+    plan = cerebro.planear({"tipo": "abierta", "acciones": [
+        {"hacer": "clic", "en": 0, "texto": "Explica la fotosintesis"}]}, cajas, [], 1.0, img, 1.0)
+    assert not plan.pasos
+    assert plan.rechazadas and "toca escribir" in plan.rechazadas[0][1], plan.rechazadas

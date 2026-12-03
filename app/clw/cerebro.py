@@ -27,6 +27,138 @@ MAX_ACCIONES = 40
 PAUSA = 0.35                   # entre accion y accion (que la pagina alcance a registrar cada clic)
 TIPOS_CALCULO = ("numerica", "matematica", "graficar", "estadistica", "problema")
 
+# ================================================================ tipos de pregunta y su instruccion exacta
+
+# La matriz general y los tipos de Canvas LMS se reducen a estos tipos. El cerebro dice SIEMPRE uno de estos
+# y con eso se sabe que accion toca (clic, escribir, elegir, arrastrar, ordenar). Los alias cubren como los
+# nombra la gente, la IA y Canvas (Classic y New Quizzes).
+TIPOS = ("opcion_unica", "opcion_multiple", "verdadero_falso", "completar", "desplegable", "relacionar",
+         "abierta", "numerica", "matematica", "zona_clic", "graficar", "estadistica", "pasos", "ordenar",
+         "arrastrar", "matriz", "simulacion", "audio_video", "juego", "instruccion", "parcial", "otra")
+
+# (clave tal como la deja motor._norm: minusculas, sin acentos y con espacios)
+_ALIAS_TIPO = {
+    "opcion unica": "opcion_unica", "opcion multiple": "opcion_unica", "multiple choice": "opcion_unica",
+    "single choice": "opcion_unica", "una respuesta": "opcion_unica", "radio": "opcion_unica",
+    "opcion multiple casillas": "opcion_multiple", "varias casillas": "opcion_multiple",
+    "multiple answers": "opcion_multiple", "seleccion multiple": "opcion_multiple",
+    "checkboxes": "opcion_multiple", "casillas": "opcion_multiple",
+    "verdadero falso": "verdadero_falso", "verdadero o falso": "verdadero_falso", "true false": "verdadero_falso",
+    "true or false": "verdadero_falso", "si no": "verdadero_falso",
+    "completar": "completar", "completar espacios": "completar", "llenar espacios": "completar",
+    "fill in the blank": "completar", "fill in multiple blanks": "completar", "fill in blanks": "completar",
+    "desplegable": "desplegable", "menus desplegables": "desplegable", "menu desplegable": "desplegable",
+    "multiple dropdowns": "desplegable", "dropdowns": "desplegable", "dropdown": "desplegable",
+    "select": "desplegable", "elige": "desplegable",
+    "relacionar": "relacionar", "relacionar columnas": "relacionar", "matching": "relacionar",
+    "parejas": "relacionar", "emparejar": "relacionar",
+    "abierta": "abierta", "preguntas abiertas": "abierta", "pregunta abierta": "abierta",
+    "respuesta corta": "abierta", "essay question": "abierta", "essay": "abierta", "ensayo": "abierta",
+    "numerica": "numerica", "problemas con numeros": "numerica", "problema numerico": "numerica",
+    "numerical answer": "numerica", "numerical": "numerica", "number": "numerica",
+    "matematica": "matematica", "ecuaciones": "matematica", "ecuacion": "matematica",
+    "formula question": "matematica", "formula": "matematica",
+    "zona clic": "zona_clic", "clic en una imagen": "zona_clic", "click image": "zona_clic",
+    "hotspot": "zona_clic", "imagen": "zona_clic",
+    "graficar": "graficar", "trazar graficas": "graficar", "trazar grafica": "graficar",
+    "graph": "graficar", "graphing": "graficar", "desigualdades": "graficar", "desigualdad": "graficar",
+    "inequality": "graficar", "puntos en el plano": "graficar", "plot": "graficar", "plotting": "graficar",
+    "estadistica": "estadistica", "leer graficas": "estadistica", "leer grafica": "estadistica",
+    "leer tablas": "estadistica", "leer tabla": "estadistica", "leer graficas y tablas": "estadistica",
+    "leer grafica y tabla": "estadistica", "reading graphs": "estadistica",
+    "bar chart": "estadistica", "histograma": "estadistica",
+    "pasos": "pasos", "pasos guiados": "pasos", "steps": "pasos",
+    "ordenar": "ordenar", "ordering": "ordenar", "orden": "ordenar",
+    "arrastrar": "arrastrar", "arrastrar etiquetas": "arrastrar", "drag and drop": "arrastrar",
+    "drag": "arrastrar", "etiquetas": "arrastrar",
+    "matriz": "matriz", "matrices": "matriz", "matrix": "matriz", "tabla": "matriz",
+    "simulacion": "simulacion", "simulation": "simulacion",
+    "audio video": "audio_video", "audio": "audio_video", "video": "audio_video",
+    "juego": "juego", "juegos de preguntas": "juego", "quiz game": "juego", "kahoot": "juego",
+    "quizizz": "juego", "wordwall": "juego", "quizlet": "juego", "genially": "juego",
+    "instruccion": "instruccion", "instrucciones": "instruccion", "instructions": "instruccion",
+    "solo texto": "instruccion", "text no question": "instruccion", "text": "instruccion",
+    "parcial": "parcial", "solo una parte": "parcial", "parte de la pregunta": "parcial",
+    "una parte": "parcial", "inciso": "parcial", "otra": "otra", "other": "otra", "ninguna": "otra",
+    "file upload": "otra", "file upload question": "otra", "subir archivo": "otra",
+}
+for _t in TIPOS:
+    _ALIAS_TIPO.setdefault(motor._norm(_t), _t)
+
+
+def tipo_canonico(tipo):
+    """El tipo canonico de una pregunta ('multiple dropdowns', 'Elige...', etc.) o '' si no se reconoce."""
+    crudo = str(tipo or "").strip().lower()
+    if re.fullmatch(r"[a-z_]+", crudo) and crudo in TIPOS:
+        return crudo                     # ya viene como el nombre interno (opcion_multiple, zona_clic...)
+    t = motor._norm(tipo)
+    if not t:
+        return ""
+    return _ALIAS_TIPO.get(t, "")
+
+
+# La instruccion EXACTA de cada tipo. Se le manda a la IA en la fase de contestar y es la que manda cuando la
+# pista de la vista y la respuesta de la IA no coinciden. Una sola accion por tipo, sin inventar.
+INSTRUCCION_TIPO = {
+    "opcion_unica": "Opcion multiple / Multiple Choice / True-False: UN clic en el circulo o en el texto de la "
+                     "UNICA opcion correcta (si la opcion es una imagen, clic en el centro de esa imagen).",
+    "opcion_multiple": "Varias casillas / Multiple Answers: un clic por CADA casilla correcta, ni una de mas ni "
+                        "una de menos; revisa 'selecciona todas las que aplican'.",
+    "verdadero_falso": "Verdadero o falso: UN clic en la opcion correcta (Verdadero/Falso, True/False, Si/No).",
+    "completar": "Completar espacios / Fill in the Blank / Fill in Multiple Blanks: un escribir por CADA hueco, "
+                  "en orden, solo con el dato que va. Si el hueco abre el campo al picarlo, pica el hueco y escribe.",
+    "desplegable": "Menus desplegables / Multiple Dropdowns / Matching con 'Elige...': un elegir por CADA menu, "
+                    "en orden de arriba a abajo, con la opcion exacta y completa; cada elegir va a un menu DISTINTO.",
+    "relacionar": "Relacionar columnas / Matching: si cada concepto tiene su menu, un elegir por concepto; si se "
+                   "une arrastrando, un arrastrar por pareja; si se escriben letras o numeros, un escribir por hueco.",
+    "abierta": "Pregunta abierta / Essay: un escribir en el area con la respuesta (corta si pide un dato; un "
+               "parrafo de 3 a 6 oraciones si pide explicar), en texto plano y en el idioma de la pregunta.",
+    "numerica": "Problemas con numeros / Numerical Answer: calcula con los numeros de ESTA imagen, comprueba y "
+                "escribe solo el valor (redondeo y unidades que pida). Agrega 'calculo' con la operacion exacta.",
+    "matematica": "Ecuaciones / Formula Question: escribe la expresion exacta con /, ^ y sqrt, y usa {derecha} "
+                   "para salir de exponentes, denominadores y raices.",
+    "zona_clic": "Clic en una imagen: UN clic en el centro exacto de la parte que pide la pregunta.",
+    "graficar": "Trazar graficas / Desigualdades / Puntos en el plano: SOLO clics en los puntos con {gx,gy} del "
+                "plano (nunca la barra de herramientas, nunca arrastrar). Desigualdad: frontera y luego un punto "
+                "del lado que se sombrea.",
+    "estadistica": "Leer graficas y tablas: usa los valores de los ejes; para construir, arrastra la orilla de "
+                   "cada barra a su valor o da clics con {gx,gy}.",
+    "pasos": "Pasos guiados: contesta solo los pasos que se ven ahorita, con la accion de cada control visible.",
+    "ordenar": "Ordenar: usa 'ordenar' con el orden final y el texto exacto de cada elemento; si hay flechas, "
+               "pon su centro en 'flechas'.",
+    "arrastrar": "Arrastrar etiquetas: un arrastrar por elemento, desde su texto, hasta el centro exacto de su "
+                  "lugar (caja, hueco, columna o punto).",
+    "matriz": "Matrices: un clic por renglon en la columna correcta con {fila, columna}; si la celda es un menu, elegir.",
+    "simulacion": "Simulacion: contesta con lo que se ve y con la teoria; no muevas controles a lo loco.",
+    "audio_video": "Audio o video: si la respuesta no se puede saber con lo que se ve, deja 'acciones': [] y "
+                   "explica en 'no_se_puede'.",
+    "juego": "Juego de preguntas (Kahoot, Quizizz, Wordwall, Quizlet, Genially, juego del maestro): contesta con "
+             "el control real que se vea (opcion, casilla, campo, menu). La caja de respuesta suele estar abajo.",
+    "instruccion": "Instrucciones / bloque de solo texto / Text (no question): cumple lo que pide; si solo "
+                    "explica, 'acciones': [].",
+    "parcial": "Solo una parte: la caja trae unicamente un inciso, un renglon o una parte de la pregunta; "
+               "contesta SOLO lo que se ve ahi y no busques el resto.",
+    "otra": "Contesta con el control real que se vea, siguiendo las reglas generales.",
+}
+
+
+def instruccion_de_tipo(tipo):
+    """La instruccion exacta del tipo de pregunta ('' si no se reconoce)."""
+    return INSTRUCCION_TIPO.get(tipo_canonico(tipo), "")
+
+
+# Que accion toca en cada tipo. Una accion fuera de su lista se rechaza (asi no se pica ni se escribe donde no).
+ACCIONES_TIPO = {
+    "opcion_unica": {"clic", "elegir"}, "verdadero_falso": {"clic", "elegir"},
+    "opcion_multiple": {"clic", "elegir"}, "zona_clic": {"clic"}, "graficar": {"clic"},
+    "completar": {"escribir", "elegir"}, "numerica": {"escribir"}, "matematica": {"escribir"},
+    "abierta": {"escribir"}, "desplegable": {"elegir"},
+    "relacionar": {"elegir", "arrastrar", "escribir", "clic"}, "ordenar": {"ordenar"},
+    "arrastrar": {"arrastrar"}, "matriz": {"clic", "elegir"}, "estadistica": {"arrastrar", "clic"},
+    "audio_video": set(),
+}
+_TODAS = {"clic", "escribir", "elegir", "arrastrar", "ordenar"}
+
 # ================================================================ instrucciones para la IA
 
 SISTEMA_UBICAR = """Eres la vista de NO LIMIT, un asistente que contesta la pregunta que el usuario senala en su pantalla.
@@ -39,9 +171,9 @@ Responde SOLO un JSON en una linea:
 {"hay_pregunta": true, "caja": [x0, y0, x1, y1], "tipo": "<tipo>", "controles": "<como se contesta en pantalla>"}
 
 - "caja" encierra TODA esa pregunta: el enunciado, sus imagenes, graficas o tablas, y TODOS sus controles para contestar (opciones, casillas, campos, menus, elementos para arrastrar y los lugares donde se sueltan, el plano para graficar CON los numeros de sus ejes y su barra de herramientas: lapiz, recta, punto, parabola, etc.). Si el puntero esta sobre una parte (un cuadro, un inciso), encierra solo esa parte; si esta sobre la instruccion general, encierra todo lo que pide. El lugar para escribir puede ser de cualquier color o forma (caja delgada azul o gris, angosta, redondeada, con fondo oscuro, solo una raya abajo, la caja de un juego de preguntas) y puede estar abajo o a un lado: tambien va dentro. Si dudas, hazla un poco mas grande, pero no metas otras preguntas.
-- "tipo" es uno de: opcion_unica, opcion_multiple, verdadero_falso, completar, desplegable, relacionar, abierta, numerica, matematica, zona_clic, graficar, estadistica, pasos, ordenar, arrastrar, matriz, simulacion, audio_video, otra.
-  (opcion_multiple = varias casillas; desplegable = menus para elegir, tambien dentro de un parrafo; matematica = editor de ecuaciones; zona_clic = dar clic en una parte de una imagen; matriz = tabla de filas y columnas con circulos o casillas.)
-- En Canvas LMS (Classic y New Quizzes): Multiple Choice y True/False son opcion_unica/verdadero_falso; Multiple Answers es opcion_multiple; Fill in the Blank y Fill in Multiple Blanks son completar; Multiple Dropdowns (y el "Elige..." de cada renglon de Matching) es desplegable; Numerical Answer es numerica; Formula Question es matematica; Essay es abierta; File Upload es otra. Un bloque de solo texto, sin pregunta, no es una pregunta.
+- "tipo" es uno de: opcion_unica, opcion_multiple, verdadero_falso, completar, desplegable, relacionar, abierta, numerica, matematica, zona_clic, graficar, estadistica, pasos, ordenar, arrastrar, matriz, simulacion, audio_video, juego, instruccion, parcial, otra.
+  (opcion_unica = una sola respuesta, radio o Multiple Choice; opcion_multiple = varias casillas/Multiple Answers; desplegable = menus para elegir, tambien dentro de un parrafo; matematica = editor de ecuaciones; zona_clic = dar clic en una parte de una imagen; matriz = tabla de filas y columnas con circulos o casillas; juego = Kahoot/Quizizz/Wordwall/Quizlet; instruccion = "Grafica...", "Completa la tabla", un bloque de solo texto o Text (no question); parcial = solo se ve un inciso o una parte de la pregunta.)
+- En Canvas LMS (Classic y New Quizzes): Multiple Choice y True/False son opcion_unica/verdadero_falso; Multiple Answers es opcion_multiple; Fill in the Blank y Fill in Multiple Blanks son completar; Multiple Dropdowns (y el "Elige..." de cada renglon de Matching) es desplegable; Matching es relacionar; Numerical Answer es numerica; Formula Question es matematica; Essay es abierta; File Upload es otra; Text (no question) es instruccion. Un bloque de solo texto, sin pregunta, no es una pregunta.
 - Si no hay ninguna pregunta cerca del puntero: {"hay_pregunta": false}"""
 
 SISTEMA_CONTESTAR = """Eres el motor de NO LIMIT: contestas UNA pregunta que el usuario tiene en su pantalla y dices exactamente que acciones hacer con el mouse y el teclado para dejarla contestada.
@@ -58,7 +190,7 @@ Recibes:
 
 Trabaja en este orden:
 1. Lee TODA la pregunta con calma: enunciado, imagen, grafica o tabla, unidades y lo que pide exactamente. Palabras como NO, EXCEPTO, INCORRECTA, FALSA, MENOS, NUNCA, TODAS o "selecciona todas" cambian la respuesta.
-2. Decide el tipo de pregunta y como se contesta en esta pantalla.
+2. Clasifica EXPLICITAMENTE el tipo de pregunta con uno de los nombres de abajo y lee la INSTRUCCION EXACTA PARA ESTE TIPO que viene al final del mensaje. Esa instruccion manda: la accion tiene que ser la que toca para ese tipo (clic, escribir, elegir, arrastrar u ordenar).
 3. Resuelvela. Si hay que calcular o razonar (matematicas, fisica, quimica, logica), hazlo paso a paso y comprueba el resultado (sustituye o recalcula); en "pasos" deja solo un resumen corto (maximo 5 renglones). Si hay grafica o imagen, lee sus datos con cuidado.
 4. Escribe la respuesta final en "respuesta" (en palabras; si son varias, separadas con " | ").
 5. YA con la respuesta, busca DONDE va en la pantalla y dilo en "donde" (por ejemplo: "circulo A3 de la opcion 'Rojo'", "campo C1 abajo de la pregunta", "caja azul angosta en (412,300)"). Mira toda la imagen: el lugar para contestar NO siempre se ve igual.
@@ -128,6 +260,9 @@ Por tipo:
 - MATRIZ (tabla con circulos o casillas): un clic por renglon en la columna correcta con {"fila": id, "columna": id}.
 - SIMULACION: contesta con lo que se ve y con la teoria; no muevas controles a lo loco.
 - AUDIO O VIDEO: no puedes escuchar ni ver el video completo; si la respuesta no se puede saber con lo que se ve, "acciones": [] y "no_se_puede": "es de audio o video".
+- JUEGO DE PREGUNTAS (Kahoot, Quizizz, Wordwall, Educaplay, Quizlet, Genially, Blooket, un juego del maestro): el campo o las opciones casi siempre estan abajo o a un lado; usa el control real que se vea (clic o escribir) como en cualquier otra pregunta.
+- INSTRUCCIONES O SOLO TEXTO (tambien Text no question de Canvas): si la instruccion pide una accion ("Grafica...", "Completa la tabla", "Ordena..."), hazla; si solo explica, es un titulo o un bloque de texto, "acciones": [].
+- SOLO UNA PARTE: si el recorte trae unicamente un inciso, un renglon o una parte de la pregunta, contesta SOLO eso y no busques el resto.
 
 Si en la imagen no hay ninguna pregunta: {"tipo":"ninguna","acciones":[]}"""
 
@@ -1218,7 +1353,8 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
     """Revisa cada accion de la IA contra el candado. Puntos en pixeles de la region (la imagen recortada)."""
     plan = Plan()
     plan.datos = datos
-    plan.tipo = str(datos.get("tipo") or "").strip().lower()
+    crudo_tipo = str(datos.get("tipo") or "").strip()
+    plan.tipo = tipo_canonico(crudo_tipo) or ("otra" if crudo_tipo else "")
     plan.respuesta = motor.limpiar_respuesta(str(datos.get("respuesta") or ""))
     plan.no_se_puede = str(datos.get("no_se_puede") or "").strip()
     plan.seguro = str(datos.get("seguro") or "alto").strip().lower()
@@ -1257,6 +1393,30 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
             hacer = "elegir"
         if hacer in ("mover", "drag", "soltar"):
             hacer = "arrastrar"
+
+        # La accion exacta del tipo: si el tipo es de menus y la IA mando "clic"/"escribir" sobre un menu
+        # ("Elige...", Multiple Dropdowns, Matching), se convierte en un "elegir" a ESE menu (no un clic a ciegas).
+        if hacer in ("clic", "escribir") and plan.tipo in ("desplegable", "relacionar"):
+            obj_m = a.get("en", a.get("id", a.get("campo")))
+            if obj_m is None and a.get("x") is not None:
+                obj_m = {"x": a.get("x"), "y": a.get("y")}
+            rm = _res(obj_m)
+            if rm is not None:
+                _, _, im, _, icm = rm
+                es_menu = ((icm is not None and controles[icm].get("tipo") == "menu")
+                           or (im is not None and _es_menu_texto(cajas[im].get("texto"))))
+                opcion_m = str(a.get("opcion") or a.get("texto") or plan.respuesta or "").strip()
+                if es_menu and opcion_m:
+                    a = dict(a)
+                    a["hacer"], a["opcion"] = "elegir", opcion_m
+                    hacer = "elegir"
+
+        permitidas = ACCIONES_TIPO.get(plan.tipo)
+        if (permitidas is not None and hacer in _TODAS and plan.tipo != "graficar"
+                and hacer not in permitidas):
+            # (las graficas tienen su propio candado: solo puntos, y arrastrar/escribir ya se rechazan abajo)
+            rechazar(a, f"para una pregunta '{plan.tipo}' toca {' o '.join(sorted(permitidas))}, no '{hacer}'")
+            continue
 
         if hacer == "clic":
             obj = a.get("en", a.get("id"))
@@ -2055,8 +2215,11 @@ class Ejecutor:
                 raise
             except Exception as e:
                 self.fallas.append((paso, f"menu por accesibilidad: {e}"))
-            if hecho is False:
-                # se abrio el menu y no hubo opcion parecida: se cierra antes de seguir por la vista
+            if hecho is not True:
+                # La accesibilidad pudo ABRIR el menu aunque no lo pudiera leer (hecho None) o aunque no
+                # tuviera la opcion (False). Se cierra con Escape antes de la vista de siempre: si no, el
+                # clic de abajo lo cerraba y se quedaba sin marcar la opcion (los "Elige..." de Canvas).
+                # Si no era un menu, Escape no estorba.
                 try:
                     self.a.tecla("escape")
                     time.sleep(0.2)

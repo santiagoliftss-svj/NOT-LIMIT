@@ -386,6 +386,10 @@ class VentanaMac(Ventana):
         w.setAcceptsMouseMovedEvents_(True)
         w.setCollectionBehavior_(NSWindowCollectionBehaviorMoveToActiveSpace)
         w.setDelegate_(self._delegado)
+        try:
+            w.setSharingType_(0)                 # NSWindowSharingNone: fuera de capturas y grabaciones
+        except Exception:
+            pass
         self.vista = _VistaNL.alloc().initWithFrame_(NSMakeRect(0, 0, ANCHO, ALTO))
         self.vista.dueno = self
         w.setContentView_(self.vista)
@@ -441,6 +445,14 @@ class VentanaMac(Ventana):
 
     def _barra_oscura(self):
         pass
+
+    def _excluir_de_capturas(self):
+        """Como en Windows (WDA_EXCLUDEFROMCAPTURE): la ventana no sale en capturas, grabaciones ni al
+        compartir pantalla. En Mac se hace con NSWindowSharingNone (0) sobre la ventana."""
+        try:
+            self.ventana.setSharingType_(0)
+        except Exception:
+            pass
 
     def _enfocada(self):
         try:
@@ -595,6 +607,13 @@ class VentanaMac(Ventana):
 
     # que macOS no la duerma mientras escucha (App Nap)
     def iniciar(self):
+        self._excluir_de_capturas()
+        if self.bot.activo:
+            # discreta mientras escucha: sin icono en el Dock ni en Cmd+Tab (sigue en la barra de arriba)
+            try:
+                self.nsapp.setActivationPolicy_(NSApplicationActivationPolicyAccessory)
+            except Exception:
+                pass
         self.bot.iniciar()
         if self.bot.activo and self._actividad is None:
             try:
@@ -606,6 +625,10 @@ class VentanaMac(Ventana):
 
     def detener(self):
         self.bot.detener()
+        try:
+            self.nsapp.setActivationPolicy_(NSApplicationActivationPolicyRegular)
+        except Exception:
+            pass
         if self._actividad is not None:
             try:
                 NSProcessInfo.processInfo().endActivity_(self._actividad)

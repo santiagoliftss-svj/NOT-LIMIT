@@ -422,13 +422,22 @@ def valor_en(x, y):
         return None
 
 
-def opciones_en(x, y):
+def escribir_en(x, y, texto):
+    """Dentro de LockDown: pone el texto por accesibilidad (AXValue), sin teclas. Pixeles."""
+    try:
+        from . import ax
+        return ax.escribir_en(x / _escala, y / _escala, texto)
+    except Exception:
+        return False
+
+
+def opciones_en(x, y, abrir=True):
     """Opciones (texto y caja en pixeles) del menu desplegable que esta en ese punto, ya abierto o por abrir."""
     try:
         from . import ax
         s = _escala
         out = []
-        for c in ax.opciones_en(x / s, y / s):
+        for c in ax.opciones_en(x / s, y / s, abrir=abrir):
             x0, y0, x1, y1 = c["marco"]
             out.append({"texto": c["texto"], "caja": (x0 * s, y0 * s, x1 * s, y1 * s)})
         return out
@@ -437,8 +446,13 @@ def opciones_en(x, y):
 
 
 def menus_por_accesibilidad():
-    """True: en Mac los menus se eligen con la accesibilidad (las opciones y su lugar exacto)."""
-    return True
+    """True: en Mac los menus se eligen con la accesibilidad (las opciones y su lugar exacto).
+    Sin el permiso de Accesibilidad, AX no ve la pagina: se usa la vista de siempre sin abrir nada."""
+    try:
+        from . import ax
+        return bool(ax.disponible() and ax.confiable())
+    except Exception:
+        return False
 
 
 
@@ -449,7 +463,7 @@ def forma_cursor():
 
 __all__ = ["Cancelado", "tecla_abajo", "boton_izquierdo", "posicion_mouse", "ventana_raiz_en", "clic", "tecla",
            "arrastrar", "mover", "TECLAS", "preparar_accesibilidad", "foco_editable", "controles_en", "que_hay_en",
-           "deshacer", "foco_caja", "valor_en", "opciones_en", "menus_por_accesibilidad",
+           "deshacer", "foco_caja", "valor_en", "opciones_en", "menus_por_accesibilidad", "escribir_en",
            "forma_cursor",
            "eventos_texto", "seleccionar_todo", "escribir", "soltar_ctrl_si_hace_falta", "juego_en_pantalla_completa",
            "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente", "proceso_al_frente",

@@ -1,5 +1,13 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.14.2 (cada tipo de pregunta con su instrucción exacta y los "Elige..." de Mac sí se marcan)**
+
+- **El cerebro clasifica el tipo y lee su instrucción exacta.** Antes de contestar se le manda la instrucción del tipo (Opción múltiple, Varias casillas, Verdadero o falso, Completar espacios, Menús desplegables, Relacionar columnas, Preguntas abiertas, Problemas con números, Ecuaciones, Trazar gráficas, Desigualdades, Puntos en el plano, Leer gráficas y tablas, Clic en una imagen, Ordenar, Arrastrar etiquetas, Matrices, Juegos de preguntas, Instrucciones y Solo una parte) y la de Canvas LMS (Multiple Choice, True/False, Fill In the Blank, Fill In Multiple Blanks, Multiple Answers, Multiple Dropdowns, Matching, Numerical Answer, Formula Question, Essay, File Upload y Text no question).
+- **La acción tiene que ser la que toca.** Si el tipo es de menús y la IA manda un clic sobre un "Elige...", se convierte en un `elegir` a ese menú; y una acción que no corresponde al tipo (por ejemplo, un clic en una pregunta abierta) se rechaza antes de tocar la pantalla.
+- **Mac: los "Elige..." dentro de un texto y los Multiple Dropdowns sí quedan marcados.** La accesibilidad ahora lee las opciones aunque Chrome/Safari las cuelguen en otra ventana (`AXMenu`) o en el foco, no solo dentro del botón; no vuelve a presionar un menú ya abierto; y si no pudo leerlo, lo cierra con Escape antes de usar el OCR (antes el clic siguiente lo cerraba y quedaba sin marcar). Matching por renglón usa el mismo arreglo.
+- **Mac: escritura directa dentro de LockDown.** Las preguntas abiertas se llenan con el valor de la accesibilidad (`AXValue`), sin depender de teclas simuladas, y se comprueba que el texto quedó.
+- **Mac: más discreto.** La ventana se excluye de capturas y grabaciones (`NSWindowSharingNone`), y mientras está activo no aparece en el Dock ni en Cmd+Tab (queda el icono de la barra de arriba para detenerlo). En Windows sigue igual: `WDA_EXCLUDEFROMCAPTURE`, `WS_EX_TOOLWINDOW` al inyectar, ventana oculta, sin icono junto al reloj, proceso `ReadAndWrite.exe` con metadatos de Texthelp y ejecución como administrador.
+
 **Nuevo en 2.14.1 (los menús "Seleccionar" de las tarjetas vuelven a marcarse)**
 
 - La accesibilidad de Mac ahora **solo abre el menú cuando la página de verdad lo expone** como menú (un `<select>` o un `NSPopUpButton`). Si no (los "Seleccionar" de una tarjeta web, como en Canvas/quiz y en la autoprueba), NO LIMIT **no lo toca**: usa la vista/OCR de siempre.

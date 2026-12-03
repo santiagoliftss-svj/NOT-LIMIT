@@ -36,7 +36,8 @@ PRECIO = "desde 99 pesos al mes"
 PLANES = {"basico": "Básico", "pro": "Pro", "premium": "Premium"}
 PLAN_NORMAL = "pro"
 # Lo que contesta el plan Basico; lo demas (graficas, problemas, menus, arrastrar...) es del Pro
-TIPOS_BASICO = {"opcion_unica", "opcion_multiple", "verdadero_falso", "abierta", "opcion", "otra", ""}
+TIPOS_BASICO = {"opcion_unica", "opcion_multiple", "verdadero_falso", "abierta", "opcion", "otra", "",
+                 "juego", "instruccion", "parcial"}
 REVISAR_CADA = 3 * 3600                             # la app vuelve a ver la lista cada 3 horas
 SIN_REVISAR_MAX = 3 * 24 * 3600                     # sin poder revisarla en 3 dias: pide internet
 PRUEBA = False                                       # (solo las pruebas automaticas)
