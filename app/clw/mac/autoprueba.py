@@ -5,6 +5,7 @@ la barra de arriba y hace la prueba de punta a punta: clic sostenido de verdad s
 IA falsa, clic y escritura. Todo corre en el hilo de AppKit con relojes (como la de Windows con Tk).
 """
 
+import io
 import json
 import os
 import shutil
@@ -53,6 +54,33 @@ def foto_ventana(numero):
         return im.convert("RGB")
     finally:
         os.remove(ruta)
+
+
+def foto_vista(vista):
+    """Foto del contenido tal como lo dibuja AppKit, sin pasar por el window server. Sirve aunque la ventana
+    este marcada como NSWindowSharingNone (que la esconde de las capturas): CGWindowListCreateImage la
+    entrega en negro."""
+    try:
+        area = vista.bounds()
+        rep = vista.bitmapImageRepForCachingDisplayInRect_(area)
+        if rep is None:
+            return None
+        vista.cacheDisplayInRect_toBitmapImageRep_(area, rep)
+        datos = rep.representationUsingType_properties_(4, {})     # 4 = NSBitmapImageFileTypePNG
+        im = Image.open(io.BytesIO(bytes(datos)))
+        im.load()
+        return im.convert("RGB")
+    except Exception:
+        return None
+
+
+def _plana(im):
+    """True si la foto salio de un solo color (negra), como cuando la ventana no se dejo capturar."""
+    try:
+        bajo, alto = im.convert("L").getextrema()
+        return bajo == alto
+    except Exception:
+        return False
 
 
 def option_clic(x, y, espera=0.4):
@@ -381,6 +409,9 @@ def ventana_y_e2e(salida, RESULTADOS, IA, buscar, ESPERADO, fases=None, id_de=No
                     v.ventana.setSharingType_(0)      # NSWindowSharingNone, otra vez invisible a las capturas
                 except Exception:
                     pass
+            if im is None or _plana(im):
+                # (si aun asi la entrego negra, se toma del contenido que dibujo AppKit: es lo que se ve)
+                im = foto_vista(v.vista) or im
             guardar("ventana_inicio", im)
             ref = v.ui.render().convert("RGB")
             det = {"tam": im.size, "escala": v.e, "render": ref.size, "bandeja": v.en_bandeja(),
