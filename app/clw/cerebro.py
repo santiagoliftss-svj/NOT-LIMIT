@@ -108,8 +108,11 @@ INSTRUCCION_TIPO = {
     "completar": "Completar espacios / Fill in the Blank / Fill in Multiple Blanks: un escribir por CADA hueco, "
                   "en orden, solo con el dato que va. Si el hueco abre el campo al picarlo, pica el hueco y escribe. "
                   "Si la misma pregunta trae circulos o casillas (pasos con opciones), pica la correcta.",
-    "desplegable": "Menus desplegables / Multiple Dropdowns / Matching con 'Elige...': un elegir por CADA menu, "
-                    "en orden de arriba a abajo, con la opcion exacta y completa; cada elegir va a un menu DISTINTO.",
+    "desplegable": "Menus desplegables / Multiple Dropdowns / Matching con 'Elige...' / tarjetas con "
+                    "'Seleccionar': un elegir por CADA menu, en orden de arriba a abajo, con la opcion exacta "
+                    "(aunque ocupe dos renglones); cada elegir va a un menu DISTINTO. Si las opciones no se ven "
+                    "hasta abrir el menu, manda igual el elegir con la que va y 'seguro':'alto': NO LIMIT abre, "
+                    "lee las opciones reales y confirma.",
     "relacionar": "Relacionar columnas / Matching: si cada concepto tiene su menu, un elegir por concepto; si se "
                    "une arrastrando, un arrastrar por pareja; si se escriben letras o numeros, un escribir por hueco.",
     "abierta": "Pregunta abierta / Essay: un escribir en el area con la respuesta (corta si pide un dato; un "
@@ -154,7 +157,9 @@ ACCIONES_TIPO = {
     "opcion_multiple": {"clic", "elegir"}, "zona_clic": {"clic"}, "graficar": {"clic"},
     # (una misma pregunta puede traer huecos Y circulos: ALEKS "demostrar la ley de los cosenos" tiene las dos)
     "completar": {"escribir", "elegir", "clic"}, "numerica": {"escribir"}, "matematica": {"escribir"},
-    "abierta": {"escribir"}, "desplegable": {"elegir"},
+    # (en un desplegable (tarjetas con "Seleccionar") el clic tambien vale: un clic sobre el menu se convierte
+    # en "elegir" abajo. Si la IA manda el clic, no se rechaza antes de tocar la pantalla.)
+    "abierta": {"escribir"}, "desplegable": {"elegir", "clic"},
     "relacionar": {"elegir", "arrastrar", "escribir", "clic"}, "ordenar": {"ordenar"},
     "arrastrar": {"arrastrar"}, "matriz": {"clic", "elegir"}, "estadistica": {"arrastrar", "clic"},
     "audio_video": set(),
@@ -240,7 +245,7 @@ Por tipo:
 - OPCION MULTIPLE (casillas, "selecciona todas"): un clic por CADA opcion correcta, ni una de mas ni una de menos. Revisa las opciones una por una.
 - COMPLETAR (espacios en blanco en un texto): un "escribir" por cada espacio, en orden, solo con la palabra o dato que va.
 - VARIAS CASILLAS (como "A = [ ]°, b = [ ], c = [ ]" de ALEKS, una tabla para llenar o un juego con varias cajas): un "escribir" por CADA casilla vacia. Cada valor va en la casilla que esta JUSTO a la derecha (o abajo) de SU etiqueta: fijate bien cual C# es de "A", cual de "b" y cual de "c" (las casillas pueden ser cajitas angostas de una letra de ancho). No dejes ninguna vacia y no pongas dos valores en la misma. Si una casilla ya trae un dato que da el problema, no la toques.
-- DESPLEGABLE (menus, tambien dentro de un parrafo, y botones que dicen "Seleccionar", "Elige", "Select" o "Choose" con una flechita, como las tarjetas de un quiz): un "elegir" por CADA menu, en orden, con el texto exacto y completo de la opcion (aunque ocupe dos renglones). "en" es ESE menu (el id de su "Seleccionar", su campo o su centro); si hay varios "Seleccionar", cada uno es de su tarjeta.
+- DESPLEGABLE (menus, tambien dentro de un parrafo, y botones que dicen "Seleccionar", "Elige", "Select" o "Choose" con una flechita, como las tarjetas de un quiz): un "elegir" por CADA menu, en orden, con el texto exacto y completo de la opcion (aunque ocupe dos renglones). "en" es ESE menu (el id de su "Seleccionar", su campo o su centro); si hay varios "Seleccionar", cada uno es de su tarjeta. Las opciones casi nunca se ven hasta picar el menu: NO por eso pongas "seguro":"bajo"; manda el "elegir" con la opcion que va (aunque la escribas de memoria o resumida). NO LIMIT abre el menu, lee las opciones de verdad, elige la que corresponde y confirma que quedo marcada; si no la encuentra, no toca nada.
 - RELACIONAR COLUMNAS: si cada concepto tiene su menu, un "elegir" por concepto. Si se une arrastrando, "arrastrar" de cada elemento a su pareja. Si se escriben letras o numeros, "escribir".
 - ABIERTA, RESPUESTA CORTA O ENSAYO: "escribir" en el campo. Corto y directo si pide un dato, nombre, fecha o numero; si pide explicar, describir, comparar o argumentar, un parrafo de 3 a 6 oraciones naturales en el idioma de la pregunta. Texto plano: sin markdown, sin saltos de linea, sin LaTeX.
 - NUMERICA (aunque los numeros cambien al azar): usa los numeros que se ven en ESTA imagen, comprueba, y escribe solo el valor (con unidad solo si no aparece ya junto al campo). Redondea como lo pida la pregunta; decimales con punto. Ademas pon en "calculo" la operacion completa que da ese valor, solo con numeros (por ejemplo "(12.5*4)/3" o "sqrt(3^2+4^2)"; se vale: + - * / ^ ( ), sqrt, ln, log, exp, abs, pi, e, sin/cos/tan en radianes y sind/cosd/tand en grados). NO LIMIT la calcula exacta y, si tu cuenta no cuadra, escribe la correcta. Si hay varios campos con numeros, "calculo" es una lista en el mismo orden que sus "escribir".
@@ -894,6 +899,46 @@ def _clave_punto(x, y):
     return round(float(x) / 8.0), round(float(y) / 8.0)
 
 
+# palabras que no dicen nada de la opcion (para comparar una opcion parafraseada con las que se leen del menu)
+_STOP_OPCION = {"de", "del", "la", "el", "los", "las", "un", "una", "y", "o", "en", "al", "a", "por", "con",
+                "para", "que", "su", "sus", "se", "lo", "le", "es", "son", "the", "of", "and", "to", "in"}
+
+
+def _palabras_de_opcion(texto):
+    return {w for w in motor._norm(texto).split() if len(w) >= 4 and w not in _STOP_OPCION}
+
+
+def _parte_de_respuesta(respuesta, n):
+    """La parte n de 'a | b | c' (la IA contesta varios menus en "respuesta"): cada menu toma la suya."""
+    partes = [p.strip(" .;") for p in str(respuesta or "").split("|") if p.strip(" .;")]
+    if not partes:
+        return ""
+    if len(partes) == 1:
+        return partes[0]
+    return partes[min(max(0, int(n)), len(partes) - 1)]
+
+
+def mejor_opcion_del_menu(opcion, textos):
+    """Indice de la opcion del menu (ya abierto y leido) que corresponde a 'opcion', o None.
+
+    Lo normal es que el texto cuadre. La IA a veces ADIVINA la opcion antes de abrir el menu (las tarjetas
+    "Seleccionar" no muestran la lista) y la escribe parafraseada ("Red de caminos y terrazas agricolas" en vez
+    de "Sistema de caminos Qhapaq Ñan en los Andes"): ademas del parecido, se acepta la UNICA opcion que
+    comparte una palabra distintiva. Siempre se elige dentro de la lista ya abierta, no fuera del menu."""
+    if not textos:
+        return None
+    pares = sorted(((motor.parecido(opcion, t), k) for k, t in enumerate(textos)), reverse=True)
+    if pares[0][0] >= 0.68:
+        return pares[0][1]
+    palabras = _palabras_de_opcion(opcion)
+    if not palabras:
+        return None
+    comparte = sorted(((len(palabras & _palabras_de_opcion(t)), k) for k, t in enumerate(textos)), reverse=True)
+    if comparte[0][0] >= 1 and (len(comparte) == 1 or comparte[0][0] > comparte[1][0]):
+        return comparte[0][1]
+    return None
+
+
 def _otro_menu(x, y, i, ic, cajas, controles, usados):
     """Si la IA manda dos 'elegir' al MISMO menu (porque todos dicen 'Elige...'), se usa el siguiente menu
     libre en orden de lectura. Devuelve (x, y, i_caja, i_control) del menu que toca."""
@@ -1364,6 +1409,7 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
     vistos = set()
     ax_usados = set()
     menus_usados = set()            # puntos de los menus ya usados (Canvas puede tener varios "Elige...")
+    n_menus = 0                     # menus ya vistos (para repartir "respuesta" entre varias tarjetas/menus)
     plano = plano if plano is not None else ejes(cajas)
     if (not plano["x"] or not plano["y"]) and _usa_plano(datos):
         # graficas tipo MyLab: los numeros de los ejes se leen rayita por rayita (el OCR general se confunde
@@ -1407,11 +1453,18 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
                 _, _, im, _, icm = rm
                 es_menu = ((icm is not None and controles[icm].get("tipo") == "menu")
                            or (im is not None and _es_menu_texto(cajas[im].get("texto"))))
-                opcion_m = str(a.get("opcion") or a.get("texto") or plan.respuesta or "").strip()
-                if es_menu and opcion_m:
-                    a = dict(a)
-                    a["hacer"], a["opcion"] = "elegir", opcion_m
-                    hacer = "elegir"
+                if es_menu:
+                    texto_a = str(a.get("texto") or "").strip()
+                    opcion_m = str(a.get("opcion") or "").strip()
+                    if not opcion_m and texto_a and not _es_menu_texto(texto_a) and not es_navegacion(texto_a):
+                        opcion_m = texto_a        # ("clic" con el texto de la opcion: ese es el que va)
+                    if not opcion_m:
+                        opcion_m = _parte_de_respuesta(plan.respuesta, n_menus)
+                    if opcion_m:
+                        a = dict(a)
+                        a["hacer"], a["opcion"] = "elegir", opcion_m
+                        hacer = "elegir"
+                        n_menus += 1
 
         permitidas = ACCIONES_TIPO.get(plan.tipo)
         if (permitidas is not None and hacer in _TODAS and plan.tipo != "graficar"
@@ -1550,6 +1603,10 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
 
         elif hacer == "elegir":
             opcion = str(a.get("opcion") or a.get("texto") or "").strip()
+            # ("opcion": "Seleccionar"/"Elige..." es el nombre del menu, no una opcion: se usa la respuesta)
+            if plan.tipo in ("desplegable", "relacionar") and (not opcion or _es_menu_texto(opcion)):
+                opcion = _parte_de_respuesta(plan.respuesta, n_menus) or opcion
+            n_menus += 1
             r = _res(a.get("en", a.get("id")))
             if r is None or not opcion:
                 rechazar(a, "menu u opcion no validos")
@@ -1619,9 +1676,15 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
             rechazar(a, f"accion desconocida: {hacer}")
 
     if plan.seguro == "bajo" and plan.pasos:
+        # Los menus ("elegir") si se pueden hacer aunque la IA dude: se abren, se leen las opciones y se
+        # confirma que quedo marcada la elegida; si no, no se toca nada. Los "Seleccionar" de tarjeta y los
+        # "Elige..." muestran sus opciones hasta abrirse, asi que la IA suele contestar "seguro":"bajo" y antes
+        # se tiraban todas las selecciones. Lo demas (clics a ciegas, escribir) se tira como siempre.
+        quedan = [p for p in plan.pasos if p["hacer"] == "elegir"]
         for p in plan.pasos:
-            plan.rechazadas.append((p, "la IA no estaba segura de como contestarla en pantalla"))
-        plan.pasos = []
+            if p["hacer"] != "elegir":
+                plan.rechazadas.append((p, "la IA no estaba segura de como contestarla en pantalla"))
+        plan.pasos = quedan
     return plan
 
 
@@ -2202,6 +2265,14 @@ class Ejecutor:
         leido = self._valor(X, Y)
         return leido is None or motor.parecido(leido, opcion) >= 0.7
 
+    def _cerrar_menu(self):
+        """Cierra con Escape lo que un intento pudo dejar abierto (sin que parezca un Esc de la persona)."""
+        try:
+            self.a.tecla("escape")
+            time.sleep(0.2)
+        except Exception:
+            pass
+
     def _elegir(self, paso, antes):
         X, Y = self.pantalla(*paso["p"])
         if self._menus_ax():
@@ -2222,28 +2293,41 @@ class Ejecutor:
                 # tuviera la opcion (False). Se cierra con Escape antes de la vista de siempre: si no, el
                 # clic de abajo lo cerraba y se quedaba sin marcar la opcion (los "Elige..." de Canvas).
                 # Si no era un menu, Escape no estorba.
-                try:
-                    self.a.tecla("escape")
-                    time.sleep(0.2)
-                except Exception:
-                    pass
+                self._cerrar_menu()
+        # La vista (OCR) de siempre, con UN reintento: si la opcion no se leyo a la primera (menu con
+        # animacion, OCR que perdio el renglon, capa que tarda en dibujarse) se abre otra vez, no se rinde.
+        motivo = "no se abrio el menu"
+        for intento in (0, 1):
+            ok, motivo = self._elegir_por_vista(X, Y, paso)
+            if ok:
+                self.hecho["elegir"] += 1
+                self.marcados.append(paso["opcion"])
+                return self.foto()
+            self._cerrar_menu()
+            if intento == 0:
+                time.sleep(0.25)
+        self.fallas.append((paso, motivo))
+        return self.foto()
+
+    def _elegir_por_vista(self, X, Y, paso):
+        """Abre el menu, lee sus opciones con la vista y pica la que corresponde. True si quedo elegida.
+        Devuelve (True/False, motivo). Las opciones se buscan en TODA la pantalla cambiada, asi tambien
+        funciona la ventanita/capa que se abre encima de la pagina, aparte del menu."""
         todo_antes = self.foto_todo()
         self.a.clic(X, Y)
         time.sleep(0.55)
         todo_despues = self.foto_todo()
         if todo_antes is None or todo_despues is None or self.ocr is None:
-            self.fallas.append((paso, "no se pudo ver el menu"))
-            return self.foto()
+            return False, "no se pudo ver el menu"
         zona = zona_cambiada(todo_antes, todo_despues)
         if zona is None:
             time.sleep(0.4)              # menus que abren con animacion
             todo_despues = self.foto_todo()
             zona = zona_cambiada(todo_antes, todo_despues)
-        mascara = ImageChops.difference(todo_antes.convert("L"), todo_despues.convert("L")).point(
-            lambda v: 255 if v > 10 else 0) if zona is not None else None
         if zona is None:
-            self.fallas.append((paso, "no se abrio el menu"))
-            return self.foto()
+            return False, "no se abrio el menu"
+        mascara = ImageChops.difference(todo_antes.convert("L"), todo_despues.convert("L")).point(
+            lambda v: 255 if v > 10 else 0)
         m = int(12 * self.zoom)
         zx0, zy0 = max(0, zona[0] - m), max(0, zona[1] - m)
         zx1, zy1 = min(todo_despues.width, zona[2] + m), min(todo_despues.height, zona[3] + m)
@@ -2254,23 +2338,23 @@ class Ejecutor:
             x0, y0, x1, y1 = c["caja"]
             trozo = mascara.crop((int(zx0 + x0), int(zy0 + y0), int(zx0 + x1) + 1, int(zy0 + y1) + 1))
             return trozo.histogram()[255] >= 4
-        nuevas = [c for c in cajas if aparecio(c)]
-        candidatos = opciones_del_menu(nuevas, self.zoom)
-        puntajes = sorted(((motor.parecido(paso["opcion"], t), k) for k, (t, punto) in enumerate(candidatos)),
-                          reverse=True)
-        if not puntajes or puntajes[0][0] < 0.72:
-            self.a.clic(X, Y)            # se cierra el menu (otro clic en el mismo menu)
-            time.sleep(0.3)
-            self.fallas.append((paso, f"no encontre la opcion '{paso['opcion']}' en el menu"))
-            return self.foto()
-        cx, cy = candidatos[puntajes[0][1]][1]
+        candidatos = opciones_del_menu([c for c in cajas if aparecio(c)], self.zoom)
+        k = mejor_opcion_del_menu(paso["opcion"], [t for t, _ in candidatos])
+        if k is None:
+            return False, f"no encontre la opcion '{paso['opcion']}' en el menu"
+        cx, cy = candidatos[k][1]
         self.a.clic(self.left + zx0 + cx, self.top + zy0 + cy)
         time.sleep(self.pausa + 0.1)
-        self.hecho["elegir"] += 1
-        self.marcados.append(paso["opcion"])
         foto = self.foto()
         paso["ok_local"] = self._se_lee(foto, paso["p"], None, paso["opcion"])
-        return foto
+        if paso["ok_local"]:
+            return True, ""
+        # la tarjeta/caja dice que quedo marcado aunque el OCR no lea el texto completo (lo muestra cortado)
+        final = self.foto_todo()
+        caja_tarjeta = (X - 240, Y - 30, X + 240, Y + 40)
+        if final is not None and hubo_cambio(todo_antes, final, caja=caja_tarjeta, umbral=8, minimo=6):
+            return True, ""
+        return False, "no se vio que la opcion quedara marcada"
 
     def _donde_esta(self, foto, texto, cerca):
         """Donde esta ahorita (en la foto) el texto de un elemento: el que mas se parece y, si hay varios, el mas

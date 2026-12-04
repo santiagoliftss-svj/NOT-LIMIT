@@ -1333,6 +1333,159 @@ def prueba_clic_en_un_menu_se_ejecuta_como_elegir():
     assert not plan.rechazadas, plan.rechazadas
 
 
+def prueba_clic_sobre_seleccionar_usa_la_respuesta_como_opcion():
+    """Las tarjetas con boton "Seleccionar" no son <select>: si la IA manda un clic sobre el boton (con el
+    texto "Seleccionar", que es el NOMBRE del menu y no una opcion), se convierte en el elegir de la opcion
+    que va, repartiendo "respuesta" entre las tarjetas en orden. El candado por tipo ya no lo rechaza."""
+    img = Image.new("RGB", (900, 650), "white")
+    cajas = [caja(100, 100, 300, 125, "Antigua Grecia"), caja(110, 150, 290, 175, "Seleccionar"),
+             caja(350, 100, 550, 125, "Imperio Inca"), caja(360, 150, 540, 175, "Seleccionar")]
+    plan = cerebro.planear({"tipo": "desplegable", "respuesta": "Democracia | Caminos andinos",
+                            "acciones": [{"hacer": "clic", "en": 1, "texto": "Seleccionar"},
+                                         {"hacer": "clic", "en": 3, "texto": "Seleccionar"}]},
+                           cajas, [], 1.0, img, 1.0)
+    assert [p["hacer"] for p in plan.pasos] == ["elegir", "elegir"], (plan.pasos, plan.rechazadas)
+    assert [p["opcion"] for p in plan.pasos] == ["Democracia", "Caminos andinos"], plan.pasos
+    assert not plan.rechazadas, plan.rechazadas
+    # un clic pelado (sin opcion ni respuesta) sobre el menu ya no se rechaza por el tipo
+    plan = cerebro.planear({"tipo": "desplegable", "acciones": [{"hacer": "clic", "en": 1}]},
+                           cajas, [], 1.0, img, 1.0)
+    assert [p["hacer"] for p in plan.pasos] == ["clic"] and not plan.rechazadas, (plan.pasos, plan.rechazadas)
+
+
+def prueba_seguro_bajo_conserva_los_menus():
+    """La IA marca "seguro":"bajo" cuando las opciones no se ven hasta abrir el menu (tarjetas "Seleccionar").
+    Esas selecciones SI se hacen (se confirman al leer la lista); lo demas sigue sin tocarse."""
+    img = Image.new("RGB", (900, 650), "white")
+    cajas = [caja(100, 100, 300, 125, "Antigua Grecia"), caja(110, 150, 290, 175, "Seleccionar")]
+    plan = cerebro.planear({"tipo": "desplegable", "seguro": "bajo", "respuesta": "Democracia",
+                            "acciones": [{"hacer": "elegir", "en": 1, "opcion": "Democracia"}]},
+                           cajas, [], 1.0, img, 1.0)
+    assert [p["hacer"] for p in plan.pasos] == ["elegir"] and not plan.rechazadas, (plan.pasos, plan.rechazadas)
+    plan = cerebro.planear({"tipo": "opcion_unica", "seguro": "bajo", "acciones": [{"hacer": "clic", "en": 0}]},
+                           cajas, [], 1.0, img, 1.0)
+    assert plan.pasos == [] and plan.rechazadas, (plan.pasos, plan.rechazadas)
+
+
+class TarjetasSeleccionar(Pantalla):
+    """Pagina como el quiz de las civilizaciones: tres tarjetas con boton "Seleccionar" (divs, NO <select>).
+    Al picar el boton, las opciones salen en una CAPA aparte encima de la pagina; al elegir, la tarjeta
+    muestra la opcion, la capa se cierra y ese boton queda marcado."""
+    CARDS = [("Antigua Grecia", (60, 100, 300, 190), (72, 145, 288, 180)),
+             ("Imperio Inca", (330, 100, 570, 190), (342, 145, 558, 180)),
+             ("Antigua Roma", (600, 100, 840, 190), (612, 145, 828, 180))]
+    POPUP = (250, 260, 750, 500)
+    OPCIONES = ["Democracia ateniense y filosofía clásica", "Construcción de acueductos y derecho romano",
+                "Invención de la imprenta de tipos móviles", "Sistema de caminos Qhapaq Ñan en los Andes"]
+    RECTS = [(300, 276, 720, 300), (300, 322, 720, 346), (300, 368, 720, 392), (300, 414, 720, 438)]
+    OCR_OFF = (238, 248)          # la capa que cambia menos los 12 px de margen del recorte
+
+    def __init__(self):
+        super().__init__()
+        self.abierta = None
+        self.elegido = {}
+        self.abiertas = []
+        self.pintar()
+
+    def pintar(self):
+        img = Image.new("RGB", (1000, 700), (250, 250, 250))
+        d = ImageDraw.Draw(img)
+        for nombre, (x0, y0, x1, y1), (bx0, by0, bx1, by1) in self.CARDS:
+            d.rectangle((x0, y0, x1, y1), fill=(248, 248, 248), outline=(150, 150, 150))
+            d.text((x0 + 10, y0 + 10), nombre, fill=(0, 0, 0))
+            texto = self.elegido.get(nombre) or "Seleccionar"
+            d.rectangle((bx0, by0, bx1, by1), fill=(210, 230, 250) if nombre in self.elegido else (245, 245, 245),
+                        outline=(120, 120, 120))
+            d.text((bx0 + 8, by0 + 6), texto[:34], fill=(0, 0, 0))
+        if self.abierta is not None:
+            d.rectangle(self.POPUP, fill=(235, 235, 235), outline=(80, 80, 80))
+            for texto, (x0, y0, _x1, _y1) in zip(self.OPCIONES, self.RECTS):
+                d.text((x0 + 8, y0 + 5), texto[:60], fill=(0, 0, 0))
+        self.img = img
+
+    def clic(self, x, y):
+        self.log.append(("clic", round(x), round(y)))
+        if self.abierta is not None:
+            for k, (x0, y0, x1, y1) in enumerate(self.RECTS):
+                if x0 <= x <= x1 and y0 <= y <= y1:
+                    nombre = self.CARDS[self.abierta][0]
+                    self.elegido[nombre] = self.OPCIONES[k]
+                    self.abierta = None
+                    self.pintar()
+                    return
+        for i, (_n, _c, (bx0, by0, bx1, by1)) in enumerate(self.CARDS):
+            if bx0 <= x <= bx1 and by0 <= y <= by1:
+                self.abierta = None if self.abierta == i else i
+                if self.abierta is not None:
+                    self.abiertas.append(self.abierta)
+                self.pintar()
+                return
+
+    def tecla(self, nombre, veces=1):
+        self.log.append(("tecla", nombre))
+        if nombre == "escape" and self.abierta is not None:
+            self.abierta = None
+            self.pintar()
+
+
+def _cajas_tarjetas():
+    return [caja(70, 108, 290, 130, "Antigua Grecia"), caja(80, 150, 280, 175, "Seleccionar"),
+            caja(340, 108, 560, 130, "Imperio Inca"), caja(350, 150, 550, 175, "Seleccionar"),
+            caja(610, 108, 830, 130, "Antigua Roma"), caja(620, 150, 820, 175, "Seleccionar")]
+
+
+def _detectar_tarjetas(p, estado):
+    def detectar(img, px, py, zoom, ocr):
+        if img.height < 120:             # la foto de la region (±30 px): lo que muestra cada tarjeta (verificar)
+            return [caja(10, 10 + 20 * i, 320, 30 + 20 * i, p.elegido.get(n) or "Seleccionar")
+                    for i, (n, _c, _b) in enumerate(p.CARDS)]
+        estado["lecturas"] += 1           # el recorte del menu (la capa encima de la pagina)
+        if estado.get("fallar_la_primera") and estado["lecturas"] == 1:
+            return []
+        offx, offy = TarjetasSeleccionar.OCR_OFF
+        return [caja(x0 - offx, y0 - offy, x1 - offx, y1 - offy, t)
+                for t, (x0, y0, x1, y1) in zip(TarjetasSeleccionar.OPCIONES, TarjetasSeleccionar.RECTS)]
+    return detectar
+
+
+def prueba_tarjetas_seleccionar_se_abren_leen_y_quedan_marcadas():
+    """Regresion: una pregunta con VARIAS tarjetas "Seleccionar" (Antigua Grecia / Imperio Inca / Antigua Roma)
+    que abren sus opciones en una capa aparte. Se abren una por una en orden, se leen las opciones, se elige
+    (aunque la IA parafrasee la opcion: "Red de caminos y terrazas agricolas" -> "Sistema de caminos Qhapaq
+    Ñan en los Andes") y se confirma que cada tarjeta quedo marcada. Antes se quedaban sin responder."""
+    p = TarjetasSeleccionar()
+    estado = {"lecturas": 0}
+    datos = {"tipo": "desplegable", "seguro": "bajo",
+             "respuesta": "Democracia | Red de caminos y terrazas agricolas | Derecho romano",
+             "acciones": [{"hacer": "elegir", "en": 1, "opcion": "Democracia"},
+                          {"hacer": "elegir", "en": 3, "opcion": "Red de caminos y terrazas agricolas"},
+                          {"hacer": "elegir", "en": 5, "opcion": "Derecho romano"}]}
+    plan = cerebro.planear(datos, _cajas_tarjetas(), [], 1.0, Image.new("RGB", (1000, 700), "white"), 1.0)
+    assert len(plan.pasos) == 3 and not plan.rechazadas, (plan.pasos, plan.rechazadas)
+    with Parche(motor__detectar_cajas=_detectar_tarjetas(p, estado)):
+        ej = cerebro.Ejecutor(p, 0, 0, (0, 0, 1000, 700), foto=lambda: p.foto(0, 0, 1000, 700),
+                              foto_todo=lambda: p.foto(0, 0, 1000, 700), ocr=object(), pausa=0)
+        ej.correr(plan.pasos)
+    assert p.abiertas == [0, 1, 2], p.abiertas                    # una por tarjeta, en orden de lectura
+    assert p.elegido == {"Antigua Grecia": TarjetasSeleccionar.OPCIONES[0],
+                         "Imperio Inca": TarjetasSeleccionar.OPCIONES[3],
+                         "Antigua Roma": TarjetasSeleccionar.OPCIONES[1]}, p.elegido
+    assert ej.hecho["elegir"] == 3 and not ej.fallas, (ej.hecho, ej.fallas)
+
+
+def prueba_tarjeta_reintenta_si_la_opcion_no_se_lee_a_la_primera():
+    """Si el menu se abre pero la opcion no se lee a la primera, se intenta UNA vez mas antes de rendirse."""
+    p = TarjetasSeleccionar()
+    estado = {"lecturas": 0, "fallar_la_primera": True}
+    with Parche(motor__detectar_cajas=_detectar_tarjetas(p, estado)):
+        ej = cerebro.Ejecutor(p, 0, 0, (0, 0, 1000, 700), foto=lambda: p.foto(0, 0, 1000, 700),
+                              foto_todo=lambda: p.foto(0, 0, 1000, 700), ocr=object(), pausa=0)
+        ej.correr([{"hacer": "elegir", "p": (180, 162), "opcion": "Democracia"}])
+    assert p.abiertas == [0, 0], p.abiertas                     # abrio, no leyo, abrio otra vez
+    assert p.elegido.get("Antigua Grecia") == TarjetasSeleccionar.OPCIONES[0], p.elegido
+    assert ej.hecho["elegir"] == 1 and not ej.fallas, (ej.hecho, ej.fallas)
+
+
 def prueba_completar_con_circulos_permite_clic_y_escritura():
     """Como ALEKS ('demostrar la ley de los cosenos'): una misma pregunta trae partes con circulos y huecos para
     escribir. Es de tipo completar, pero el candado NO debe tirar los clics de las opciones."""

@@ -1,5 +1,13 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.15.2 (las tarjetas "Seleccionar" vuelven a quedar marcadas, también cuando abren sus opciones en una capa aparte)**
+
+- **Qué pasaba.** En las preguntas con varias tarjetas y un botón **"Seleccionar"** (que no es un `<select>` ni un `NSPopUpButton`, como "Antigua Grecia / Imperio Inca / Antigua Roma"), las opciones no se ven hasta picar el botón. La IA contestaba con `"seguro":"bajo"` y el candado tiraba **todos** los pasos: la pregunta quedaba sin responder y salía "No la marqué para no picar algo mal". Encima, desde 2.14.2 el candado por tipo podía rechazar el clic sobre el propio botón "Seleccionar".
+- **Ahora los menús sí se hacen aunque la IA dude.** Un `elegir` se abre, se leen **las opciones de verdad** (aunque salgan en una ventanita/capa aparte encima de la página), se elige la que corresponde y se confirma que la tarjeta quedó marcada. Solo si no la encuentra no se toca nada; lo demás (clics a ciegas, escribir) se sigue tirando igual cuando la IA pone `"seguro":"bajo"`.
+- **El clic sobre el botón ya no se rechaza.** Si la IA manda un clic sobre "Seleccionar", se convierte en el `elegir` de la opción que va (repartiendo la respuesta entre las tarjetas, en orden). Con varias tarjetas: una por una en orden de lectura, cada una en su menú, sin repetir.
+- **Si una opción no se lee a la primera, se reintenta una vez** antes de rendirse. Si la IA escribe la opción parafraseada (p. ej. "Red de caminos y terrazas agrícolas" por "Sistema de caminos Qhapaq Ñan en los Andes"), se elige la única opción de la lista que comparte la palabra clave; siempre dentro del menú abierto.
+- Sirve en Windows (también dentro de LockDown Browser 2.1.6) y en Mac. Las pruebas locales quedan completas (235/235, con una prueba de regresión de este caso exacto) y la autoprueba completa sigue en verde para todos los tipos de pregunta.
+
 **Nuevo en 2.15.1 (el Escape con el que NO LIMIT cierra un menú ya no cancela la pregunta)**
 
 - Al elegir en un menú que la accesibilidad no puede enumerar (los "Seleccionar" de una tarjeta, como en la autoprueba), NO LIMIT manda **Escape** para cerrarlo antes de usar la vista. Ese Escape es suyo, pero la vigilancia de teclas podía tomarlo como si la persona hubiera cancelado: la pregunta se cortaba a media lista ("Cancelado") y los menús que faltaban quedaban sin marcar. Pasaba de vez en cuando en Mac Intel (la 2.15.0 de Mac no salió por eso).
