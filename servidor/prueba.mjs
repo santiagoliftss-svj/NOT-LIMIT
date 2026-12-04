@@ -28,14 +28,15 @@ const ctx = { waitUntil: (p) => pendientes.push(p) };
 
 // codigos de prueba (no son de clientes)
 const C = { pro: "NL-TEST-PRO0-0001", bas: "NL-TEST-BAS0-0002", pre: "NL-TEST-PRE0-0003", ven: "NL-TEST-VEN0-0004",
-            nue: "NL-TEST-NUE0-0005", blo: "NL-TEST-BL00-0006", due: "NL-TEST-DUE0-0007" };
-const NUM = { pro: 901, bas: 902, pre: 903, ven: 904, nue: 905, blo: 906, due: 907 };
+            nue: "NL-TEST-NUE0-0005", blo: "NL-TEST-BL00-0006", due: "NL-TEST-DUE0-0007", exc: "NL-TEST-EXC0-0008" };
+const NUM = { pro: 901, bas: 902, pre: 903, ven: 904, nue: 905, blo: 906, due: 907, exc: 908 };
 const prueba = {};
 for (const k of Object.keys(C)) prueba[await rapida(normalizar(C[k]))] = [NUM[k], `huella${NUM[k]}`];
 
 let lista = {
-  vencen: { 901: "2026-12-31", 902: "2026-12-31", 903: "2026-12-31", 904: "2026-11-01", 906: "2026-12-31", 907: "2099-12-31" },
-  planes: { 902: "basico", 903: "premium", 907: "premium" },
+  vencen: { 901: "2026-12-31", 902: "2026-12-31", 903: "2026-12-31", 904: "2026-11-01", 906: "2026-12-31", 907: "2099-12-31", 908: "2026-12-31" },
+  planes: { 902: "basico", 903: "premium", 907: "premium", 908: "exclusive" },
+  limite_codigo: { 908: 700 },
   bloqueadas: ["huella906"],
   duenos: [907],
   limites: { pro: 5 },
@@ -284,9 +285,9 @@ const pedidoClaude = { model: "claude-sonnet-5-5", max_tokens: 1234, system: "S"
   messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: "QUJD" } }, { type: "text", text: "t" }] }] };
 antes = geminiPedidos.length;
 r = await pedir("ia", { codigo: C.pre, pid: "cv2", modelo: "claude-sonnet-5-5", cuerpo: pedidoClaude });
-const aGem = geminiPedidos.slice(antes).find((p) => p.url.includes("gemini-pro-latest"));
+const aGem = geminiPedidos.slice(antes).find((p) => p.url.includes("gemini-flash-latest"));
 const bGem = aGem ? JSON.parse(aGem.body) : { contents: [{ parts: [] }] };
-ver("respaldo Claude->Gemini: mismo nivel (Pro) y pedido convertido",
+ver("respaldo Claude->Gemini: Sonnet (peso 1) cae a Gemini Flash y el pedido se convierte",
     r.status === 200 && aGem && aGem.key === "CLAVE-SECRETA-DEL-DUENO" && bGem.systemInstruction.parts[0].text === "S" &&
     bGem.contents[0].parts[0].inlineData.data === "QUJD" && bGem.contents[0].parts[1].text === "t" &&
     bGem.generationConfig.maxOutputTokens === 1234, JSON.stringify(bGem));
@@ -353,6 +354,19 @@ lista = { ...lista, limite_codigo: {}, limites: {} };
 avanzar(61 * 1000);
 r = await pedir("/estado", { codigo: C.bas });
 ver("sin limite_codigo: el del plan (Basico 300)", r.status === 200 && r.j.limite === 300, r.t);
+
+// --- plan EXCLUSIVE: su IA incluida es Sonnet y cuenta 1
+r = await pedir("/estado", { codigo: C.exc });
+ver("EXCLUSIVE: nombre y limite 700", r.j.ok && r.j.plan === "exclusive" && r.j.nombre === "EXCLUSIVE" && r.j.limite === 700, JSON.stringify(r.j));
+ver("EXCLUSIVE: Sonnet esta en su plan y Opus no", r.j.modelos.includes("claude-sonnet-5-5") && !r.j.modelos.includes("claude-opus-5-5"), JSON.stringify(r.j.modelos));
+antes = r.j.usadas || 0;
+r = await pedir("ia", { codigo: C.exc, pid: "ex1", modelo: "claude-sonnet-5-5" });
+ver("EXCLUSIVE: puede usar Sonnet", r.status === 200, r.t);
+r = await pedir("/estado", { codigo: C.exc });
+ver("EXCLUSIVE: Sonnet cuenta 1 pregunta", r.j.usadas === antes + 1, "usadas=" + r.j.usadas + " antes=" + antes);
+r = await pedir("ia", { codigo: C.exc, pid: "ex2", modelo: "claude-opus-5-5" });
+ver("EXCLUSIVE: Opus NO (es de Premium)", r.status === 403, r.status + " " + r.t);
+
 
 // --- opiniones de la pagina
 async function op(accion, cuerpo, { ip = "1.1.1.1", codigo } = {}) {

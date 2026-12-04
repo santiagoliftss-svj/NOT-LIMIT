@@ -33,7 +33,7 @@ LARGO = 12
 URL = version.PAGINA + "licencias.json"
 PRECIO = "desde 99 pesos al mes"
 # Planes: Basico (lo esencial), Pro (todo) y Premium (todo + atencion 1 a 1). Los codigos que no dicen plan son Pro.
-PLANES = {"basico": "Básico", "pro": "Pro", "premium": "Premium"}
+PLANES = {"basico": "Básico", "pro": "Pro", "exclusive": "EXCLUSIVE", "premium": "Premium"}
 PLAN_NORMAL = "pro"
 # Lo que contesta el plan Basico; lo demas (graficas, problemas, menus, arrastrar...) es del Pro
 TIPOS_BASICO = {"opcion_unica", "opcion_multiple", "verdadero_falso", "abierta", "opcion", "otra", "",
@@ -333,10 +333,12 @@ def necesita_revisar():
 # ubica y se revisa la pregunta.
 _BASICO = ["gemini-flash-lite-latest"]
 _PRO = _BASICO + ["gemini-flash-latest", "claude-haiku-5-5", "gpt-6-luna"]
-_PREMIUM = _PRO + ["gemini-pro-latest", "claude-sonnet-5-5", "claude-opus-5-5", "gpt-6.1-terra"]
-PLAN_MODELOS = {"basico": _BASICO, "pro": _PRO, "premium": _PREMIUM}
-PESOS = {"gemini-pro-latest": 2, "claude-sonnet-5-5": 2, "gpt-6.1-terra": 2, "claude-opus-5-5": 5}
-PREDETERMINADO = {"basico": "gemini-flash-lite-latest", "pro": "gemini-flash-latest", "premium": "gemini-flash-latest"}
+# EXCLUSIVE = Pro con Claude Sonnet (su IA estrella); Haiku queda de respaldo
+_EXCLUSIVE = _PRO + ["claude-sonnet-5-5"]
+_PREMIUM = _EXCLUSIVE + ["gemini-pro-latest", "claude-opus-5-5", "gpt-6.1-terra"]
+PLAN_MODELOS = {"basico": _BASICO, "pro": _PRO, "exclusive": _EXCLUSIVE, "premium": _PREMIUM}
+PESOS = {"gemini-pro-latest": 2, "gpt-6.1-terra": 2, "claude-opus-5-5": 5}
+PREDETERMINADO = {"basico": "gemini-flash-lite-latest", "pro": "gemini-flash-latest", "exclusive": "claude-sonnet-5-5", "premium": "gemini-flash-latest"}
 
 
 def servidor():
@@ -378,7 +380,7 @@ def permitidos(config):
 
 def plan_de_modelo(modelo):
     """'Pro' o 'Premium': el plan mas barato que trae esa IA."""
-    for clave in ("basico", "pro", "premium"):
+    for clave in ("basico", "pro", "exclusive", "premium"):
         if modelo in PLAN_MODELOS[clave]:
             return PLANES[clave]
     return PLANES["premium"]

@@ -22,11 +22,11 @@ const SAL_RAPIDA = "NO-LIMIT-SRV-1";
 const VUELTAS_RAPIDA = 2000;
 
 // Lo que trae cada plan (licencias.json puede cambiarlo con "limites", "por_dia" y "equipos")
-const LIMITES = { basico: 300, pro: 500, premium: 1000 };
-const POR_DIA = { basico: 60, pro: 120, premium: 250 };
-const EQUIPOS = { basico: 1, pro: 1, premium: 2 };
+const LIMITES = { basico: 300, pro: 500, exclusive: 700, premium: 1000 };
+const POR_DIA = { basico: 60, pro: 120, exclusive: 150, premium: 250 };
+const EQUIPOS = { basico: 1, pro: 1, exclusive: 1, premium: 2 };
 const PLAN_NORMAL = "pro";
-const NOMBRES = { basico: "Básico", pro: "Pro", premium: "Premium" };
+const NOMBRES = { basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" };
 
 const LLAMADAS_POR_PREGUNTA = 12;      // una pregunta son ~3 llamadas (ubicar, contestar, revisar); mas que esto cuenta otra
 // Codigo de un solo uso: se queda amarrado a la(s) primera(s) compu(s) donde se activa. Ya NO se suelta solo con el
@@ -36,10 +36,12 @@ const MAX_CUERPO = 8 * 1024 * 1024;
 // Las IAs de cada plan (las ligeras de cada una van incluidas: con ellas se ubica y se revisa la pregunta)
 const BASICO = ["gemini-flash-lite-latest"];
 const PRO = [...BASICO, "gemini-flash-latest", "claude-haiku-5-5", "gpt-6-luna"];
-const PREMIUM = [...PRO, "gemini-pro-latest", "claude-sonnet-5-5", "claude-opus-5-5", "gpt-6.1-terra"];
-export const PLAN_MODELOS = { basico: BASICO, pro: PRO, premium: PREMIUM };
+// EXCLUSIVE = Pro pero con Claude Sonnet (su IA estrella); Haiku se queda como respaldo si Sonnet se cae
+const EXCLUSIVE = [...PRO, "claude-sonnet-5-5"];
+const PREMIUM = [...EXCLUSIVE, "gemini-pro-latest", "claude-opus-5-5", "gpt-6.1-terra"];
+export const PLAN_MODELOS = { basico: BASICO, pro: PRO, exclusive: EXCLUSIVE, premium: PREMIUM };
 // Las caras cuentan por mas preguntas (asi un cliente no te cuesta mas de lo que paga)
-export const PESOS = { "gemini-pro-latest": 2, "claude-sonnet-5-5": 2, "gpt-6.1-terra": 2, "claude-opus-5-5": 5 };
+export const PESOS = { "gemini-pro-latest": 2, "gpt-6.1-terra": 2, "claude-opus-5-5": 5 };
 const NOMBRE_MODELO = {
   "gemini-flash-lite-latest": "Gemini Flash Lite", "gemini-flash-latest": "Gemini Flash", "gemini-pro-latest": "Gemini Pro",
   "claude-haiku-5-5": "Claude Haiku", "claude-sonnet-5-5": "Claude Sonnet", "claude-opus-5-5": "Claude Opus",
@@ -167,7 +169,10 @@ export function permitido(modelo, estado) {
 }
 
 function planDe(modelo) {
-  return PRO.includes(modelo) ? "Pro" : "Premium";
+  if (BASICO.includes(modelo)) return "Básico";
+  if (PRO.includes(modelo)) return "Pro";
+  if (EXCLUSIVE.includes(modelo)) return "EXCLUSIVE";
+  return "Premium";
 }
 
 // que IA y que modelo pide la app (habla igual que cada IA: el servidor solo pone la clave)

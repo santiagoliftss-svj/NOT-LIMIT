@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.15.0 (plan EXCLUSIVE de verdad, con Claude Sonnet)**
+
+- **EXCLUSIVE ya es su propio plan**, no un Pro disfrazado. En la app sale "EXCLUSIVE" abajo a la izquierda y en la pantalla del plan.
+- **Su IA incluida de Claude es Claude Sonnet** (antes Haiku): atina mucho mejor y sale elegida por defecto al entrar con un código EXCLUSIVE. Haiku queda de respaldo si Sonnet se satura.
+- **Sonnet cuenta 1 pregunta** (antes 2): así EXCLUSIVE usa sus 700 preguntas completas con Sonnet.
+- EXCLUSIVE trae Gemini Flash Lite, Gemini Flash, Claude Haiku, Claude Sonnet y GPT-6 Luna. Opus, Gemini Pro y GPT Terra siguen siendo solo de Premium. Límite 700 al mes, 150 al día, 1 computadora.
+
 **Nuevo en 2.14.3 (las preguntas mixtas de "Completar" ya no pierden los clics, y la autoprueba de Mac vuelve a quedar en verde)**
 
 - **Completar con opciones:** una pregunta de *Completar espacios* que además trae círculos o casillas (como la de ALEKS de demostrar la ley de los cosenos) ya contesta sus dos partes. El candado del tipo `completar` solo dejaba escribir y elegir, así que tiraba los clics de las opciones y dejaba esas partes sin marcar; ahora también permite el clic, y la instrucción exacta del tipo se lo dice a la IA.
