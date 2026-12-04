@@ -58,7 +58,7 @@ def _ia(fn):
 
 
 def prueba_ocr_disponible():
-    assert OCR_.disponible, "no encontre tesseract"
+    assert OCR_.disponible, "no hay OCR disponible"
     assert "spa" in OCR_.idiomas() or "eng" in OCR_.idiomas(), OCR_.idiomas()
 
 

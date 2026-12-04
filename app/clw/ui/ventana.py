@@ -201,13 +201,16 @@ class Ventana:
         """Como NoLock al inyectar: la ventana de NO LIMIT pasa desapercibida. Solo se ve en el monitor:
         no sale en capturas de pantalla (PrtScr / Win+Shift+S), ni en grabaciones, ni cuando alguien comparte
         pantalla o graba el examen (Zoom, Teams, Meet, Respondus, Honorlock, Proctorio...). En Windows viejo
-        (sin WDA_EXCLUDEFROMCAPTURE) no pasa nada: sigue saliendo como siempre."""
+        (sin WDA_EXCLUDEFROMCAPTURE) se usa WDA_MONITOR: la ventana sale en negro."""
         if entrada.U32 is None or not self._hwnd:
             return
         try:
-            entrada.U32.SetWindowDisplayAffinity(ctypes.c_void_p(self._hwnd), 0x11)  # WDA_EXCLUDEFROMCAPTURE
+            h = ctypes.c_void_p(self._hwnd)
+            self._afinidad = bool(entrada.U32.SetWindowDisplayAffinity(h, 0x11))   # WDA_EXCLUDEFROMCAPTURE
+            if not self._afinidad:   # Windows anterior a 10 2004: al menos sale en negro (WDA_MONITOR)
+                self._afinidad = bool(entrada.U32.SetWindowDisplayAffinity(h, 0x01))
         except Exception:
-            pass
+            self._afinidad = False
 
     def _es_toolwindow(self, si):
         """Fantasma mientras esta activa: la ventana ni en la barra de tareas ni en Alt+Tab (WS_EX_TOOLWINDOW).

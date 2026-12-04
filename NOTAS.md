@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.16.0 (OCR nativo de Windows, más rápido y sin cargar Tesseract)**
+
+- **La pantalla se lee con el OCR de Windows** (`Windows.Media.Ocr`, con `winocr` + Pillow): no hay que cargar `tesseract.exe` ni esperar a que arranque en cada pregunta. En las pruebas de la app tarda ~0.03 s por imagen (antes era varias veces más).
+- **Tesseract se queda de respaldo.** Si una computadora no tiene el paquete de OCR en español, o si se fuerza con `CLW_OCR=tesseract`, todo sigue funcionando igual que en 2.15.2. También se usa para los **números de los ejes de las gráficas**: el OCR de Windows se salta los números sueltos que no forman un renglón.
+- **Windows viejo (antes de 10 2004):** si `WDA_EXCLUDEFROMCAPTURE` no existe, la ventana se marca con `WDA_MONITOR` y sale en **negro** en capturas y grabaciones, en vez de verse completa. En Windows actual sigue desapareciendo de capturas igual que antes.
+- Las pruebas quedan completas con los dos motores (238/238 con el nativo y 238/238 con Tesseract).
+
 **Nuevo en 2.15.2 (las tarjetas "Seleccionar" vuelven a quedar marcadas, también cuando abren sus opciones en una capa aparte)**
 
 - **Qué pasaba.** En las preguntas con varias tarjetas y un botón **"Seleccionar"** (que no es un `<select>` ni un `NSPopUpButton`, como "Antigua Grecia / Imperio Inca / Antigua Roma"), las opciones no se ven hasta picar el botón. La IA contestaba con `"seguro":"bajo"` y el candado tiraba **todos** los pasos: la pregunta quedaba sin responder y salía "No la marqué para no picar algo mal". Encima, desde 2.14.2 el candado por tipo podía rechazar el clic sobre el propio botón "Seleccionar".

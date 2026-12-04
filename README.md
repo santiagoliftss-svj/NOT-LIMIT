@@ -20,7 +20,7 @@ Contesta preguntas de la pantalla con un **Ctrl + clic**.
 GitHub Actions arma todo en Windows cada vez que se sube un cambio a `main`:
 
 1. Corre las pruebas (`python tests/correr.py`).
-2. Arma el `.exe` con PyInstaller y le mete Tesseract (OCR en español).
+2. Arma el `.exe` con PyInstaller (OCR nativo de Windows; Tesseract queda de respaldo en español).
 3. Corre la autoprueba del `.exe` en Windows (incluye un Ctrl + clic real).
 4. Arma el instalador con Inno Setup.
 5. Si `app/clw/version.py` tiene una versión nueva, la publica en *Releases*.

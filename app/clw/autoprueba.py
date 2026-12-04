@@ -159,10 +159,13 @@ class _Acciones:
 def p_ocr():
     from .ocr import OCR
     o = OCR()
-    assert o.disponible, "no se encontro tesseract"
+    assert o.disponible, "no hay OCR disponible"
     idiomas = o.idiomas()
     assert "spa" in idiomas, f"falta espanol: {idiomas}"
-    return {"exe": o.exe, "tessdata": o.tessdata, "idiomas": idiomas}
+    det = {"motor": o.motor, "idiomas": idiomas}
+    if o.exe:
+        det.update(exe=o.exe, tessdata=o.tessdata)
+    return det
 
 
 def p_motor():

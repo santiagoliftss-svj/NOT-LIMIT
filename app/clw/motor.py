@@ -485,15 +485,17 @@ def detectar_cajas(img, px, py, zoom, ocr):
         except Exception as e:
             resultados[psm] = e
 
-    hilos = [threading.Thread(target=pasada, args=(psm,), daemon=True) for psm in (11, 3)]
+    # el OCR nativo de Windows no tiene modos de pagina: una sola lectura (Tesseract hace dos)
+    modos = tuple(getattr(ocr, "modos", (11, 3)))
+    hilos = [threading.Thread(target=pasada, args=(psm,), daemon=True) for psm in modos]
     for h in hilos:
         h.start()
     for h in hilos:
         h.join()
 
-    buenos = [resultados[p] for p in (11, 3) if isinstance(resultados.get(p), dict)]
+    buenos = [resultados[p] for p in modos if isinstance(resultados.get(p), dict)]
     if not buenos:
-        raise resultados.get(11) or RuntimeError("el OCR no respondio")
+        raise resultados.get(modos[0]) or RuntimeError("el OCR no respondio")
 
     cajas = []
     for d in buenos:

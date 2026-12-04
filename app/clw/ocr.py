@@ -1,16 +1,25 @@
-"""Lectura de texto en pantalla con tesseract.exe (viene dentro de la app)."""
+"""Lectura de texto en pantalla: OCR nativo de Windows y, si no hay, tesseract.exe (viene dentro de la app).
+
+Las dos formas devuelven lo mismo (las columnas del TSV de Tesseract) y comparten la lista de 'modos' de
+lectura que usa el motor. Con CLW_OCR=tesseract (o =nativo) se puede forzar una para comparar.
+"""
 
 import os
 import subprocess
 import tempfile
 import threading
 
-from . import rutas
+from . import plataforma, rutas
 
 _SIN_VENTANA = (0x08000000 | 0x00004000) if rutas.WINDOWS else 0  # CREATE_NO_WINDOW + prioridad baja
 
+_COLUMNAS = ["level", "page_num", "block_num", "par_num", "line_num", "word_num",
+             "left", "top", "width", "height", "conf", "text"]
 
-class OCR:
+
+class _Tesseract:
+    modos = (11, 3)
+
     def __init__(self, idioma="spa"):
         self.exe, self.tessdata = rutas.tesseract()
         self.idioma = idioma
@@ -73,8 +82,57 @@ class OCR:
                     pass
 
 
-_COLUMNAS = ["level", "page_num", "block_num", "par_num", "line_num", "word_num",
-             "left", "top", "width", "height", "conf", "text"]
+class OCR:
+    """El OCR que usa toda la app: nativo en Windows (rapido, sin binarios) y Tesseract como respaldo."""
+
+    def __init__(self, idioma="spa"):
+        self.idioma = idioma
+        self.tesseract = _Tesseract(idioma)     # respaldo, y el que lee los numeros de los ejes
+        self.nativo = None
+        elegido = (os.environ.get("CLW_OCR") or "").strip().lower()
+        if plataforma.WINDOWS and elegido != "tesseract":
+            try:
+                from .ocr_nativo import OCRNativo
+                nativo = OCRNativo(idioma)
+                # sin el paquete de espanol de Windows se usa Tesseract (que si lo trae); si tampoco hay
+                # Tesseract, el nativo con el idioma que tenga es mejor que nada
+                if nativo.disponible and (idioma in nativo.idiomas() or not self.tesseract.disponible):
+                    self.nativo = nativo
+            except Exception:
+                pass
+        self.motor = "nativo" if self.nativo is not None else "tesseract"
+        self.modos = self.nativo.modos if self.nativo is not None else self.tesseract.modos
+
+    @property
+    def disponible(self):
+        return self.nativo is not None or self.tesseract.disponible
+
+    @property
+    def exe(self):
+        return self.tesseract.exe
+
+    @property
+    def tessdata(self):
+        return self.tesseract.tessdata
+
+    def idiomas(self):
+        if self.nativo is not None:
+            return self.nativo.idiomas()
+        return self.tesseract.idiomas()
+
+    def idioma_usable(self):
+        if self.nativo is not None:
+            return self.nativo.idioma_usable()
+        return self.tesseract.idioma_usable()
+
+    def datos(self, imagen, psm=11, solo=None):
+        # los numeros de los ejes ('solo') van mejor con Tesseract: el OCR de Windows tira los numeros
+        # sueltos que no forman un renglon. Para el texto de las preguntas si se usa el nativo.
+        if solo and self.tesseract.disponible:
+            return self.tesseract.datos(imagen, psm, solo)
+        if self.nativo is not None:
+            return self.nativo.datos(imagen, psm, solo)
+        return self.tesseract.datos(imagen, psm, solo)
 
 
 def _parsear_tsv(texto):
