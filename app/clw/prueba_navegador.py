@@ -509,6 +509,7 @@ class _Estado:
     prueba = "inicio"
     valores = {}
     layout = {}
+    pedidos = []                 # que le pidio el navegador al servidor (para saber si llego a cargar)
     candado = threading.Lock()
 
 
@@ -526,6 +527,8 @@ class _Paginas(BaseHTTPRequestHandler):
         self.wfile.write(crudo)
 
     def do_GET(self):
+        if len(_Estado.pedidos) < 200:
+            _Estado.pedidos.append(self.path)
         if self.path.startswith("/estado"):
             return self._enviar(200, json.dumps({"prueba": _Estado.prueba}), "application/json")
         return self._enviar(200, pagina(self.path.split("/p/", 1)[1].split("?")[0] if "/p/" in self.path else "inicio"))
@@ -555,7 +558,14 @@ def pagina(nombre):
 
 # ---------------------------------------------------------------- abrir el navegador
 
-def _navegador():
+# cuanto se espera a que un navegador cargue la pagina antes de probar el siguiente
+ESPERA_ABRIR = 60
+
+_ABRIR = {}     # que navegadores se intentaron y por que no cargaron (queda en resultado.json)
+
+
+def _navegadores():
+    """Los navegadores instalados, en orden (el de CLW_NAVEGADOR, si hay, primero)."""
     if sys.platform == "win32":
         candidatos = [os.path.expandvars(r"%ProgramFiles%\Google\Chrome\Application\chrome.exe"),
                       os.path.expandvars(r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"),
@@ -567,24 +577,93 @@ def _navegador():
                       "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"]
     if os.environ.get("CLW_NAVEGADOR"):
         candidatos.insert(0, os.environ["CLW_NAVEGADOR"])
+    vistos, out = set(), []
     for c in candidatos:
-        if c and os.path.exists(c):
-            return c
-    return None
+        if c and os.path.exists(c) and os.path.normcase(c) not in vistos:
+            vistos.add(os.path.normcase(c))
+            out.append(c)
+    return out
 
 
-def _abrir(url, perfil):
-    exe = _navegador()
-    if not exe:
-        return None, None
+def _navegador():
+    navegadores = _navegadores()
+    return navegadores[0] if navegadores else None
+
+
+def _lanzar(exe, url, perfil, registro):
     args = [exe, f"--user-data-dir={perfil}", "--no-first-run", "--no-default-browser-check",
             "--disable-search-engine-choice-screen", "--disable-features=Translate,TranslateUI,msEdgeTranslate",
             "--disable-session-crashed-bubble", "--disable-infobars", "--disable-sync", "--disable-extensions",
             "--disable-background-networking", "--disable-component-update", "--use-mock-keychain",
-            "--force-device-scale-factor=1", "--window-position=0,0", "--window-size=1000,740", f"--app={url}"]
-    # (en Mac el navegador va en su propia sesion: asi, al cerrarlo, sus avisos de cierre no le llegan a NO LIMIT)
-    return (subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=sys.platform != "win32"), os.path.basename(exe))
+            "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
+            "--force-device-scale-factor=1", "--window-position=0,0", "--window-size=1000,740",
+            "--enable-logging=stderr", f"--app={url}"]
+    if sys.platform == "win32":
+        # (en una maquina virtual, como el runner de GitHub, el sandbox o la tarjeta de video a veces no
+        #  dejan arrancar al navegador; ninguna de las dos banderas cambia la pagina ni los clics)
+        args += ["--no-sandbox", "--disable-gpu"]
+    f = subprocess.DEVNULL
+    if registro:
+        try:
+            f = open(registro, "ab")
+        except OSError:
+            f = subprocess.DEVNULL
+    try:
+        # (en Mac el navegador va en su propia sesion: asi, al cerrarlo, sus avisos de cierre no le llegan a NO LIMIT)
+        return subprocess.Popen(args, stdout=f, stderr=subprocess.STDOUT,
+                                start_new_session=sys.platform != "win32")
+    finally:
+        if f is not subprocess.DEVNULL:
+            f.close()
+
+
+def _abrir(url, perfil):
+    """Abre la pagina en el primer navegador que la cargue (Chrome y, si no, Edge). Si ninguno la carga
+    dentro de ESPERA_ABRIR segundos, devuelve (None, None) y en _ABRIR queda que se intento y que dijo cada
+    uno (con un perfil nuevo por intento: un perfil a medias del anterior no estorba)."""
+    _ABRIR.clear()
+    _ABRIR["intentos"] = []
+    for i, exe in enumerate(_navegadores()):
+        sub = os.path.join(perfil, f"navegador{i}")
+        registro = os.path.join(perfil, f"navegador{i}.txt")
+        intento = {"navegador": os.path.basename(exe), "registro": os.path.basename(registro)}
+        _ABRIR["navegador"] = os.path.basename(exe)
+        try:
+            proc = _lanzar(exe, url, sub, registro)
+        except Exception as e:
+            intento["error"] = repr(e)
+            _ABRIR["intentos"].append(intento)
+            continue
+        t0 = time.time()
+        fin = t0 + ESPERA_ABRIR
+        while time.time() < fin:
+            if _Estado.layout.get("inicio"):
+                break
+            codigo = getattr(proc, "poll", lambda: None)()
+            if codigo is not None:
+                intento["salio"] = codigo
+                break
+            time.sleep(0.2)
+        intento["seg"] = round(time.time() - t0, 1)
+        intento["cargo"] = bool(_Estado.layout.get("inicio"))
+        _ABRIR["intentos"].append(intento)
+        if intento["cargo"]:
+            return proc, os.path.basename(exe)
+        _cerrar_navegador(proc, sub)
+    return None, None
+
+
+def _guardar_abrir(salida, perfil):
+    """Para diagnosticar cuando ningun navegador abrio la pagina: deja en la salida el registro de cada
+    navegador y una foto de la pantalla tal como quedo (se suben a la rama ci-autoprueba)."""
+    from . import motor
+    for f in sorted(os.listdir(perfil)):
+        if f.endswith(".txt"):
+            _sin_error(lambda f=f: shutil.copy(os.path.join(perfil, f), salida))
+    try:
+        motor.capturar_zona(0, 0, *_pantalla_px()).save(os.path.join(salida, "nav_abrir.png"))
+    except Exception:
+        pass
 
 
 # ---------------------------------------------------------------- la IA de mentiras (ve lo que veria la de verdad)
@@ -1098,10 +1177,18 @@ def correr(salida, IA, resultados, guardar=None, nombre_resultado="navegador", s
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"
     perfil = tempfile.mkdtemp(prefix="nl-nav-")
+    _Estado.pedidos = []
     proc, cual = _abrir(base + "/p/inicio", perfil)
     if proc is None:
-        resultados[nombre_resultado] = {"ok": False, "error": "no hay Chrome ni Edge en esta maquina"}
+        if _ABRIR.get("intentos"):
+            resultados[nombre_resultado] = {"ok": False, "error": "el navegador no abrio la pagina",
+                                            "navegador": _ABRIR.get("navegador"),
+                                            "detalle": _ABRIR.get("intentos"), "pedidos": _Estado.pedidos[:20]}
+            _guardar_abrir(salida, perfil)
+        else:
+            resultados[nombre_resultado] = {"ok": False, "error": "no hay Chrome ni Edge en esta maquina"}
         srv.shutdown()
+        shutil.rmtree(perfil, ignore_errors=True)
         return
     d = tempfile.mkdtemp(prefix="nl-nav-cfg-")
     os.environ["CLW_DATOS"] = d

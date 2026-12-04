@@ -60,6 +60,13 @@ jobs:
         id: autoprueba
         shell: pwsh
         run: |
+          # (que navegador trae el runner y en que version: si la prueba del navegador falla, esto lo dice)
+          foreach ($n in @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+                           "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+                           "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+                           "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")) {
+            if (Test-Path $n) { Write-Host ("navegador: {0} ({1})" -f $n, (Get-Item $n).VersionInfo.ProductVersion) }
+          }
           # (-PassThru + WaitForExit y no -Wait: -Wait tambien espera a los procesos hijos, como los de Chrome)
           $p = Start-Process -FilePath "dist\NO LIMIT\ReadAndWrite.exe" -ArgumentList "--autoprueba", "`"$PWD\autoprueba`"" -PassThru
           if (-not $p.WaitForExit(1200000)) {
@@ -67,6 +74,10 @@ jobs:
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           }
           Get-Process chrome, msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          # (si el navegador no abrio la pagina: que dijo cada navegador al arrancar)
+          Get-ChildItem autoprueba\navegador*.txt -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host ("--- " + $_.Name); Get-Content $_.FullName -Tail 40 | Out-Host
+          }
           python build/resumen.py autoprueba/resultado.json *>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\resumen.txt"
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
