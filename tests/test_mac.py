@@ -4,6 +4,7 @@ Option + clic, coordenadas, escribir texto y la pantalla de permisos."""
 import os
 import sys
 import tempfile
+import time
 import types
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
@@ -180,6 +181,22 @@ def prueba_esc_se_ve_desde_la_escucha():
     assert ME.tecla_abajo(ME.VK_ESCAPE), "un toque rapido de Esc tambien cuenta"
     ME._esc["t"] = 0.0
     assert not ME.tecla_abajo(ME.VK_ESCAPE)
+
+
+def prueba_el_escape_propio_para_cerrar_un_menu_no_cancela():
+    """Al elegir en un menu que la accesibilidad no puede leer, NO LIMIT manda Escape para cerrarlo.
+    Ese Escape es suyo: no puede parecer que la persona cancelo (pasaba de vez en cuando en Mac Intel)."""
+    q = _con_quartz()
+    ME._esc.update(abajo=True, t=time.time())          # (aunque el sistema diga que Esc esta abajo)
+    ME._propia_esc["t"] = 0.0
+    assert ME.tecla_abajo(ME.VK_ESCAPE)
+    ME.tecla("escape")
+    assert [ev.tecla for ev in q.mandados] == [ME.K_ESC, ME.K_ESC]
+    assert not ME.tecla_abajo(ME.VK_ESCAPE), "el Escape que mando NO LIMIT no cuenta como cancelar"
+    ME._propia_esc["t"] = time.time() - ME.PROPIA_SEG - 0.01
+    assert ME.tecla_abajo(ME.VK_ESCAPE), "pasado el rato, el Esc de la persona si cuenta"
+    ME._esc.update(abajo=False, t=0.0)
+    ME._propia_esc["t"] = 0.0
 
 
 def prueba_clic_y_texto_en_puntos():

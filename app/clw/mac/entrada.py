@@ -67,6 +67,8 @@ def pantalla_en(x, y):
 # ---------------------------------------------------------------- teclas y mouse
 
 _esc = {"abajo": False, "t": 0.0}
+_propia_esc = {"t": 0.0}     # cuando NO LIMIT mismo mando Escape (no cuenta como si lo presionaran)
+PROPIA_SEG = 0.4              # ... y por cuanto tiempo no se confunde con un Esc de la persona
 
 
 def nota_esc(abajo):
@@ -86,6 +88,8 @@ def _banderas():
 def tecla_abajo(vk):
     try:
         if vk == VK_ESCAPE:
+            if time.time() - _propia_esc["t"] < PROPIA_SEG:
+                return False                 # lo mando NO LIMIT para cerrar un menu: no es un cancelar
             if _esc["abajo"] or time.time() - _esc["t"] < 0.25:
                 return True
             return bool(Q.CGEventSourceKeyState(Q.kCGEventSourceStateCombinedSessionState, K_ESC))
@@ -274,6 +278,8 @@ def tecla(nombre, veces=1):
     codigo = TECLAS[nombre]
     for _ in range(max(1, int(veces))):
         _tecla(codigo)
+        if codigo == K_ESC:
+            _propia_esc["t"] = time.time()   # (para cerrar un menu sin que parezca que cancelaron)
         time.sleep(0.03)
 
 

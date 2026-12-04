@@ -1,5 +1,11 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.15.1 (el Escape con el que NO LIMIT cierra un menú ya no cancela la pregunta)**
+
+- Al elegir en un menú que la accesibilidad no puede enumerar (los "Seleccionar" de una tarjeta, como en la autoprueba), NO LIMIT manda **Escape** para cerrarlo antes de usar la vista. Ese Escape es suyo, pero la vigilancia de teclas podía tomarlo como si la persona hubiera cancelado: la pregunta se cortaba a media lista ("Cancelado") y los menús que faltaban quedaban sin marcar. Pasaba de vez en cuando en Mac Intel (la 2.15.0 de Mac no salió por eso).
+- Ahora, durante un instante después de mandar ese Escape propio, `tecla_abajo(Escape)` no lo reporta; el Esc de verdad se sigue viendo igual. Va en Windows y en Mac.
+- Las pruebas locales quedan completas (231/231) y se agregó una que cubre justo ese caso.
+
 **Nuevo en 2.15.0 (plan EXCLUSIVE de verdad, con Claude Sonnet)**
 
 - **EXCLUSIVE ya es su propio plan**, no un Pro disfrazado. En la app sale "EXCLUSIVE" abajo a la izquierda y en la pantalla del plan.

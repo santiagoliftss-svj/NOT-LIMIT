@@ -58,8 +58,14 @@ class Cancelado(Exception):
     pass
 
 
+_propia_esc = 0.0              # cuando NO LIMIT mismo mando Escape (no cuenta como si lo presionaran)
+PROPIA_SEG = 0.4               # ... y por cuanto tiempo no se confunde con un Esc de la persona
+
+
 def tecla_abajo(vk):
     if U32 is None:
+        return False
+    if vk == VK_ESCAPE and time.time() - _propia_esc < PROPIA_SEG:
         return False
     try:
         return bool(U32.GetAsyncKeyState(vk) & 0x8000)
@@ -253,10 +259,13 @@ _FLECHAS = (0x25, 0x26, 0x27, 0x28)
 
 def tecla(nombre, veces=1):
     """Presiona una tecla especial (derecha, izquierda, arriba, abajo, retroceso, escape, enter)."""
+    global _propia_esc
     vk = TECLAS[nombre]
     ext = _EXTENDIDA if vk in _FLECHAS else 0
     for _ in range(max(1, int(veces))):
         _enviar([(vk, 0, ext), (vk, 0, ext | _TECLA_ARRIBA)])
+        if vk == VK_ESCAPE:
+            _propia_esc = time.time()   # (para cerrar un menu sin que parezca que cancelaron)
         time.sleep(0.03)
 
 
