@@ -2,9 +2,9 @@
  "_ayuda": "vencen: numero de codigo -> hasta que dia esta pagado (AAAA-MM-DD). planes: numero -> basico | pro | premium (si no esta, es pro). bloqueadas: huellas bloqueadas. servidor: URL del servidor de NO LIMIT (la IA incluida). duenos: numeros sin limite de preguntas ni de compus. reiniciar_equipos: numero -> fecha/hora (libera sus compus una vez). limites / por_dia / equipos: cambian lo que trae cada plan. limite_codigo: numero -> {limite, hasta}: un codigo conserva su limite (por ejemplo los que pagaron antes de un cambio de precios) hasta esa fecha. vencen_hora: numero -> AAAA-MM-DDTHH:MM (hora de Mexico): el servidor lo corta a esa hora exacta (pruebas de minutos). EXCLUSIVE: pon el numero en planes como exclusive (Claude Sonnet, 350 preguntas).",
  "precio": "Basico 149 (150 preg), Pro 299 (400), EXCLUSIVE 499 (350 con Sonnet), Premium 899 (600, 2 compus) MXN al mes. 3 meses: 379, 779, 1349, 2399. Precio amigo: -20%, nunca menos de 350 en EXCLUSIVE",
  "pausados": {"5": "2026-12-31", "1": "2026-12-13", "302": "2026-12-13", "_nota": "Todos (menos el 300) pausados el 1 dic 2026 a peticion del dueno hasta nuevo aviso. 1 (Sebas) y 302 (Rodrigo) desactivados el 1 dic 2026 por multicuentas. 2 (Leo) bloqueado el 30 nov 2026, su codigo nuevo es el 5 (EXCLUSIVE, activado el 1 dic 2026). 302 = Rodrigo (codigo nuevo; su 3 quedo bloqueado por compartirlo). codigos apagados el 26 nov 2026 hasta que paguen lo que falta; para reactivar pasa su numero y fecha a vencen. 1 y 302 reactivados el 28 nov 2026 (ya pagaron)"},
-  "vencen": {"9": "2027-01-04", "8": "2027-01-03", "4": "2026-12-30", "7": "2027-01-02", "6": "2027-01-02", "300": "2099-12-31"},
+  "vencen": {"10": "2027-01-04", "9": "2027-01-04", "8": "2027-01-03", "4": "2026-12-30", "7": "2027-01-02", "6": "2027-01-02", "300": "2099-12-31"},
  "vencen_hora": {},
- "planes": {"9": "exclusive", "8": "exclusive", "7": "exclusive", "6": "exclusive", "300": "premium", "1": "basico", "4": "exclusive", "5": "exclusive"},
+ "planes": {"10": "exclusive", "9": "exclusive", "8": "exclusive", "7": "exclusive", "6": "exclusive", "300": "premium", "1": "basico", "4": "exclusive", "5": "exclusive"},
  "limites": {
   "basico": 150,
   "pro": 400,
