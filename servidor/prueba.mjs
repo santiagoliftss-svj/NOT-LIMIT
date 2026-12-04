@@ -349,15 +349,15 @@ ver("limite_codigo con fecha (vigente)", r.status === 200 && r.j.limite === 600,
 lista = { ...lista, limite_codigo: { 902: { limite: 600, hasta: "2000-01-01" } } };
 avanzar(61 * 1000);
 r = await pedir("/estado", { codigo: C.bas });
-ver("limite_codigo con fecha (ya paso): vuelve el del plan", r.status === 200 && r.j.limite === 5 || r.j.limite === 300, r.t);
+ver("limite_codigo con fecha (ya paso): vuelve el del plan", r.status === 200 && r.j.limite === 5 || r.j.limite === 150, r.t);
 lista = { ...lista, limite_codigo: {}, limites: {} };
 avanzar(61 * 1000);
 r = await pedir("/estado", { codigo: C.bas });
-ver("sin limite_codigo: el del plan (Basico 300)", r.status === 200 && r.j.limite === 300, r.t);
+ver("sin limite_codigo: el del plan (Basico 150)", r.status === 200 && r.j.limite === 150, r.t);
 
 // --- plan EXCLUSIVE: su IA incluida es Sonnet y cuenta 1
 r = await pedir("/estado", { codigo: C.exc });
-ver("EXCLUSIVE: nombre y limite 700", r.j.ok && r.j.plan === "exclusive" && r.j.nombre === "EXCLUSIVE" && r.j.limite === 700, JSON.stringify(r.j));
+ver("EXCLUSIVE: nombre y limite 350", r.j.ok && r.j.plan === "exclusive" && r.j.nombre === "EXCLUSIVE" && r.j.limite === 350, JSON.stringify(r.j));
 ver("EXCLUSIVE: Sonnet esta en su plan y Opus no", r.j.modelos.includes("claude-sonnet-5-5") && !r.j.modelos.includes("claude-opus-5-5"), JSON.stringify(r.j.modelos));
 antes = r.j.usadas || 0;
 r = await pedir("ia", { codigo: C.exc, pid: "ex1", modelo: "claude-sonnet-5-5" });

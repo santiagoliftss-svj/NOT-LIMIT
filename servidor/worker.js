@@ -22,7 +22,7 @@ const SAL_RAPIDA = "NO-LIMIT-SRV-1";
 const VUELTAS_RAPIDA = 2000;
 
 // Lo que trae cada plan (licencias.json puede cambiarlo con "limites", "por_dia" y "equipos")
-const LIMITES = { basico: 300, pro: 500, exclusive: 700, premium: 1000 };
+const LIMITES = { basico: 150, pro: 400, exclusive: 350, premium: 600 };
 const POR_DIA = { basico: 60, pro: 120, exclusive: 150, premium: 250 };
 const EQUIPOS = { basico: 1, pro: 1, exclusive: 1, premium: 2 };
 const PLAN_NORMAL = "pro";
