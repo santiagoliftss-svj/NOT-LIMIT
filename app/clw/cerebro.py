@@ -1418,10 +1418,11 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
     ax_usados = set()
     menus_usados = set()            # puntos de los menus ya usados (Canvas puede tener varios "Elige...")
     n_menus = 0                     # menus ya vistos (para repartir "respuesta" entre varias tarjetas/menus)
+    propio = plano is None
     plano = plano if plano is not None else ejes(cajas)
-    if (not plano["x"] or not plano["y"]) and _usa_plano(datos):
+    if propio and _usa_plano(datos):
         # graficas tipo MyLab: los numeros de los ejes se leen rayita por rayita (el OCR general se confunde
-        # con la cuadricula punteada). Sin numeros no se adivina donde va un punto.
+        # con la cuadricula punteada). El plano sacado de las cajas es solo el respaldo.
         try:
             fino = motor.ejes_del_plano(region_img, zoom, ocr)
         except Exception:
