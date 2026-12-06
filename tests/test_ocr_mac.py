@@ -576,13 +576,27 @@ def prueba_mac_usa_menos_recorte_al_normalizar_el_contraste():
 
     motor._gris_para_ocr = graba
     try:
-        motor.detectar_cajas(_Im.new("RGB", (100, 100), "white"), 50, 50, 1.0, _Vacio())
+        oscura = _Im.new("RGB", (100, 100), (18, 24, 38))
+        motor.detectar_cajas(oscura, 50, 50, 1.0, _Vacio())
         assert visto["cutoff"] == 0.1, visto
+        clara = _Im.new("RGB", (100, 100), "white")
+        motor.detectar_cajas(clara, 50, 50, 1.0, _Vacio())
+        assert visto["cutoff"] == 1, visto
         _Vacio.es_mac = False
-        motor.detectar_cajas(_Im.new("RGB", (100, 100), "white"), 50, 50, 1.0, _Vacio())
+        motor.detectar_cajas(oscura, 50, 50, 1.0, _Vacio())
         assert visto["cutoff"] == 1, visto
     finally:
         motor._gris_para_ocr = original
+
+
+def _plano_ocr(texto):
+    """Texto OCR en minusculas, sin espacios y con los parecidos que a veces devuelve Vision
+    (guion largo y letras cirilicas que se ven iguales), para comparar contenido."""
+    import re
+    t = re.sub(r"\s+", "", texto.lower()).replace("−", "-").replace("–", "-").replace("—", "-")
+    return t.translate(str.maketrans({"в": "b", "с": "c", "а": "a", "е": "e", "о": "o", "р": "p",
+                                       "х": "x", "у": "y", "к": "k", "м": "m", "т": "t", "н": "h",
+                                       "і": "i", "ѕ": "s", "ј": "j"}))
 
 
 def prueba_vision_canvas_tema_oscuro_no_pierde_los_incisos():
@@ -600,7 +614,6 @@ def prueba_vision_canvas_tema_oscuro_no_pierde_los_incisos():
     if not o.disponible:
         print("    (sin Vision en esta Mac: se salta)")
         return
-    import re
     s = 2
     fuente = _F.truetype(rutas.asset("fuentes", "Archivo.ttf"), 16 * s)
     for seleccion in (False, True):
@@ -619,8 +632,8 @@ def prueba_vision_canvas_tema_oscuro_no_pierde_los_incisos():
             d.ellipse((60 * s, y, 78 * s, y + 18 * s), outline=color, width=2 * s)
             d.text((100 * s, y), txt, font=fuente, fill=color)
         cajas = motor.detectar_cajas(img, img.width // 2, img.height // 2, 2.0, o)
-        texto = re.sub(r"\s+", "", " ".join(c["texto"] for c in cajas)).replace("−", "-").replace("–", "-")
-        for clave in ("A)x=3", "B)x=-3", "C)x=9", "D)x=1/3"):
+        texto = _plano_ocr(" ".join(c["texto"] for c in cajas))
+        for clave in ("a)x=3", "b)x=-3", "c)x=9", "d)x=1/3"):
             assert clave in texto, (clave, seleccion, texto)
 
 

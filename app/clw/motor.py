@@ -545,6 +545,17 @@ def _cajas_de(d, escala, zoom):
     return [c for c in cajas if LETRAS.search(c["texto"])]
 
 
+def _mayoria_oscura(img):
+    """True si la mayor parte de la captura es oscura (tema oscuro de Canvas, tarjetas oscuras).
+    Sirve para elegir el recorte de contraste: en una pagina clara se queda el de siempre."""
+    try:
+        gris = ImageOps.grayscale(img)
+        total = max(1, gris.width * gris.height)
+        return sum(gris.histogram()[:110]) / total >= 0.5
+    except Exception:
+        return False
+
+
 def _gris_para_ocr(img, zoom=1.0, cutoff=1):
     """Gris con contraste, invirtiendo solo las zonas oscuras (el OCR lee mejor negro sobre blanco).
     cutoff: cuanto de los extremos se recorta al normalizar (ver detectar_cajas: en Mac es menor para
@@ -763,9 +774,11 @@ def detectar_cajas(img, px, py, zoom, ocr, controles=()):
     sueltos), se apoya en Tesseract; las graficas de color se leen aparte, sin invertirlas."""
     if ocr is None:
         return []
-    # (en Mac se recorta menos: en Canvas las opciones van en tarjetas oscuras y el texto fino es
-    # menos del 1% de la captura; con cutoff=1 se volvia todo negro y se perdian los incisos)
-    gris = _gris_para_ocr(img, zoom, 0.1 if getattr(ocr, "es_mac", False) else 1)
+    # (en una captura oscura de Mac se recorta menos: en Canvas las opciones van en tarjetas oscuras y
+    # el texto fino es menos del 1% de la captura; con cutoff=1 se volvia todo negro y se perdian los
+    # incisos. En las paginas claras se queda el cutoff de siempre, igual que en Windows)
+    cutoff = 0.1 if (getattr(ocr, "es_mac", False) and _mayoria_oscura(img)) else 1
+    gris = _gris_para_ocr(img, zoom, cutoff)
     lado_max = getattr(ocr, "lado_max", 10000) or 10000
     escala = escala_para_ocr(img, zoom, lado_max)
     lecturas = _pasadas(ocr, gris, escala)
