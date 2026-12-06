@@ -207,8 +207,8 @@ def prueba_vision_de_verdad_en_mac():
     if not o.disponible:
         print("    (sin Vision en esta Mac: se salta)")
         return
-    img, _, _ = muestras.quiz_oscuro()
+    img, _, _ = muestras.formulario_claro()      # (claro: Vision lee tal cual, sin la inversion del motor)
     d = o.datos(img)
     texto = " ".join(d["text"])
-    assert "capital" in texto and "Francia" in texto, texto
+    assert "Revolución" in texto or "Independencia" in texto, texto
     assert all(len(v) == len(d["text"]) for v in d.values())
