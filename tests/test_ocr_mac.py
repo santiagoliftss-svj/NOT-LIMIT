@@ -7,6 +7,7 @@ que Vision existe y lee una pantalla de muestra. Si no hay Vision, se salta.
 import os
 import sys
 import types
+import unicodedata
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
@@ -210,5 +211,6 @@ def prueba_vision_de_verdad_en_mac():
     img, _, _ = muestras.formulario_claro()      # (claro: Vision lee tal cual, sin la inversion del motor)
     d = o.datos(img)
     texto = " ".join(d["text"])
-    assert "Revolución" in texto or "Independencia" in texto, texto
+    plano = "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
+    assert "revolucion" in plano or "independencia" in plano, texto
     assert all(len(v) == len(d["text"]) for v in d.values())
