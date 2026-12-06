@@ -375,18 +375,21 @@ def prueba_texto_pagina_en_pixeles_y_con_imagen():
     """Lo que se le manda a la IA va en pixeles de la captura y las imagenes llevan su descripcion
     (en Canvas una formula suele ser una imagen con texto alternativo)."""
     from clw.mac import entrada as ME
-    viejo = (ax.pagina, ME._escala)
+    viejo = (ax.pagina, ME._escala, ME.examen_en_lockdown)
     ax.pagina = lambda zona, punto=None: {
         "lineas": [{"texto": "Resuelve 2x + 5 = 17", "caja": (10.0, 20.0, 210.0, 42.0)}],
         "controles": [{"rol": "AXTextField", "tipo": "campo", "etiqueta": "", "valor": "", "estado": "",
                         "marco": (10.0, 50.0, 110.0, 80.0)}],
         "imagenes": [{"etiqueta": "fórmula 2x+5=17", "marco": (10.0, 90.0, 60.0, 120.0)}]}
     ME._escala = 2.0
+    ME.examen_en_lockdown = lambda: True
     try:
         lineas = ME.texto_pagina(0, 0, 400, 300, (100, 100))
         pagina = ME.pagina(0, 0, 400, 300, (100, 100))
+        ME.examen_en_lockdown = lambda: False
+        assert ME.texto_pagina(0, 0, 400, 300, (100, 100)) == []   # (fuera de LockDown, como Windows)
     finally:
-        ax.pagina, ME._escala = viejo
+        ax.pagina, ME._escala, ME.examen_en_lockdown = viejo
     assert lineas[0]["caja"] == (20.0, 40.0, 420.0, 84.0), lineas
     assert any(l["texto"] == "imagen: fórmula 2x+5=17" for l in lineas), lineas
     assert lineas[-1]["caja"] == (20.0, 180.0, 140.0, 420.0), lineas
@@ -581,6 +584,11 @@ def prueba_mac_usa_menos_recorte_al_normalizar_el_contraste():
         assert visto["cutoff"] == 0.1, visto
         clara = _Im.new("RGB", (100, 100), "white")
         motor.detectar_cajas(clara, 50, 50, 1.0, _Vacio())
+        assert visto["cutoff"] == 1, visto
+        # el quiz oscuro de siempre (texto claro suficiente) conserva el recorte de 1%
+        from clw import muestras
+        quiz, _, _ = muestras.quiz_oscuro()
+        motor.detectar_cajas(quiz, 200, 92, 1.0, _Vacio())
         assert visto["cutoff"] == 1, visto
         _Vacio.es_mac = False
         motor.detectar_cajas(oscura, 50, 50, 1.0, _Vacio())

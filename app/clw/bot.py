@@ -394,7 +394,7 @@ class Bot:
     def _texto_pagina(self, left, top, region, punto, s):
         """Se le da a la IA el texto real de la pagina, con coordenadas en pixeles de la imagen (ya
         escaladas por 's'), para que no dependa solo de los pixeles. Hace falta dentro de LockDown
-        Browser (la captura sale negra) y en Mac se manda siempre que la accesibilidad lo entregue."""
+        Browser: en Windows la captura sale negra y en Mac se lee por accesibilidad."""
         f = getattr(self.acciones, "texto_pagina", None)
         if not f:
             return ""

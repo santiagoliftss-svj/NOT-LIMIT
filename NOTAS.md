@@ -2,7 +2,7 @@
 
 **Nuevo en 2.17.3 (Canvas LMS en Mac: lectura completa, también dentro de LockDown Browser)**
 
-- **Canvas en Mac: se lee la página de verdad, no solo los píxeles.** Cuando macOS da el permiso de Accesibilidad, NO LIMIT le pregunta a la página el enunciado, los incisos, las opciones y el texto alternativo de las imágenes (donde Canvas suele poner las fórmulas), y se lo manda a la IA junto con la captura. Se quitan los textos repetidos y se juntan los pedazos de un mismo renglón.
+- **Canvas en Mac dentro de LockDown Browser: se lee la página de verdad, no solo los píxeles.** Cuando macOS da el permiso de Accesibilidad, NO LIMIT le pregunta a la página el enunciado, los incisos, las opciones y el texto alternativo de las imágenes (donde Canvas suele poner las fórmulas), y se lo manda a la IA junto con la captura. Se quitan los textos repetidos y se juntan los pedazos de un mismo renglón. Fuera de LockDown se queda la vista de siempre, igual que antes (ALEKS y las demás páginas no cambian).
 - **LockDown Browser en Mac: si la captura sale negra (o no hay permiso de Grabación de pantalla), la imagen se arma con la accesibilidad.** NO LIMIT reconstruye la pregunta (texto, círculos, casillas y campos) en el mismo lugar, y los clics caen donde deben. También se pide a Chromium/CEF (Chrome, Edge, LockDown) y a WebKit (Safari) que prendan su árbol de accesibilidad.
 - **Opción múltiple en tarjetas oscuras de Canvas: ya no se pierden los incisos.** La normalización de contraste recortaba el 1% de los extremos y, cuando el texto fino era menos que eso, dejaba negras las opciones. En Mac se recorta 0.1% y se leen completas.
 - **Retina sin inflar:** una captura de 2x se lee tal cual y una de 1x con texto chico se lee al doble, sin pasar el tope de Vision.

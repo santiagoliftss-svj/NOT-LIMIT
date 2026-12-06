@@ -455,7 +455,15 @@ def pagina(left, top, w, h, punto=None):
 
 def texto_pagina(left, top, w, h, punto=None):
     """Renglones reales de la pagina dentro de la zona (pixeles). Incluye el texto alternativo de las
-    imagenes (en Canvas las formulas suelen ser imagenes con descripcion). [] si no se puede leer."""
+    imagenes (en Canvas las formulas suelen ser imagenes con descripcion). [] si no se puede leer.
+
+    Como en Windows, se usa dentro de LockDown Browser (la captura puede salir negra); fuera de el
+    la vista de siempre ya trae el texto y no se toca el comportamiento de las demas paginas."""
+    try:
+        if not examen_en_lockdown():
+            return []
+    except Exception:
+        return []
     datos = pagina(left, top, w, h, punto)
     if not datos:
         return []
