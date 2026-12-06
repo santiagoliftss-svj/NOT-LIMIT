@@ -458,9 +458,8 @@ def _cajas_de(d, escala, zoom):
     return [c for c in cajas if LETRAS.search(c["texto"])]
 
 
-def detectar_cajas(img, px, py, zoom, ocr):
-    """Lee el texto y lo junta en cajas (una por opcion, aunque esten en columnas).
-    Dos lecturas en paralelo con modos distintos para que no se escape nada."""
+def _gris_para_ocr(img, zoom=1.0):
+    """Gris con contraste, invirtiendo solo las zonas oscuras (el OCR lee mejor negro sobre blanco)."""
     gris = ImageOps.grayscale(img)
     # zonas oscuras se invierten (el OCR lee mejor negro sobre blanco), zona por zona:
     # asi sirve aunque la pantalla tenga partes claras y oscuras al mismo tiempo
@@ -472,36 +471,223 @@ def detectar_cajas(img, px, py, zoom, ocr):
         claras = fondo_por_zonas(gris, max(12, int(16 * zoom))).point(lambda v: 255 if v >= 150 else 0)
         oscuras = ImageChops.subtract(oscuras, claras)
         gris = Image.composite(ImageOps.invert(gris), gris, oscuras.filter(ImageFilter.MaxFilter(3)))
-    gris = ImageOps.autocontrast(gris, cutoff=1)
-    escala = 2 if zoom < 1.5 else 1
-    if escala != 1:
-        gris = gris.resize((gris.width * escala, gris.height * escala), Image.LANCZOS)
+    return ImageOps.autocontrast(gris, cutoff=1)
 
+
+UMBRAL_CAPTURA_GRANDE = 1_200_000      # ~1366x900: de ahi para arriba el 2x ya no ayuda y cuesta 4x
+COLOR_MINIMO = 0.0015                   # 0.15% de pixeles con color: una grafica o una foto
+COLOR_SATURACION = 45                   # (de 255) para no confundir el antialias del texto con color
+
+
+def escala_para_ocr(imagen, zoom=1.0, lado_max=10000):
+    """Cuanto se amplia la captura antes del OCR: 2x solo si es chica (el texto suele venir chico);
+    una captura grande ya se ve bien y el 2x cuesta cuatro veces mas pixeles. Respeta el tope del
+    OCR nativo (Windows.Media.Ocr no pasa de ~10000 px por lado)."""
+    if zoom >= 1.5:
+        return 1
+    ancho, alto = imagen.size
+    if ancho * alto > UMBRAL_CAPTURA_GRANDE:
+        return 1
+    return 2 if _escala_cabe(2, (ancho, alto), lado_max) else 1
+
+
+def _escala_cabe(escala, tam, lado_max):
+    return escala <= 1 or not lado_max or max(tam) * escala <= lado_max
+
+
+def _escalar(imagen, escala):
+    if escala == 1:
+        return imagen
+    return imagen.resize((max(1, imagen.width * escala), max(1, imagen.height * escala)), Image.LANCZOS)
+
+
+def _alto_tipico(d):
+    """Alto de letra mas comun que leyo el OCR (para saber si el texto venia chico)."""
+    alturas = [int(h) for h, t in zip(d.get("height") or (), d.get("text") or ()) if str(t).strip()]
+    return sorted(alturas)[len(alturas) // 2] if alturas else 0
+
+
+def _letras_de(texto):
+    return len(LETRAS.findall(texto or ""))
+
+
+def _fusionar(cajas, nuevas):
+    """Junta cajas de dos lecturas. Si dos cajas caen en el mismo lugar, se queda la que trae mas texto
+    (el OCR nativo a veces lee solo el circulito o un pedazo de la opcion)."""
+    for c in nuevas:
+        i = next((i for i, otra in enumerate(cajas) if _se_enciman(c, otra)), None)
+        if i is None:
+            cajas.append(c)
+        elif _letras_de(c["texto"]) > _letras_de(cajas[i]["texto"]):
+            cajas[i] = c
+    return cajas
+
+
+def _leer_una(ocr, imagen, escala, psm=11):
+    try:
+        return ocr.datos(_escalar(imagen, escala), psm)
+    except Exception:
+        return None
+
+
+def _pasadas(ocr, imagen, escala):
+    """Las lecturas normales del motor (Windows/Vision: una; Tesseract: psm 11 y 3 en paralelo)."""
     resultados = {}
 
     def pasada(psm):
         try:
-            resultados[psm] = ocr.datos(gris, psm)
+            resultados[psm] = (ocr.datos(_escalar(imagen, escala), psm), escala)
         except Exception as e:
             resultados[psm] = e
 
-    # el OCR nativo de Windows no tiene modos de pagina: una sola lectura (Tesseract hace dos)
-    modos = tuple(getattr(ocr, "modos", (11, 3)))
+    modos = tuple(getattr(ocr, "modos", (11,)))
     hilos = [threading.Thread(target=pasada, args=(psm,), daemon=True) for psm in modos]
     for h in hilos:
         h.start()
     for h in hilos:
         h.join()
-
-    buenos = [resultados[p] for p in modos if isinstance(resultados.get(p), dict)]
+    buenos = [resultados[p] for p in modos if isinstance(resultados.get(p), tuple)]
     if not buenos:
-        raise resultados.get(modos[0]) or RuntimeError("el OCR no respondio")
+        primero = next((resultados[p] for p in modos if isinstance(resultados.get(p), Exception)), None)
+        raise primero or RuntimeError("el OCR no respondio")
+    return buenos
 
+
+def _controles_sin_texto(cajas, controles, zoom):
+    """True si la pagina dice que hay circulos/casillas y el OCR no dejo texto junto a la mayoria."""
+    elegidos = [c for c in (controles or ()) if str(c.get("tipo") or "") in ("circulo", "casilla")]
+    if len(elegidos) < 2:
+        return False
+
+    def tiene_texto(control):
+        x0, y0, x1, y1 = control.get("caja") or (0, 0, 0, 0)
+        alto = max(6.0, y1 - y0)
+        zona = (x0 - 90 * zoom, y0 - 0.75 * alto, x1 + 90 * zoom, y1 + 0.75 * alto)
+        for c in cajas:
+            if _letras_de(str(c.get("texto") or "")) < 2:
+                continue
+            bx0, by0, bx1, by1 = c["caja"]
+            if bx1 >= zona[0] and bx0 <= zona[2] and by1 >= zona[1] and by0 <= zona[3]:
+                return True
+        return False
+
+    faltan = sum(1 for c in elegidos if not tiene_texto(c))
+    return faltan >= max(1, len(elegidos) // 2)
+
+
+def _sin_etiquetas_de_opcion(cajas):
+    return not any(re.match(r"^\s*(?:[A-Ha-h]|\d{1,2})[\).\]]\s+", str(c.get("texto") or "")) for c in cajas)
+
+
+def _muchos_numeros_sueltos(cajas, minimo=3):
+    """Cajas que son solo numeros (los de los ejes de una grafica, o las opciones de una de calcular)."""
+    cuenta = 0
+    for c in cajas:
+        t = str(c.get("texto") or "").strip()
+        if t and all(ch.isdigit() or ch in "-−–., " for ch in t):
+            cuenta += 1
+    return cuenta >= minimo
+
+
+def _necesita_respaldo(ocr, cajas, controles, zoom):
+    """Cuando el OCR nativo se salta renglones cortos de las opciones, se lee otra vez con Tesseract.
+    Solo en esos casos: el camino normal (nativo, ~10 ms) no se toca."""
+    if getattr(ocr, "motor", "") != "nativo" or not callable(getattr(ocr, "datos_respaldo", None)):
+        return False
+    tesseract = getattr(ocr, "tesseract", None)
+    if tesseract is None or not getattr(tesseract, "disponible", False):
+        return False
+    if _controles_sin_texto(cajas, controles, zoom):
+        return True
+    if len(cajas) < 4:
+        return True
+    # una grafica o una pregunta de calcular: hay numeros sueltos (los ejes u opciones) y ninguna
+    # opcion con etiqueta; es donde el nativo mas se salta renglones.
+    return _sin_etiquetas_de_opcion(cajas) and _muchos_numeros_sueltos(cajas)
+
+
+def _color_de(imagen):
+    """(fraccion de pixeles con color, caja que los encierra). Sirve para las graficas y fotos (PNG/JPG)."""
+    rgb = imagen.convert("RGB")
+    r, g, b = rgb.split()
+    saturacion = ImageChops.subtract(ImageChops.lighter(ImageChops.lighter(r, g), b),
+                                      ImageChops.darker(ImageChops.darker(r, g), b))
+    hist = saturacion.histogram()
+    total = max(1, rgb.width * rgb.height)
+    fraccion = sum(hist[COLOR_SATURACION:]) / total
+    if fraccion < COLOR_MINIMO:
+        return fraccion, None
+    return fraccion, saturacion.point(lambda v: 255 if v >= COLOR_SATURACION else 0).getbbox()
+
+
+def fraccion_color(imagen):
+    """Cuanto de la imagen es de color (0..1). Una foto o una grafica suele pasar de 1%."""
+    return _color_de(imagen)[0]
+
+
+def _desplazar(cajas, dx, dy):
+    for c in cajas:
+        x0, y0, x1, y1 = c["caja"]
+        c["caja"] = (x0 + dx, y0 + dy, x1 + dx, y1 + dy)
+        c["cx"] += dx
+        c["cy"] += dy
+        c["palabras"] = [(t, x + dx, y + dy, w, h) for t, x, y, w, h in c["palabras"]]
+    return cajas
+
+
+def _leer_color(imagen, zoom, ocr, lado_max):
+    """Recorta la parte con color en su resolucion nativa y la lee SIN invertir (una grafica de color
+    se entiende tal cual). Si el recorte es chico, se sube 2x como todo lo demas."""
+    _, caja = _color_de(imagen)
+    if not caja:
+        return []
+    x0, y0, x1, y1 = caja
+    dx, dy = max(0, x0 - 4), max(0, y0 - 4)
+    recorte = imagen.crop((dx, dy, min(imagen.width, x1 + 4), min(imagen.height, y1 + 4)))
+    if recorte.width < 8 or recorte.height < 8:
+        return []
+    escala = escala_para_ocr(recorte, zoom, lado_max)
+    gris = ImageOps.autocontrast(ImageOps.grayscale(recorte), cutoff=1)
+    try:
+        d = ocr.datos(_escalar(gris, escala), 11)
+    except Exception:
+        return []
+    return _desplazar(_cajas_de(d, escala, zoom), dx, dy)
+
+
+def detectar_cajas(img, px, py, zoom, ocr, controles=()):
+    """Lee el texto y lo junta en cajas (una por opcion, aunque esten en columnas).
+    Primero el OCR nativo (rapido). Si se salto opciones (pocas cajas, controles sin texto o numeros
+    sueltos), se apoya en Tesseract; las graficas de color se leen aparte, sin invertirlas."""
+    if ocr is None:
+        return []
+    gris = _gris_para_ocr(img, zoom)
+    lado_max = getattr(ocr, "lado_max", 10000) or 10000
+    escala = escala_para_ocr(img, zoom, lado_max)
+    lecturas = _pasadas(ocr, gris, escala)
     cajas = []
-    for d in buenos:
-        for c in _cajas_de(d, escala, zoom):
-            if not any(_se_enciman(c, otra) for otra in cajas):
-                cajas.append(c)
+    for d, e in lecturas:
+        cajas = _fusionar(cajas, _cajas_de(d, e, zoom))
+
+    # captura grande con texto chico: una segunda pasada al doble (solo con OCR rapido; Tesseract ya se
+    # probo en sus dos modos y otro pase costaria medio segundo)
+    if (escala == 1 and getattr(ocr, "rapido", False) and _escala_cabe(2, img.size, lado_max)
+            and (not cajas or _alto_tipico(lecturas[0][0]) < 12 * max(1.0, zoom))):
+        d2 = _leer_una(ocr, gris, 2)
+        if d2:
+            cajas = _fusionar(cajas, _cajas_de(d2, 2, zoom))
+
+    # graficas y fotos: recorte nativo, 2x si es chico, sin inversion
+    if getattr(ocr, "rapido", False) or len(cajas) < 3:
+        cajas = _fusionar(cajas, _leer_color(img, zoom, ocr, lado_max))
+
+    if _necesita_respaldo(ocr, cajas, controles, zoom):
+        area = img.width * img.height
+        escala_t = 2 if (area <= UMBRAL_CAPTURA_GRANDE and _escala_cabe(2, img.size, 20000)) else 1
+        d3 = ocr.datos_respaldo(_escalar(gris, escala_t), 11)
+        if d3:
+            log.debug("OCR: respaldo Tesseract (%d cajas antes)", len(cajas))
+            cajas = _fusionar(cajas, _cajas_de(d3, escala_t, zoom))
 
     if len(cajas) > MAX_CAJAS:
         cajas.sort(key=lambda c: (c["cx"] - px) ** 2 + (c["cy"] - py) ** 2)

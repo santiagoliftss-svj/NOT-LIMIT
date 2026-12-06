@@ -14,6 +14,8 @@ _COLUMNAS = ["level", "page_num", "block_num", "par_num", "line_num", "word_num"
 
 class OCRNativo:
     modos = (11,)          # Windows OCR no tiene modos de pagina: una sola lectura basta
+    rapido = True
+    lado_max = 10000        # (OcrEngine.max_image_dimension; se vuelve a leer del API si se puede)
 
     def __init__(self, idioma="spa"):
         self.idioma = idioma
@@ -27,6 +29,7 @@ class OCRNativo:
                 self._tags.setdefault(codigo, tag)
             if self._tags:
                 self._winocr = winocr
+                self.lado_max = int(getattr(winocr.OcrEngine, "max_image_dimension", 10000) or 10000)
         except Exception:    # sin winocr, sin winrt o sin paquetes de idioma: no hay OCR nativo
             pass
 

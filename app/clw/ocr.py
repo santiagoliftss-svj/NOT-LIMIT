@@ -1,6 +1,7 @@
-"""Lectura de texto en pantalla: OCR nativo de Windows y, si no hay, tesseract.exe (viene dentro de la app).
+"""Lectura de texto en pantalla: OCR nativo (Windows.Media.Ocr en Windows, Vision en Mac) y, si no hay,
+tesseract.exe (viene dentro de la app).
 
-Las dos formas devuelven lo mismo (las columnas del TSV de Tesseract) y comparten la lista de 'modos' de
+Las tres formas devuelven lo mismo (las columnas del TSV de Tesseract) y comparten la lista de 'modos' de
 lectura que usa el motor. Con CLW_OCR=tesseract (o =nativo) se puede forzar una para comparar.
 """
 
@@ -90,17 +91,24 @@ class OCR:
         self.tesseract = _Tesseract(idioma)     # respaldo, y el que lee los numeros de los ejes
         self.nativo = None
         elegido = (os.environ.get("CLW_OCR") or "").strip().lower()
-        if plataforma.WINDOWS and elegido != "tesseract":
+        if elegido != "tesseract":
+            nativo = None
             try:
-                from .ocr_nativo import OCRNativo
-                nativo = OCRNativo(idioma)
-                # sin el paquete de espanol de Windows se usa Tesseract (que si lo trae); si tampoco hay
-                # Tesseract, el nativo con el idioma que tenga es mejor que nada
-                if nativo.disponible and (idioma in nativo.idiomas() or not self.tesseract.disponible):
-                    self.nativo = nativo
+                if plataforma.WINDOWS:
+                    from .ocr_nativo import OCRNativo
+                    nativo = OCRNativo(idioma)
+                elif plataforma.MAC:
+                    from .ocr_mac import OCRVision
+                    nativo = OCRVision(idioma)
             except Exception:
-                pass
+                nativo = None
+            # sin el paquete de idioma nativo se usa Tesseract (que si lo trae); si tampoco hay
+            # Tesseract, el nativo con el idioma que tenga es mejor que nada
+            if nativo is not None and nativo.disponible and (idioma in nativo.idiomas() or not self.tesseract.disponible):
+                self.nativo = nativo
         self.motor = "nativo" if self.nativo is not None else "tesseract"
+        self.rapido = bool(self.nativo is not None and getattr(self.nativo, "rapido", True))
+        self.lado_max = getattr(self.nativo, "lado_max", 10000) if self.nativo is not None else 10000
         self.modos = self.nativo.modos if self.nativo is not None else self.tesseract.modos
 
     @property
@@ -133,6 +141,16 @@ class OCR:
         if self.nativo is not None:
             return self.nativo.datos(imagen, psm, solo)
         return self.tesseract.datos(imagen, psm, solo)
+
+    def datos_respaldo(self, imagen, psm=11, solo=None):
+        """Una segunda lectura con Tesseract, para cuando el OCR nativo se salta renglones cortos
+        (por ejemplo, las opciones de una pregunta). Devuelve None si no hay nativo o no hay Tesseract."""
+        if self.nativo is None or not self.tesseract.disponible:
+            return None
+        try:
+            return self.tesseract.datos(imagen, psm, solo)
+        except Exception:
+            return None
 
 
 def _parsear_tsv(texto):

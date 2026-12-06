@@ -274,8 +274,10 @@ class Bot:
         region = ub.region
         recorte = img.crop(region)
         cpx, cpy = px - region[0], py - region[1]
-        cajas, campos = cerebro.leer(recorte, cpx, cpy, zoom, self.ocr)
+        # (los controles de la pagina van antes del OCR: si hay circulos/casillas que el OCR nativo
+        # no alcanzo a leer, se apoya en Tesseract)
         controles = self._controles(left, top, region, (left + px, top + py))
+        cajas, campos = cerebro.leer(recorte, cpx, cpy, zoom, self.ocr, controles)
         plano = cerebro.plano_de(recorte, cajas, zoom, self.ocr)
         t_ubicar = time.time() - t0
         self._cancelado()

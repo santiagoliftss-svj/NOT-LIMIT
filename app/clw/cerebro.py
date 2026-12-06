@@ -358,10 +358,14 @@ def _b64(im):
     return base64.standard_b64encode(datos).decode("ascii"), tipo
 
 
-def _escala(w, h, lado=1568, tokens=1560):
-    """Escala para la IA contando el margen de las reglas."""
+def _escala(w, h, lado=1568, tokens=1560, ampliar=False):
+    """Escala para la IA contando el margen de las reglas. Con 'ampliar' (preguntas con imagen o
+    grafica de color) se deja mas detalle: hasta 2048 px de lado y, si es chica, se sube 1.5x."""
     s = motor.factor_para_ia(w + REGLA, h + REGLA, lado, tokens)
-    return min(1.0, s)
+    s = min(1.0, s)
+    if ampliar and s >= 1.0 and max(w, h) < 900:
+        return 1.5
+    return s
 
 
 NARANJA = (235, 110, 0)
@@ -390,8 +394,12 @@ def _es_opcion(c):
 def preparar_imagen(img, campos=(), puntero=None, lado=1568, tokens=1560, cajas=(), controles=()):
     """(b64, mime, s, (w, h)): la imagen reducida para la IA, con reglas, puntero y etiquetas:
     numero azul junto a cada opcion corta (su id), C# morado en cada campo detectado y A# naranja en cada control
-    que la pagina dice que es (campo, casilla, circulo, menu)."""
-    s = _escala(img.width, img.height, lado, tokens)
+    que la pagina dice que es (campo, casilla, circulo, menu).
+    Si la pregunta trae una imagen o grafica de color, se manda con mas detalle (2048 px y 1.5x si es chica)."""
+    colorida = motor.fraccion_color(img) >= 0.01
+    if colorida:      # (el detalle de una grafica o un PNG importa mas que ahorrar unos pixeles)
+        lado, tokens = max(lado, 2048), max(tokens, 2600)
+    s = _escala(img.width, img.height, lado, tokens, ampliar=colorida)
     tam = (max(1, int(img.width * s)), max(1, int(img.height * s)))
     im = img.resize(tam, Image.LANCZOS) if s != 1.0 else img.copy()
     dib = ImageDraw.Draw(im)
@@ -597,7 +605,7 @@ def ubicar(img, px, py, preguntar, zoom=1.0):
 
 # ================================================================ leer de cerca
 
-def leer(img, px, py, zoom, ocr):
+def leer(img, px, py, zoom, ocr, controles=()):
     """OCR y campos para escribir de una imagen (ya recortada)."""
     import threading
     rects = {}
@@ -618,7 +626,7 @@ def leer(img, px, py, zoom, ocr):
     cajas = []
     if ocr is not None and getattr(ocr, "disponible", False):
         try:
-            cajas = motor.detectar_cajas(img, px, py, zoom, ocr)
+            cajas = motor.detectar_cajas(img, px, py, zoom, ocr, controles)
         except Exception:
             cajas = []
     hilo.join()

@@ -1,5 +1,13 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.17.0 (lee mejor las opciones, OCR nativo también en Mac y gráficas con más detalle)**
+
+- **Si el OCR de Windows se salta renglones, Tesseract los completa.** Windows.Media.Ocr a veces lee el círculo de una opción pero no su texto (sobre todo renglones cortos como "A) y = 2x + 3"). Ahora, cuando devuelve pocas cajas, cuando la página dice que hay círculos/casillas sin texto encima o cuando hay números sueltos de una gráfica, se hace **una segunda lectura con Tesseract** y se juntan las cajas en su lugar. El camino normal (OCR nativo, unos milisegundos) no cambia.
+- **Mac lee con el OCR de Apple (Vision).** Usa `VNRecognizeTextRequest` (con `pyobjc-framework-Vision`) y devuelve el mismo formato que Windows y Tesseract, con la caja de cada palabra. Si una Mac no tiene ese idioma, Tesseract sigue siendo el respaldo. Es mucho más rápido que arrancar Tesseract en cada pregunta.
+- **La captura se amplía solo cuando hace falta.** Antes se duplicaba siempre que el zoom era menor a 1.5; ahora solo si la captura es chica (el texto suele venir chico) y respetando el tope de 10 000 px del OCR de Windows. Una pantalla de 1920×1080 ya no se duplica: se lee en una fracción del tiempo y sin perder texto.
+- **Gráficas y preguntas con imagen (PNG/JPG) con más detalle.** La parte con color se recorta en su resolución nativa y se lee **sin invertirla** (a 2× si es chica), así los números y etiquetas de una gráfica de color no se pierden. Para la IA, una pregunta con imagen o gráfica de color se manda con más detalle (hasta 2048 px de lado y 1.5× si es chica).
+- Las pruebas quedan completas (252/252) con el OCR nativo y con Tesseract; la autoprueba se mantiene igual que en 2.16.0.
+
 **Nuevo en 2.16.0 (OCR nativo de Windows, más rápido y sin cargar Tesseract)**
 
 - **La pantalla se lee con el OCR de Windows** (`Windows.Media.Ocr`, con `winocr` + Pillow): no hay que cargar `tesseract.exe` ni esperar a que arranque en cada pregunta. En las pruebas de la app tarda ~0.03 s por imagen (antes era varias veces más).

@@ -435,7 +435,7 @@ def prueba_bot_casillas_y_revision_corrige_la_que_falto():
             {"hacer": "clic", "en": 1, "texto": "2"}, {"hacer": "clic", "en": 5}]},   # 5 = Siguiente: NO
         revisar=revisar)
     b, c = _bot(cli, p)
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: (cajas, []), motor__capturar_zona=p.foto):
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): (cajas, []), motor__capturar_zona=p.foto):
         b.contestar(p.img.copy(), 0, 0, 150, 125, 1.0)
     ys = [c[2] for c in p.clics()]
     assert any(115 <= y <= 140 for y in ys) and any(235 <= y <= 260 for y in ys), p.log      # el 2 y el 7
@@ -457,7 +457,7 @@ def prueba_gemini_ubica_y_revisa_con_el_ligero():
     b, c = _bot(cli, p)
     c.poner_clave("gemini", "AIza-x")
     c["modelo"] = "gemini-flash-latest"
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: (cajas, []), motor__capturar_zona=p.foto):
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): (cajas, []), motor__capturar_zona=p.foto):
         b.contestar(p.img.copy(), 0, 0, 150, 125, 1.0)
     assert cli.modelos == [("UBICAR", "gemini-flash-lite-latest"), ("CONTESTAR", "gemini-flash-latest"),
                            ("REVISAR", "gemini-flash-lite-latest")], cli.modelos
@@ -472,7 +472,7 @@ def prueba_bot_numerica_piensa_mas_y_escribe():
         contestar=lambda t: {"tipo": "numerica", "pasos": "150/2=75", "respuesta": "75",
                              "acciones": [{"hacer": "escribir", "en": "C0", "texto": "75"}]})
     b, c = _bot(cli, p)
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: (cajas, campos), motor__capturar_zona=p.foto):
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): (cajas, campos), motor__capturar_zona=p.foto):
         b.contestar(p.img.copy(), 0, 0, 150, 50, 1.0)
     assert ("escribe", "75") in p.log, p.log
     assert cli.llamadas[1][1] == "alto", cli.llamadas
@@ -493,7 +493,7 @@ def prueba_si_se_lee_lo_escrito_no_gasta_otra_pregunta():
 
     def ocr_falso(img, px, py, zoom, ocr):        # despues de escribir, en el campo se lee "1910"
         return [caja(5, 5, 80, 30, "1910")] if img.width < 500 else cajas
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: (cajas, campos), motor__capturar_zona=p.foto,
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): (cajas, campos), motor__capturar_zona=p.foto,
                 motor__detectar_cajas=ocr_falso):
         b.contestar(p.img.copy(), 0, 0, 150, 50, 1.0)
     assert ("escribe", "1910") in p.log
@@ -516,7 +516,7 @@ def prueba_bot_audio_no_inventa():
         ubicar=lambda t: {"hay_pregunta": True, "caja": [60, 20, 700, 300], "tipo": "audio_video"},
         contestar=lambda t: {"tipo": "audio_video", "acciones": [], "no_se_puede": "es de audio"})
     b, c = _bot(cli, p)
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: ([], []), motor__capturar_zona=p.foto):
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): ([], []), motor__capturar_zona=p.foto):
         b.contestar(p.img.copy(), 0, 0, 150, 50, 1.0)
     assert p.log == []
     ev = _eventos(b)
@@ -531,7 +531,7 @@ def prueba_bot_si_todo_era_peligroso_solo_avisa_la_respuesta():
         contestar=lambda t: {"tipo": "abierta", "respuesta": "Porque si",
                              "acciones": [{"hacer": "escribir", "en": {"x": 600, "y": 400}, "texto": "Porque si"}]})
     b, c = _bot(cli, p)
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: (cajas, []), motor__capturar_zona=p.foto):
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): (cajas, []), motor__capturar_zona=p.foto):
         b.contestar(p.img.copy(), 0, 0, 150, 125, 1.0)
     assert p.log == [], p.log                      # no escribio en la pagina a lo loco
     ev = _eventos(b)
@@ -660,7 +660,7 @@ def prueba_bot_con_controles_de_la_pagina():
     cli = ClienteFases(ubicar=lambda t: {"hay_pregunta": True, "caja": [0, 0, 1000, 700], "tipo": "opcion_multiple"},
                        contestar=contestar)
     b, c = _bot(cli, p)
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: ([], []), motor__capturar_zona=p.foto):
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): ([], []), motor__capturar_zona=p.foto):
         b.contestar(p.img.copy(), 0, 0, 150, 125, 1.0)
     assert ("preparar",) in p.log
     assert "[A0]" in vistos["t"] and "casilla 'Rojo'" in vistos["t"], vistos["t"][-400:]
@@ -785,7 +785,7 @@ def prueba_si_no_escribio_avisa_la_respuesta_de_la_ia():
         contestar=lambda t: {"tipo": "abierta", "respuesta": "Cervantes",
                              "acciones": [{"hacer": "escribir", "en": {"x": 600, "y": 400}, "texto": "zzz"}]})
     b, c = _bot(cli, p)
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: (cajas, []), motor__capturar_zona=p.foto):
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): (cajas, []), motor__capturar_zona=p.foto):
         b.contestar(p.img.copy(), 0, 0, 150, 125, 1.0)
     assert p.log == [], p.log
     ev = _eventos(b)
@@ -1071,7 +1071,7 @@ def prueba_plan_basico_no_contesta_graficas_solo_avisa():
 
     class Est:
         activa, plan, nombre_plan, motivo, mensaje = True, "basico", "Básico", "ok", ""
-    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr: (cajas, []), motor__capturar_zona=p.foto,
+    with Parche(cerebro__leer=lambda img, px, py, zoom, ocr, controles=(): (cajas, []), motor__capturar_zona=p.foto,
                 licencia__estado=lambda config: Est()):
         b.contestar(p.img.copy(), 0, 0, 150, 125, 1.0)
     assert p.log == [], p.log
