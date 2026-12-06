@@ -254,6 +254,21 @@ def _se_tocan(a, b, margen=0):
                 a[1] + a[3] < b[1] - margen or b[1] + b[3] < a[1] - margen)
 
 
+def _unicos_controles(lista, tol=3.0):
+    """Quita los controles repetidos: Chromium en modo de accesibilidad completa (AXEnhancedUserInterface)
+    a veces entrega el MISMO campo o circulo dos veces, en el mismo lugar. Si no se quitan, una pagina
+    con 7 casillas parece tener 10, la IA ve ids de mas y se escribe en la casilla equivocada."""
+    out = []
+    for c in lista:
+        x, y, w, h = c["marco"]
+        if any(o["rol"] == c["rol"]
+               and abs(o["marco"][0] - x) <= tol and abs(o["marco"][1] - y) <= tol
+               and abs(o["marco"][2] - w) <= tol and abs(o["marco"][3] - h) <= tol for o in out):
+            continue
+        out.append(c)
+    return out
+
+
 def controles(zona, punto=None, limite_nodos=4000, limite_seg=1.6):
     """Controles (campos, casillas, circulos, menus, botones) que caen en 'zona' (x, y, w, h en puntos).
     Devuelve [{'rol', 'tipo', 'etiqueta', 'valor', 'marco'}]."""
@@ -287,6 +302,7 @@ def controles(zona, punto=None, limite_nodos=4000, limite_seg=1.6):
                 pila.extend(reversed(list(hijos)))
             except TypeError:
                 pass
+    out = _unicos_controles(out)
     log.info("ax: %d controles en %d nodos (%.2fs)", len(out), vistos, time.time() - inicio)
     return out[:80]
 
@@ -409,7 +425,7 @@ def _recorrer_pagina(raiz, zona, limite_nodos, limite_seg):
                 pila.extend(reversed(list(hijos)))
             except TypeError:
                 pass
-    return textos, controles, imagenes, vistos
+    return textos, _unicos_controles(controles), imagenes, vistos
 
 
 def pagina(zona, punto=None, limite_nodos=6000, limite_seg=2.0):

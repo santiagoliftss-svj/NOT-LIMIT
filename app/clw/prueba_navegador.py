@@ -695,7 +695,13 @@ def _campos(texto, max_w=300, max_h=90):
             m = re.match(r"(\d+)x(\d+)", t)
             if i.startswith("C") and m and 6 <= int(m.group(1)) <= max_w and 8 <= int(m.group(2)) <= max_h:
                 a.append((i, x, y))
-    return sorted(a, key=lambda t: (round(t[2] / 18), t[1]))
+    a.sort(key=lambda t: (round(t[2] / 18), t[1]))
+    # (la accesibilidad de Mac a veces repite la misma casilla: se cuenta una sola vez por lugar)
+    unicos = []
+    for k in a:
+        if not any(abs(k[1] - u[1]) <= 4 and abs(k[2] - u[2]) <= 4 for u in unicos):
+            unicos.append(k)
+    return unicos
 
 
 def _ids(texto, fragmento, exacto=False):
