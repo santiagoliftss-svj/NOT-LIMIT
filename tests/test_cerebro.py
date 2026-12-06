@@ -859,6 +859,20 @@ def prueba_grafica_tipo_mylab_traza_la_recta_en_su_lugar():
         assert not any(p["hacer"] == "escribir" for p in plan.pasos), plan.pasos      # en una grafica no se escribe
 
 
+def prueba_planear_grafica_prefiere_los_ejes_por_rayitas():
+    """Con el OCR de Vision (Mac Intel) las cajas de los numeros de los ejes daban un plano corrido.
+    Al planear una grafica sin un plano ya calculado, tiene que mandar la lectura por rayitas."""
+    img = Image.new("RGB", (800, 600), "white")
+    datos = {"tipo": "graficar", "respuesta": "y = 2x + 2",
+             "acciones": [{"hacer": "clic", "en": {"gx": 0, "gy": 2}}]}
+    por_cajas = {"x": (1.0, 100.0), "y": (-1.0, 100.0)}                 # el plano corrido
+    por_rayitas = {"x": (2.0, 100.0), "y": (-2.0, 100.0), "rango": {}, "lineas": {}}
+    with Parche(cerebro__ejes=lambda cajas: por_cajas,
+                motor__ejes_del_plano=lambda *a, **k: por_rayitas):
+        plan = cerebro.planear(datos, [], [], 1.0, img, 2.0, ocr=object())
+    assert plan.pasos and plan.pasos[0]["p"] == (100.0, 96.0), plan.pasos   # con las cajas seria (100, 98)
+
+
 def prueba_campo_vacio_no_selecciona_todo():
     img = Image.new("RGB", (900, 650), "white")
     plan = cerebro.planear({"acciones": [{"hacer": "escribir", "en": "C0", "texto": "1910"}]}, CAJAS,

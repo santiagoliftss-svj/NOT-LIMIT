@@ -99,6 +99,18 @@ def prueba_respaldo_si_los_controles_quedaron_sin_texto():
     assert any("Opcion uno" in t for t in _textos(cajas)), _textos(cajas)
 
 
+def prueba_respaldo_si_hay_opciones_de_formula_sin_etiqueta():
+    """ALEKS: opciones chiquitas en cursiva; el nativo lee 3 de 4. Tiene que pedir el respaldo."""
+    img = Image.new("RGB", (600, 400), "white")
+    nativo = OCRFalso(_d([("Parte 1: calcular b2", 20, 10, 300, 18),
+                          ("062=x2+17", 30, 80, 120, 16), ("067=a7-2", 300, 80, 110, 16),
+                          ("0 62=a2-x2", 30, 130, 130, 16)]),
+                       respaldo=_d([("O 62=(a-x)2+h2", 300, 130, 150, 16)]))
+    cajas = motor.detectar_cajas(img, 300, 200, 1.0, nativo)
+    assert nativo.respaldos == 1, nativo.respaldos
+    assert any("(a-x)2+h2" in t for t in _textos(cajas)), _textos(cajas)
+
+
 def prueba_segunda_pasada_si_el_texto_es_chico():
     img = Image.new("RGB", (1920, 1080), "white")   # grande: la primera va a 1x
     ocr = OCRFalso(_d([("chico", 50, 50, 30, 8)]), por_tamano={(3840, 2160): _d([("chico", 100, 100, 60, 16)])})

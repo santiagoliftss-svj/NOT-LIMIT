@@ -589,6 +589,17 @@ def _muchos_numeros_sueltos(cajas, minimo=3):
     return cuenta >= minimo
 
 
+def _muchas_formulas(cajas, minimo=2):
+    """Opciones de formula (con '=' o exponente): el OCR nativo a veces se salta una, sobre todo si son
+    chiquitas y en cursiva (las de ALEKS). Se cuentan para pedir el respaldo de Tesseract."""
+    cuenta = 0
+    for c in cajas:
+        t = str(c.get("texto") or "").strip()
+        if len(t) <= 40 and _letras_de(t) >= 2 and ("=" in t or "²" in t or "^" in t):
+            cuenta += 1
+    return cuenta >= minimo
+
+
 def _necesita_respaldo(ocr, cajas, controles, zoom):
     """Cuando el OCR nativo se salta renglones cortos de las opciones, se lee otra vez con Tesseract.
     Solo en esos casos: el camino normal (nativo, ~10 ms) no se toca."""
@@ -601,9 +612,11 @@ def _necesita_respaldo(ocr, cajas, controles, zoom):
         return True
     if len(cajas) < 4:
         return True
-    # una grafica o una pregunta de calcular: hay numeros sueltos (los ejes u opciones) y ninguna
-    # opcion con etiqueta; es donde el nativo mas se salta renglones.
-    return _sin_etiquetas_de_opcion(cajas) and _muchos_numeros_sueltos(cajas)
+    # una grafica o una pregunta de calcular: hay numeros sueltos (los ejes u opciones) o formulas y
+    # ninguna opcion con etiqueta; es donde el nativo mas se salta renglones.
+    if not _sin_etiquetas_de_opcion(cajas):
+        return False
+    return _muchos_numeros_sueltos(cajas) or _muchas_formulas(cajas)
 
 
 def _color_de(imagen):

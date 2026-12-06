@@ -1,5 +1,11 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.17.1 (las gráficas quedan exactas también en Mac Intel y ALEKS ya no pierde una opción)**
+
+- **Gráficas: primero los números de las rayitas.** En Mac Intel, el OCR de Vision a veces daba las cajas de los números de los ejes un poco corridas y el clic caía unos píxeles fuera del punto. Ahora, cuando hay que calcular el plano de una gráfica, manda la lectura de las rayitas (más exacta) y las cajas del OCR general quedan de respaldo.
+- **ALEKS: el respaldo también se pide cuando hay opciones de fórmula.** Si el OCR nativo lee 3 de las 4 opciones chiquitas en cursiva de una pregunta con fórmulas, se hace la segunda lectura con Tesseract y se recupera la que faltaba. Antes solo se pedía con números sueltos o controles sin texto.
+- Las pruebas quedan completas (255/255) con el OCR nativo y con Tesseract.
+
 **Nuevo en 2.17.0 (lee mejor las opciones, OCR nativo también en Mac y gráficas con más detalle)**
 
 - **Si el OCR de Windows se salta renglones, Tesseract los completa.** Windows.Media.Ocr a veces lee el círculo de una opción pero no su texto (sobre todo renglones cortos como "A) y = 2x + 3"). Ahora, cuando devuelve pocas cajas, cuando la página dice que hay círculos/casillas sin texto encima o cuando hay números sueltos de una gráfica, se hace **una segunda lectura con Tesseract** y se juntan las cajas en su lugar. El camino normal (OCR nativo, unos milisegundos) no cambia.
