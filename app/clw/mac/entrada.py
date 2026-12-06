@@ -419,6 +419,55 @@ def controles_en(left, top, w, h, punto=None):
         return []
 
 
+def _a_pixeles(datos, s):
+    """Las cajas que da mac/ax.py (puntos) a pixeles de la captura, sin tocar el texto.
+    's' se pasa desde el llamador para que toda la respuesta use la misma escala."""
+    out = {}
+    for clave in ("lineas", "controles", "imagenes"):
+        lista = []
+        for c in datos.get(clave, ()) or ():
+            c = dict(c)
+            marco = c.pop("marco", None)
+            if marco is not None:                 # (controles e imagenes: x, y, ancho, alto)
+                x, y, w, h = marco
+                c["caja"] = (x * s, y * s, (x + w) * s, (y + h) * s)
+            else:                                 # (renglones: ya vienen x0, y0, x1, y1)
+                c["caja"] = tuple(v * s for v in c["caja"])
+            lista.append(c)
+        out[clave] = lista
+    return out
+
+
+def pagina(left, top, w, h, punto=None):
+    """Lo que la pagina dice y donde (pixeles): {'lineas', 'controles', 'imagenes'} o None.
+
+    Dentro de LockDown Browser la captura puede salir negra; la accesibilidad de macOS (AX) sigue
+    entregando el enunciado y las opciones de Canvas. Si no hay permiso de Accesibilidad, None."""
+    try:
+        from . import ax
+        s = _escala
+        punto = punto or (left + w / 2, top + h / 2)
+        datos = ax.pagina((left / s, top / s, w / s, h / s), (punto[0] / s, punto[1] / s))
+        return _a_pixeles(datos, s) if datos else None
+    except Exception:
+        return None
+
+
+def texto_pagina(left, top, w, h, punto=None):
+    """Renglones reales de la pagina dentro de la zona (pixeles). Incluye el texto alternativo de las
+    imagenes (en Canvas las formulas suelen ser imagenes con descripcion). [] si no se puede leer."""
+    datos = pagina(left, top, w, h, punto)
+    if not datos:
+        return []
+    lineas = list(datos.get("lineas", ()))
+    for im in datos.get("imagenes", ()):
+        etiqueta = " ".join(str(im.get("etiqueta") or "").split())
+        if etiqueta:
+            lineas.append({"texto": "imagen: " + etiqueta, "caja": im["caja"]})
+    lineas.sort(key=lambda l: (l["caja"][1], l["caja"][0]))
+    return lineas
+
+
 def valor_en(x, y):
     """Lo que muestra el menu o campo que esta en ese punto (pixeles), o None."""
     try:
@@ -470,7 +519,7 @@ def forma_cursor():
 __all__ = ["Cancelado", "tecla_abajo", "boton_izquierdo", "posicion_mouse", "ventana_raiz_en", "clic", "tecla",
            "arrastrar", "mover", "TECLAS", "preparar_accesibilidad", "foco_editable", "controles_en", "que_hay_en",
            "deshacer", "foco_caja", "valor_en", "opciones_en", "menus_por_accesibilidad", "escribir_en",
-           "forma_cursor",
+           "pagina", "texto_pagina", "forma_cursor",
            "eventos_texto", "seleccionar_todo", "escribir", "soltar_ctrl_si_hace_falta", "juego_en_pantalla_completa",
            "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente", "proceso_al_frente",
            "examen_en_lockdown", "U32", "VK_LBUTTON", "VK_RBUTTON", "VK_CONTROL", "VK_ESCAPE", "VK_MENU", "VK_ATAJO"]

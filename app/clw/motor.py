@@ -398,11 +398,98 @@ if sys.platform == "darwin":             # Mac: screencapture, en pixeles reales
     def pantalla_virtual():  # noqa: F811
         return _captura_mac.pantalla_virtual()
 
+    def _etiquetas_a_renglones(datos, ancho):
+        """Las etiquetas de los controles que la pagina NO manda tambien como texto aparte se pasan a
+        renglones, para que la imagen reconstruida las muestre completas. Si ya hay un renglon con ese
+        texto (o pegado al control), solo se quita la etiqueta para no dibujarla dos veces."""
+        lineas = datos.setdefault("lineas", [])
+        planos = [" ".join(str(l.get("texto") or "").split()).lower() for l in lineas]
+        for c in datos.get("controles") or ():
+            etiqueta = " ".join(str(c.get("etiqueta") or "").split())
+            if not etiqueta:
+                continue
+            x0, y0, x1, y1 = c.get("caja") or (0, 0, 0, 0)
+            alto = max(1.0, y1 - y0)
+            et = etiqueta.lower()
+            ya = False
+            for l, t in zip(lineas, planos):
+                if not t or abs(l["caja"][1] - y0) > 0.6 * alto:
+                    continue
+                # (la etiqueta es el renglon, o casi todo el renglon; no una palabra suelta
+                #  metida en otra linea, como "Verdadero" dentro de "¿Verdadero o falso?")
+                if t == et or (et in t and len(et) >= 0.5 * len(t)):
+                    ya = True
+                    break
+            if not ya:
+                # (una linea en el mismo renglon, a la derecha del control, ya trae esa opcion)
+                ya = any(abs(l["caja"][1] - y0) <= 0.6 * alto and l["caja"][0] >= x0 - 4
+                         and l["caja"][0] <= x1 + max(64, 4 * alto) for l in lineas)
+            if ya:
+                c["etiqueta"] = ""
+                continue
+            lineas.append({"texto": etiqueta, "caja": (min(x1 + 6, max(1, ancho - 40)), y0,
+                                                       float(ancho), y1)})
+            planos.append(et)
+            c["etiqueta"] = ""
+        return datos
+
+    def _capturar_pagina_mac(px, py, left, top, w, h, marcar=True):
+        """En Canvas dentro de LockDown Browser la captura puede salir negra. La accesibilidad de macOS
+        (AX) entrega el enunciado, las opciones y los controles: con eso se arma la imagen."""
+        leer = getattr(entrada, "pagina", None)
+        if not callable(leer):
+            return None
+        try:
+            datos = leer(left, top, w, h, (px, py))
+        except Exception as e:
+            log.info("captura por accesibilidad (Mac): %s", e)
+            return None
+        if not datos or not (datos.get("lineas") or datos.get("controles") or datos.get("imagenes")):
+            return None
+        try:
+            datos = _etiquetas_a_renglones(datos, w)
+            log.info("captura por accesibilidad (Mac): %d lineas, %d controles", len(datos.get("lineas") or ()),
+                     len(datos.get("controles") or ()))
+            return _dibujar_pagina(datos, left, top, w, h, px, py, marcar=marcar)
+        except Exception as e:
+            log.info("captura por accesibilidad (Mac): %s", e)
+            return None
+
     def capturar(px, py):  # noqa: F811
-        return _captura_mac.capturar(px, py, TAM_BASE, ARRIBA_BASE)
+        try:
+            img, left, top = _captura_mac.capturar(px, py, TAM_BASE, ARRIBA_BASE)
+        except Exception:
+            if not _en_lockdown():
+                raise
+            # sin permiso de Grabacion de pantalla (o con la ventana protegida) no hay foto:
+            # la accesibilidad de macOS arma la pagina en la misma zona
+            left, top, w, h = _captura_mac.zona_de(px, py, TAM_BASE, ARRIBA_BASE)
+            armada = _capturar_pagina_mac(px, py, left, top, w, h)
+            if armada is None:
+                raise
+            log.info("captura por accesibilidad (Mac) sin foto de la pantalla")
+            return armada, left, top
+        if _en_lockdown() and _casi_negro(img):
+            armada = _capturar_pagina_mac(px, py, left, top, img.width, img.height)
+            if armada is not None:
+                return armada, left, top
+        return img, left, top
 
     def capturar_zona(left, top, w, h):  # noqa: F811
-        return _captura_mac.capturar_zona(left, top, w, h)
+        try:
+            img = _captura_mac.capturar_zona(left, top, w, h)
+        except Exception:
+            if not _en_lockdown():
+                raise
+            armada = _capturar_pagina_mac(left + w // 2, top + h // 2, left, top, w, h, marcar=False)
+            if armada is None:
+                raise
+            return armada
+        if _en_lockdown() and _casi_negro(img):
+            armada = _capturar_pagina_mac(left + w // 2, top + h // 2, left, top, w, h, marcar=False)
+            if armada is not None:
+                return armada
+        return img
 
 
 # ================================================================ OCR (texto en pantalla)
@@ -458,8 +545,10 @@ def _cajas_de(d, escala, zoom):
     return [c for c in cajas if LETRAS.search(c["texto"])]
 
 
-def _gris_para_ocr(img, zoom=1.0):
-    """Gris con contraste, invirtiendo solo las zonas oscuras (el OCR lee mejor negro sobre blanco)."""
+def _gris_para_ocr(img, zoom=1.0, cutoff=1):
+    """Gris con contraste, invirtiendo solo las zonas oscuras (el OCR lee mejor negro sobre blanco).
+    cutoff: cuanto de los extremos se recorta al normalizar (ver detectar_cajas: en Mac es menor para
+    no borrar el texto fino de las tarjetas oscuras de Canvas)."""
     gris = ImageOps.grayscale(img)
     # zonas oscuras se invierten (el OCR lee mejor negro sobre blanco), zona por zona:
     # asi sirve aunque la pantalla tenga partes claras y oscuras al mismo tiempo
@@ -471,7 +560,7 @@ def _gris_para_ocr(img, zoom=1.0):
         claras = fondo_por_zonas(gris, max(12, int(16 * zoom))).point(lambda v: 255 if v >= 150 else 0)
         oscuras = ImageChops.subtract(oscuras, claras)
         gris = Image.composite(ImageOps.invert(gris), gris, oscuras.filter(ImageFilter.MaxFilter(3)))
-    return ImageOps.autocontrast(gris, cutoff=1)
+    return ImageOps.autocontrast(gris, cutoff=cutoff)
 
 
 UMBRAL_CAPTURA_GRANDE = 1_200_000      # ~1366x900: de ahi para arriba el 2x ya no ayuda y cuesta 4x
@@ -674,7 +763,9 @@ def detectar_cajas(img, px, py, zoom, ocr, controles=()):
     sueltos), se apoya en Tesseract; las graficas de color se leen aparte, sin invertirlas."""
     if ocr is None:
         return []
-    gris = _gris_para_ocr(img, zoom)
+    # (en Mac se recorta menos: en Canvas las opciones van en tarjetas oscuras y el texto fino es
+    # menos del 1% de la captura; con cutoff=1 se volvia todo negro y se perdian los incisos)
+    gris = _gris_para_ocr(img, zoom, 0.1 if getattr(ocr, "es_mac", False) else 1)
     lado_max = getattr(ocr, "lado_max", 10000) or 10000
     escala = escala_para_ocr(img, zoom, lado_max)
     lecturas = _pasadas(ocr, gris, escala)

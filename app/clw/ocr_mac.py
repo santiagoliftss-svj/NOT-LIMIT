@@ -28,6 +28,7 @@ def _caja(rect):
 class OCRVision:
     modos = (11,)          # Vision no tiene modos de pagina: una sola lectura basta
     rapido = True
+    es_mac = True           # (el motor ajusta el contraste de la captura para Canvas en Mac)
     lado_max = 10000        # (Vision no tiene un tope publicado; se usa el mismo de Windows)
 
     def __init__(self, idioma="spa"):

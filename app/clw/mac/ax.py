@@ -27,6 +27,8 @@ NO_EDITABLES = {"AXWebArea", "AXWindow", "AXApplication", "AXScrollArea", "AXBut
 INTERACTIVOS = {"AXTextField": "campo", "AXTextArea": "campo", "AXSearchField": "campo", "AXComboBox": "menu",
                 "AXPopUpButton": "menu", "AXMenuButton": "menu", "AXRadioButton": "circulo", "AXCheckBox": "casilla",
                 "AXButton": "boton", "AXSlider": "deslizador", "AXIncrementor": "numero"}
+# (texto de la pagina: es lo que un lector de pantalla leeria de un quiz de Canvas)
+ROLES_TEXTO = {"AXStaticText", "AXHeading", "AXLink"}
 _activadas = {}
 
 
@@ -144,7 +146,13 @@ def preparar(x, y):
         return True
     try:
         app = _con_tiempo(AX.AXUIElementCreateApplication(pid))
-        AX.AXUIElementSetAttributeValue(app, "AXManualAccessibility", True)
+        # Chromium/CEF (Chrome, Edge, Respondus LockDown Browser) prende su arbol con
+        # AXManualAccessibility; WebKit (Safari) y varias apps nativas con AXEnhancedUserInterface.
+        for atributo in ("AXManualAccessibility", "AXEnhancedUserInterface"):
+            try:
+                AX.AXUIElementSetAttributeValue(app, atributo, True)
+            except Exception:
+                pass
     except Exception:
         pass
     _activadas[pid] = time.time()
@@ -281,6 +289,164 @@ def controles(zona, punto=None, limite_nodos=4000, limite_seg=1.6):
                 pass
     log.info("ax: %d controles en %d nodos (%.2fs)", len(out), vistos, time.time() - inicio)
     return out[:80]
+
+
+def _estado(nodo):
+    """'marcado' / 'sin marcar' de un circulo o casilla, leido de su AXValue (1/0 en los navegadores)."""
+    v = _attr(nodo, "AXValue")
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return "marcado" if int(v) else "sin marcar"
+    texto = _texto(v, 20).lower()
+    if texto in ("1", "true", "yes", "si", "sí", "on", "marcado"):
+        return "marcado"
+    if texto in ("0", "false", "no", "off", "sin marcar"):
+        return "sin marcar"
+    return ""
+
+
+def _adentro(caja, otra, margen=2):
+    return (caja[0] >= otra[0] - margen and caja[1] >= otra[1] - margen
+            and caja[2] <= otra[2] + margen and caja[3] <= otra[3] + margen)
+
+
+def _agrupar_textos(elementos):
+    """Renglones de texto (sin repetidos) a partir de los AXStaticText de la pagina.
+
+    Chromium a veces entrega el mismo texto anidado (Texto dentro de Texto) o parte un renglon en
+    pedacitos; se quitan los repetidos y se juntan los pedacitos de la misma linea, igual que en Windows."""
+    items = sorted(elementos, key=lambda e: (e["caja"][1], e["caja"][0]))
+    limpios = []
+    for e in items:
+        x0, y0, x1, y1 = e["caja"]
+        repetido = False
+        quitar = []
+        for o in limpios[-200:]:
+            if o["texto"] == e["texto"] and abs(o["caja"][1] - y0) <= 2 and abs(o["caja"][0] - x0) <= 2:
+                repetido = True
+            elif not o["texto"] or not e["texto"]:
+                continue
+            elif e["texto"] in o["texto"] and _adentro(e["caja"], o["caja"]):
+                repetido = True                 # (el hijo esta dentro del padre: mismo texto)
+            elif o["texto"] in e["texto"] and _adentro(o["caja"], e["caja"]):
+                quitar.append(o)                # (el padre trae el texto completo)
+        for o in quitar:
+            try:
+                limpios.remove(o)
+            except ValueError:
+                pass
+        if not repetido:
+            limpios.append(e)
+    lineas = []
+    for e in limpios:
+        x0, y0, x1, y1 = e["caja"]
+        alto = max(1, y1 - y0)
+        for linea in reversed(lineas[-120:]):
+            lx0, ly0, lx1, ly1 = linea["caja"]
+            lalto = max(1, ly1 - ly0)
+            if min(y1, ly1) - max(y0, ly0) <= 0.45 * min(alto, lalto):
+                continue
+            hueco = max(0, max(lx0, x0) - min(lx1, x1))
+            if hueco <= max(24, 2 * max(alto, lalto)):
+                linea["piezas"].append(e)
+                linea["caja"] = (min(lx0, x0), min(ly0, y0), max(lx1, x1), max(ly1, y1))
+                break
+        else:
+            lineas.append({"piezas": [e], "caja": e["caja"]})
+    for linea in lineas:
+        linea["piezas"].sort(key=lambda e: e["caja"][0])
+        linea["texto"] = " ".join(p["texto"] for p in linea["piezas"])
+    lineas.sort(key=lambda l: (l["caja"][1], l["caja"][0]))
+    return [{"texto": l["texto"], "caja": l["caja"]} for l in lineas if l["texto"]]
+
+
+def _raiz_pagina(el):
+    """La parte de la ventana que es la pagina (AXWebArea/AXScrollArea), para no leer las pestañas ni
+    la barra del navegador. Si no se encuentra, se usa la ventana completa (como en Windows)."""
+    actual, web = el, None
+    for _ in range(14):
+        if actual is None:
+            break
+        rol = _texto(_attr(actual, "AXRole"))
+        if rol in ("AXWebArea", "AXScrollArea"):
+            web = actual
+        if rol in ("AXWindow", "AXApplication"):
+            break
+        actual = _attr(actual, "AXParent")
+    return _con_tiempo(web if web is not None else _ventana_de(el))
+
+
+def _recorrer_pagina(raiz, zona, limite_nodos, limite_seg):
+    """Recorre el arbol y devuelve (textos, controles, imagenes, nodos vistos) dentro de 'zona'."""
+    inicio = time.time()
+    textos, controles, imagenes = [], [], []
+    pila, vistos = [raiz], 0
+    while pila and vistos < limite_nodos and time.time() - inicio < limite_seg:
+        nodo = pila.pop()
+        vistos += 1
+        rol = _texto(_attr(nodo, "AXRole"))
+        marco = _marco(nodo)
+        if (marco is not None and not _se_tocan(marco, zona, 4)
+                and rol not in ("AXWindow", "AXScrollArea", "AXWebArea")):
+            continue                             # fuera de la pregunta (y todo lo de adentro tambien)
+        if marco is not None and _se_tocan(marco, zona):
+            if rol in ROLES_TEXTO:
+                texto = " ".join(_texto(_attr(nodo, "AXValue"), 500).split()) or _etiqueta(nodo)
+                if texto:
+                    # (_marco da (x, y, ancho, alto); los renglones usan (x0, y0, x1, y1))
+                    textos.append({"texto": texto, "caja": (marco[0], marco[1],
+                                                             marco[0] + marco[2], marco[1] + marco[3])})
+            elif rol in INTERACTIVOS:
+                if _attr(nodo, "AXEnabled") is not False:
+                    controles.append({"rol": rol, "tipo": INTERACTIVOS[rol], "etiqueta": _etiqueta(nodo),
+                                       "valor": _texto(_attr(nodo, "AXValue"), 60),
+                                       "estado": _estado(nodo) if rol in ("AXRadioButton", "AXCheckBox") else "",
+                                       "marco": marco})
+            elif rol == "AXImage" and marco[2] >= 40 and marco[3] >= 30:
+                imagenes.append({"etiqueta": _etiqueta(nodo), "marco": marco})
+        hijos = _attr(nodo, "AXChildren")
+        if hijos:
+            try:
+                pila.extend(reversed(list(hijos)))
+            except TypeError:
+                pass
+    return textos, controles, imagenes, vistos
+
+
+def pagina(zona, punto=None, limite_nodos=6000, limite_seg=2.0):
+    """Lo que la pagina dice y donde, sin mirar los pixeles (Canvas dentro de LockDown Browser).
+
+    Devuelve {'lineas', 'controles', 'imagenes'} con las mismas formas que uia.pagina en Windows, en
+    puntos de pantalla. Las lineas son el texto del enunciado/opciones (AXStaticText) y las imagenes
+    llevan su texto alternativo (las formulas de Canvas suelen ser imagenes con descripcion)."""
+    if AX is None:
+        return None
+    x, y, w, h = zona
+    punto = punto or (x + w / 2, y + h / 2)
+    textos, controles, imagenes, vistos = [], [], [], 0
+    inicio = time.time()
+    # el arbol de Chromium/CEF no existe hasta que se pide: en la primera pregunta tras prenderlo
+    # puede tardar unos milisegundos. Se reintenta una vez, como en Windows (uia.pagina).
+    for intento in (0, 1):
+        try:
+            preparar(*punto)
+        except Exception:
+            pass
+        el = elemento_en(*punto)                # (despues de prenderlo, para que el arbol ya exista)
+        if el is not None:
+            textos, controles, imagenes, vistos = _recorrer_pagina(
+                _raiz_pagina(el), zona, limite_nodos, limite_seg)
+            if textos or controles or imagenes:
+                break
+        elif not confiable():
+            break                              # (sin permiso de Accesibilidad no hay arbol que esperar)
+        if intento == 0:
+            time.sleep(0.08)
+    lineas = _agrupar_textos(textos)
+    log.info("ax pagina: %d lineas, %d controles, %d imagenes (%d nodos, %.2fs)",
+             len(lineas), len(controles), len(imagenes), vistos, time.time() - inicio)
+    if not lineas and not controles and not imagenes:
+        return None
+    return {"lineas": lineas, "controles": controles[:80], "imagenes": imagenes[:40]}
 
 
 def _foco_crudo():

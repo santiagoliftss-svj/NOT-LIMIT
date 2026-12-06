@@ -1,5 +1,14 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.17.3 (Canvas LMS en Mac: lectura completa, también dentro de LockDown Browser)**
+
+- **Canvas en Mac: se lee la página de verdad, no solo los píxeles.** Cuando macOS da el permiso de Accesibilidad, NO LIMIT le pregunta a la página el enunciado, los incisos, las opciones y el texto alternativo de las imágenes (donde Canvas suele poner las fórmulas), y se lo manda a la IA junto con la captura. Se quitan los textos repetidos y se juntan los pedazos de un mismo renglón.
+- **LockDown Browser en Mac: si la captura sale negra (o no hay permiso de Grabación de pantalla), la imagen se arma con la accesibilidad.** NO LIMIT reconstruye la pregunta (texto, círculos, casillas y campos) en el mismo lugar, y los clics caen donde deben. También se pide a Chromium/CEF (Chrome, Edge, LockDown) y a WebKit (Safari) que prendan su árbol de accesibilidad.
+- **Opción múltiple en tarjetas oscuras de Canvas: ya no se pierden los incisos.** La normalización de contraste recortaba el 1% de los extremos y, cuando el texto fino era menos que eso, dejaba negras las opciones. En Mac se recorta 0.1% y se leen completas.
+- **Retina sin inflar:** una captura de 2x se lee tal cual y una de 1x con texto chico se lee al doble, sin pasar el tope de Vision.
+- **Aviso correcto en Mac:** si dentro de LockDown no se puede leer ni por captura ni por accesibilidad, ahora pide los permisos de Accesibilidad y Grabación de pantalla (antes decía "como administrador", que es de Windows).
+- Las pruebas quedan completas (268/268), incluidas pruebas de Canvas con enunciado, cuatro incisos, fórmula `2x + 5 = 17` y ejes de una gráfica, en pantalla normal y Retina.
+
 **Nuevo en 2.17.2 (las gráficas quedan exactas también en Mac Intel y ALEKS ya no pierde una opción)**
 
 - **Gráficas: primero los números de las rayitas.** En Mac Intel, el OCR de Vision a veces daba las cajas de los números de los ejes un poco corridas y el clic caía unos píxeles fuera del punto. Ahora, cuando hay que calcular el plano de una gráfica, manda la lectura de las rayitas (más exacta) y las cajas del OCR general quedan de respaldo.

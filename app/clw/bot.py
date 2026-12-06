@@ -10,7 +10,7 @@ import traceback
 import uuid
 from datetime import datetime
 
-from . import cerebro, entrada, licencia, motor, rutas
+from . import cerebro, entrada, licencia, motor, plataforma, rutas
 from .escucha import EscuchaCtrlClic
 from .ocr import OCR
 from .proveedores import ClienteIA, ErrorIA, PROVEEDORES, buscar_modelo
@@ -262,9 +262,13 @@ class Bot:
         if not ub.hay:
             log.info("ubicar: sin pregunta | %s", ub.salida[:200])
             oculta = motor.casi_negra(img) and bool(self._accesibilidad("examen_en_lockdown"))
-            self._emitir("actividad", "LockDown oculta la pantalla y no pude leerla. Abre NO LIMIT como "
-                         "administrador." if oculta else "No vi ninguna pregunta ahí",
-                         "error" if oculta else "info")
+            if oculta and plataforma.MAC:
+                aviso = ("LockDown oculta la pantalla y no pude leerla. Da a NO LIMIT los permisos de "
+                         "Accesibilidad y de Grabación de pantalla.")
+            else:
+                aviso = ("LockDown oculta la pantalla y no pude leerla. Abre NO LIMIT como administrador."
+                         if oculta else "No vi ninguna pregunta ahí")
+            self._emitir("actividad", aviso, "error" if oculta else "info")
             return None
         lic = licencia.estado(self.config)
         if lic.plan == "basico" and ub.tipo in licencia.TIPOS_SOLO_PRO:
@@ -388,8 +392,9 @@ class Bot:
         return out[:60]
 
     def _texto_pagina(self, left, top, region, punto, s):
-        """En LockDown Browser la captura sale negra: se le da a la IA el texto real de la pagina, con
-        coordenadas en pixeles de la imagen (ya escaladas por 's'), para que no dependa solo de los pixeles."""
+        """Se le da a la IA el texto real de la pagina, con coordenadas en pixeles de la imagen (ya
+        escaladas por 's'), para que no dependa solo de los pixeles. Hace falta dentro de LockDown
+        Browser (la captura sale negra) y en Mac se manda siempre que la accesibilidad lo entregue."""
         f = getattr(self.acciones, "texto_pagina", None)
         if not f:
             return ""
@@ -402,7 +407,7 @@ class Bot:
             return ""
         if not lineas:
             return ""
-        filas = ["", "TEXTO REAL DE LA PANTALLA (la ventana del examen no sale en capturas). "
+        filas = ["", "TEXTO REAL DE LA PANTALLA (lo que la pagina dice de si misma). "
                      "Coordenadas en pixeles de la imagen:"]
         for linea in lineas[:160]:
             a, b, c, d = linea["caja"]

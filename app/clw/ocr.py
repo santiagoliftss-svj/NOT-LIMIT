@@ -106,6 +106,7 @@ class OCR:
             # Tesseract, el nativo con el idioma que tenga es mejor que nada
             if nativo is not None and nativo.disponible and (idioma in nativo.idiomas() or not self.tesseract.disponible):
                 self.nativo = nativo
+        self.es_mac = bool(plataforma.MAC)
         self.motor = "nativo" if self.nativo is not None else "tesseract"
         self.rapido = bool(self.nativo is not None and getattr(self.nativo, "rapido", True))
         self.lado_max = getattr(self.nativo, "lado_max", 10000) if self.nativo is not None else 10000

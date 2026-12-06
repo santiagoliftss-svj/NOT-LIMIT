@@ -62,6 +62,18 @@ def capturar_zona(left, top, w, h):
     return img.crop((dx, dy, dx + int(w), dy + int(h)))
 
 
+def zona_de(px, py, tam, arriba):
+    """(left, top, w, h) en pixeles de la zona que se captura, sin sacar la foto.
+
+    Sirve cuando 'screencapture' no puede (sin permiso de Grabacion de pantalla): la accesibilidad
+    de macOS arma la pagina en ese mismo rectangulo."""
+    s = entrada.escala_actual()
+    x, y = px / s, py / s
+    pantalla, _ = entrada.pantalla_en(x, y)
+    left, top, w, h = zona(x, y, pantalla, tam, arriba)
+    return int(round(left * s)), int(round(top * s)), int(round(w * s)), int(round(h * s))
+
+
 def capturar(px, py, tam, arriba):
     """(imagen, left, top) en pixeles, como en Windows."""
     s = entrada.escala_actual()
