@@ -1,10 +1,11 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
-**Nuevo en 2.17.1 (las gráficas quedan exactas también en Mac Intel y ALEKS ya no pierde una opción)**
+**Nuevo en 2.17.2 (las gráficas quedan exactas también en Mac Intel y ALEKS ya no pierde una opción)**
 
 - **Gráficas: primero los números de las rayitas.** En Mac Intel, el OCR de Vision a veces daba las cajas de los números de los ejes un poco corridas y el clic caía unos píxeles fuera del punto. Ahora, cuando hay que calcular el plano de una gráfica, manda la lectura de las rayitas (más exacta) y las cajas del OCR general quedan de respaldo.
 - **ALEKS: el respaldo también se pide cuando hay opciones de fórmula.** Si el OCR nativo lee 3 de las 4 opciones chiquitas en cursiva de una pregunta con fórmulas, se hace la segunda lectura con Tesseract y se recupera la que faltaba. Antes solo se pedía con números sueltos o controles sin texto.
-- Las pruebas quedan completas (255/255) con el OCR nativo y con Tesseract.
+- **b² ya no se confunde con c².** Cuando la misma fórmula aparece en dos partes de la pregunta (Parte 1 y Parte 3 de ALEKS) y el OCR pierde el lado izquierdo, el id que dio la IA ya no se cambia a la caja de la otra parte: solo se corrige entre cajas que traen la misma variable.
+- Las pruebas quedan completas (256/256) con el OCR nativo y con Tesseract.
 
 **Nuevo en 2.17.0 (lee mejor las opciones, OCR nativo también en Mac y gráficas con más detalle)**
 

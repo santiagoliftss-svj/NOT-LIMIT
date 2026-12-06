@@ -850,7 +850,9 @@ def _opciones_de(t, desde, hasta):
         return []
 
     def vale(tx):
-        return len(_norm(tx).strip(" .:")) >= 2
+        n = _norm(tx).strip(" .:")
+        # (un circulito solo, como "O", tambien es una opcion: es el radio que se pica)
+        return len(n) >= 2 or bool(re.fullmatch(r"[o0©]", n))
 
     cand = [(int(i), x, y) for i, x, y, tx in lin
             if i.isdigit() and y0 + 12 < y < y1 - 12 and x < 900 and vale(tx)]

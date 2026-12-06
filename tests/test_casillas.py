@@ -433,6 +433,20 @@ def prueba_opciones_que_son_formulas_aunque_el_ocr_las_lea_mal():
     assert not cerebro._es_formula("Sus raíces o ceros son x = 1 y x = 3.")
 
 
+def prueba_formula_de_otra_parte_no_se_roba_el_clic():
+    """En la autoprueba de ALEKS, Parte 1 y Parte 3 tienen casi la misma formula (b² y c²). Si el OCR
+    pierde el lado izquierdo, la caja de la Parte 3 se parece mas; la IA dijo el id correcto y no se cambia."""
+    from clw import cerebro
+
+    def caja(x0, y0, x1, y1, t):
+        return {"caja": (x0, y0, x1, y1), "cx": (x0 + x1) / 2, "cy": (y0 + y1) / 2, "texto": t}
+    cajas = [caja(0, 0, 1, 1, "Parte 1"), caja(379, 218, 413, 238, "062=x2+17"),
+             caja(637, 218, 677, 238, "067=a7-2"), caja(380, 253, 420, 273, "0 62=a2-x2"),
+             caja(659, 254, 699, 274, "O b =(a-xX +"), caja(410, 421, 450, 441, "2 = (a-x)2+ h2")]
+    assert cerebro._corregir_id(4, "b² = (a − x)² + h²", cajas) == 4      # no se va a la Parte 3
+    assert cerebro._corregir_id(2, "b² = (a − x)² + h²", cajas) == 4      # un error por uno si se corrige
+
+
 def prueba_opcion_que_el_ocr_dejo_en_el_circulo_solamente():
     """En la Mac arm64 el OCR de la opción buena (c² = x² + h²) quedó como "O2": solo el círculo de la
     opción y el exponente. Ahí SÍ se pica (empezar con el círculo dice que es una opción); si otra caja

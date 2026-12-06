@@ -1213,15 +1213,29 @@ def _solo_el_circulo(texto):
     return bool(m) and len(t[m.end():].strip()) <= 2
 
 
+def _sin_tag_ocr(texto):
+    """Quita un numerito suelto que el OCR leyo de la etiqueta azul dibujada junto a la caja
+    (por ejemplo "[3 Sus raíces..." -> "Sus raíces..."). Solo si va antes de una letra."""
+    return re.sub(r"^\s*[\[\(\{«\"'|]*\s*\d{1,3}\s*[\]\)\}»\"'|]*\s+(?=[^\d\s])", "", str(texto), count=1)
+
+
+def _parecido_caja(texto, leido):
+    return max(motor.parecido(texto, leido), motor.parecido(texto, _sin_tag_ocr(leido)))
+
+
 def _texto_cuadra(texto, i, cajas):
     """True si el texto de la opcion que dice la IA es el de la caja i: se parecen, o es la caja que mas se le parece
     y lo unico distinto son numeros que el OCR no alcanzo a leer (por ejemplo se le fue el "3" de "x = 3")."""
     leido = cajas[i]["texto"]
     if _es_formula(texto):
         # una formula: el OCR la lee a medias. Cuadra si se parece y ninguna otra caja se parece claramente mas
-        # (si ninguna se lee bien, se le cree a la IA, que si ve la imagen)
+        # (si ninguna se lee bien, se le cree a la IA, que si ve la imagen). Las cajas que no traen la misma
+        # variable (b² vs c²) son de OTRA parte de la pregunta y no cuentan como "mejor".
         mio = _parecido_formula(texto, i, cajas)
-        mejor = max((_parecido_formula(texto, j, cajas) for j in range(len(cajas))), default=0.0)
+        variable = _variable_de_formula(texto)
+        en_parte = [j for j in range(len(cajas))
+                    if j == i or not variable or variable in motor._norm(cajas[j]["texto"])]
+        mejor = max((_parecido_formula(texto, j, cajas) for j in en_parte), default=0.0)
         if mejor >= 0.95:
             return mio >= mejor - 0.03       # otra caja dice EXACTO lo mismo (x = 13 vs x = 1): esa es
         if _solo_el_circulo(leido) and mejor < 0.9:
@@ -1229,8 +1243,10 @@ def _texto_cuadra(texto, i, cajas):
             # "O2" y ninguna otra caja de la pregunta se lee bien: se le cree a la IA, que si ve la imagen
             return True
         return mio >= 0.25 and (mio >= mejor - 0.15 or mejor < 0.7)
-    if motor.parecido(texto, leido) >= 0.45:
+    if _parecido_caja(texto, leido) >= 0.45:
         return True
+
+    leido = _sin_tag_ocr(leido)
 
     def sin_numeros(t):
         return re.sub(r"\d+", " ", str(t))
@@ -1243,6 +1259,12 @@ def _texto_cuadra(texto, i, cajas):
     return max(otros, default=0.0) < 0.6
 
 
+def _variable_de_formula(texto):
+    """La primera letra de la formula (b en b² = (a − x)² + h²). Sirve para no confundir dos partes
+    de la misma pregunta cuando el OCR pierde el lado izquierdo (b² y c² se parecen mucho)."""
+    return next((ch for ch in motor._norm(texto) if ch.isalpha()), "")
+
+
 def _corregir_id(i, texto, cajas):
     """Si la IA puso un id cuyo texto no es el de su respuesta (error por uno), busca la caja correcta."""
     if i is None or not texto or not cajas:
@@ -1251,14 +1273,20 @@ def _corregir_id(i, texto, cajas):
         puntos = [(_parecido_formula(texto, j, cajas), j) for j in range(len(cajas))]
         actual = puntos[i][0]
         mejor = max(p for p, _ in puntos)
+        variable = _variable_de_formula(texto)
+        if variable:
+            # entre cajas con la misma variable (b² no se confunde con c²); si ninguna la trae, se usan todas
+            con_variable = [p for p, j in puntos if variable in motor._norm(cajas[j]["texto"])]
+            if con_variable:
+                mejor = max(con_variable)
         if mejor >= 0.7 and mejor - actual >= 0.2:
             empatados = [j for p, j in puntos if p >= mejor - 0.03]
             return min(empatados, key=lambda j: math.hypot(cajas[j]["cx"] - cajas[i]["cx"], cajas[j]["cy"] - cajas[i]["cy"]))
         return i
-    actual = motor.parecido(texto, cajas[i]["texto"])
+    actual = _parecido_caja(texto, cajas[i]["texto"])
     if actual >= 0.6:
         return i
-    puntajes = [(motor.parecido(texto, c["texto"]), j) for j, c in enumerate(cajas)]
+    puntajes = [(_parecido_caja(texto, c["texto"]), j) for j, c in enumerate(cajas)]
     mejor = max(p for p, _ in puntajes)
     if mejor >= 0.75 and mejor - actual >= 0.25:
         empatados = [j for p, j in puntajes if p >= mejor - 0.05]
