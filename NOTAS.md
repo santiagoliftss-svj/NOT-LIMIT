@@ -267,3 +267,8 @@ La primera vez te enseña cómo se usa (3 pasos) y aceptas los Términos. Toca *
 - Mientras contesta no aparece nada en pantalla. Si algo falla, el icono del reloj se marca con un punto blanco y el detalle queda en la app.
 - **Esc** cancela al instante, mientras lee, piensa o escribe.
 - Se actualiza sola: baja la versión nueva por detrás. Tócale **Actualizar** o se instala sola cuando la cierres. (Desde esta versión; si tienes la 1.2, instala esta a mano una vez.)
+
+## Stripe (modo activo, 2026-12-07)
+- Portal de clientes: https://billing.stripe.com/p/login/7sYbJ30Gjcuze3Tc0j0sU00 (poner como "Administrar mi plan" cuando salga el checkout)
+- Productos activos: Basico 159, Pro 319, EXCLUSIVE 529, Premium 949 MXN al mes
+- Pendiente: servidor en Cloudflare Workers + webhook
