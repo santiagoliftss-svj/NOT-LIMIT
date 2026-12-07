@@ -537,18 +537,6 @@ async function pagos(req, env, url) {
       if (!r.venta) return json(200, { ok: true, estado: "procesando" }, CORS);
       return json(200, await respuestaVenta(env, r), CORS);
     }
-    if (ruta === "/pago/diagnostico" && req.method === "GET") {
-      // revisa que Stripe conteste (sin cobrar nada): catalogo y una sesion de cada tipo (se vencen solas)
-      const out = {};
-      try {
-        const cat = await catalogo(env);
-        out.catalogo = Object.fromEntries(Object.entries(cat).map(([k, v]) => [k, { producto: Boolean(v.producto), precio: Boolean(v.precio), monto: v.monto }]));
-      } catch (e) { out.catalogo = String(e && e.message); }
-      for (const [k, b] of [["auto", { plan: "basico", periodo: 1, auto: true }], ["unico", { plan: "basico", periodo: 1, auto: false }]]) {
-        try { const r = await crearPago(env, b, 0); out[k] = r.ok ? "ok" : r.mensaje; } catch (e) { out[k] = String(e && e.message); }
-      }
-      return json(200, out, CORS);
-    }
     if (ruta === "/pago/recuperar" && req.method === "POST") {
       const b = await leerJson(req);
       const correo = String((b && b.correo) || "").trim().toLowerCase();
@@ -1058,7 +1046,7 @@ export class Cuentas {
     }
     try {
       const nums = [...new Set(pend.map((c) => c.num))].join(", #");
-      await subirLista(this.env, pend, POOL, `Pagos: activa #${nums} (Stripe)`);
+      await subirLista(this.env, pend, POOL, `Pagos: actualiza #${nums} (Stripe)`);
       this.sql.exec("UPDATE cambios SET hecho = 1 WHERE id <= ? AND hecho = 0", pend[pend.length - 1].id);
     } catch (e) {
       console.log("subir lista:", e && e.message);
