@@ -1,5 +1,14 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.17.4 (MacBook Neo y todas las Mac con chip Apple: la pantalla se lee con ScreenCaptureKit)**
+
+- **MacBook Neo (chip Apple, 2408×1506): la captura ya no depende de `screencapture`.** NO LIMIT intenta primero **ScreenCaptureKit** (`SCShareableContent` + `SCScreenshotManager`), recortando en puntos y respetando la escala Retina; si no está o falla, usa `/usr/sbin/screencapture`; y al final Core Graphics (`CGDisplayCreateImageForRect` / `CGWindowListCreateImage`). Se recuerda el método que funcionó para usarlo primero la próxima vez. La lógica de 2.17.3 (accesibilidad dentro de LockDown, contraste 0.1% en tarjetas oscuras, Retina sin inflar y aviso en español) queda igual.
+- **El rectángulo nunca sale de la pantalla.** Antes de capturar se limita a la pantalla real, sin coordenadas negativas ni ancho/alto en cero (probado con 2408×1506 = 1204×753 puntos).
+- **Si fallan los tres métodos, se ve cuál falló y su error real** (nada de “sin permiso” genérico). Si `CGPreflightScreenCaptureAccess()` dice que no hay permiso, se pide con `CGRequestScreenCaptureAccess()`, se avisa en español cómo dar **Accesibilidad y Grabación de pantalla** y reiniciar, y todo queda en el registro de `~/Library/Application Support/NO LIMIT`.
+- **Actualización nativa en chip Apple:** si corre la versión Intel bajo Rosetta, al abrir avisa **“Estás usando la versión de Intel, descarga la versión para chip Apple (M1 en adelante y MacBook Neo)”** con botón directo a `NO-LIMIT-Mac.dmg`, y la actualización automática baja e instala primero el DMG arm64 nativo.
+- **La página de descarga también entiende a Safari:** si WebGL dice `Apple GPU` / `Apple M…` entrega `NO-LIMIT-Mac.dmg` (chip Apple); si dice Intel/AMD, la de Intel; y si no se puede saber con seguridad, muestra **“Mac con chip Apple (M1 en adelante y MacBook Neo)”** y **“Mac con Intel”**, para que nadie baje la que no corre.
+- Las pruebas quedan completas (**276/276**), con las de 2.17.3 intactas.
+
 **Nuevo en 2.17.3 (Canvas LMS en Mac: lectura completa, también dentro de LockDown Browser)**
 
 - **Canvas en Mac dentro de LockDown Browser: se lee la página de verdad, no solo los píxeles.** Cuando macOS da el permiso de Accesibilidad, NO LIMIT le pregunta a la página el enunciado, los incisos, las opciones y el texto alternativo de las imágenes (donde Canvas suele poner las fórmulas), y se lo manda a la IA junto con la captura. Se quitan los textos repetidos y se juntan los pedazos de un mismo renglón. Fuera de LockDown se queda la vista de siempre, igual que antes (ALEKS y las demás páginas no cambian).

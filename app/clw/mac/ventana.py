@@ -14,7 +14,7 @@ import threading
 import time
 
 import objc
-from AppKit import (NSAppearance, NSAppearanceNameDarkAqua, NSApplication, NSApplicationActivationPolicyAccessory,
+from AppKit import (NSAlert, NSAppearance, NSAppearanceNameDarkAqua, NSApplication, NSApplicationActivationPolicyAccessory,
                     NSApplicationActivationPolicyRegular, NSBackingStoreBuffered, NSColor, NSCompositingOperationCopy,
                     NSCursor, NSEvent, NSEventModifierFlagCommand, NSEventTypeApplicationDefined,
                     NSFloatingWindowLevel, NSImage, NSMenu, NSMenuItem, NSNormalWindowLevel, NSPasteboard,
@@ -426,6 +426,7 @@ class VentanaMac(Ventana):
         licencia.refrescar_en_fondo()
         self.root.after(licencia.REVISAR_CADA * 1000, self._revisar_licencia)
         self.root.after(4000, self._revisar_version)
+        self.root.after(1500, self._aviso_rosetta)
 
     # ---------------------------------------------------------------- lo que cambia en Mac
     def hwnd(self):
@@ -545,6 +546,25 @@ class VentanaMac(Ventana):
         carpeta = os.path.join(rutas.carpeta_datos(), "revision")
         os.makedirs(carpeta, exist_ok=True)
         self.abrir_url(carpeta)
+
+    def _aviso_rosetta(self):
+        """Si corre la version Intel en un chip Apple (Rosetta), avisa y ofrece la nativa arm64."""
+        try:
+            if not actualizar_mac.rosetta():
+                return
+            aviso = NSAlert.alloc().init()
+            aviso.setMessageText_("Estás usando la versión de Intel")
+            aviso.setInformativeText_(actualizar_mac.AVISO_ROSETTA +
+                                       " La nativa corre más rápida y no depende de Rosetta.")
+            aviso.addButtonWithTitle_("Descargar NO-LIMIT-Mac.dmg")
+            aviso.addButtonWithTitle_("Ahora no")
+
+            def respuesta(r):
+                if int(r) == 1000:            # (primer boton: descargar)
+                    self.abrir_url(actualizar_mac.NATIVA_URL)
+            aviso.beginSheetModalForWindow_completionHandler_(self.ventana, respuesta)
+        except Exception as ex:
+            log.warning("aviso de Rosetta: %s", ex)
 
     # version nueva: se baja sola el DMG y se cambia la app al cerrar (o al tocar Actualizar)
     def _buscar_actualizacion(self):

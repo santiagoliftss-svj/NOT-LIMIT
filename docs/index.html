@@ -2645,31 +2645,46 @@
 
   /* ---------------------------------------------------------------- Mac: su descarga y su atajo */
   var ES_MAC = /Mac/i.test(navigator.platform || "") || (/Mac OS X/.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent));
+  var MAC_APPLE = "https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac.dmg";
   var MAC_INTEL = "https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac-Intel.dmg";
-  var MAC_LINK = MAC_INTEL;
+  var MODO_MAC = "intel";                 // (en Windows el boton de Mac ni se ve)
   if (ES_MAC) document.documentElement.classList.add("es-mac");
-  function ponerMac() {
-    $$(".js-mac, .js-bajar-mac").forEach(function (e) { e.href = MAC_LINK; });
-  }
-  ponerMac();
-  // La de Intel corre en TODAS las Mac (en M1-M4 con Rosetta). La nativa (M1-M4) solo se pone sola si el navegador
-  // dice claro que el chip es Apple M (Chrome lo dice); si no se sabe, se queda la de Intel, que nunca falla.
-  function chipAppleM() {
+  // El chip se mira en WebGL: en Safari una Mac con chip Apple dice "Apple GPU" o "Apple M1"; una Intel dice
+  // Intel/AMD. Si no se puede saber con seguridad, se muestran las dos descargas (nunca una que no corra).
+  function chipMac() {
     try {
       var c = document.createElement("canvas"), gl = c.getContext("webgl") || c.getContext("experimental-webgl");
-      if (!gl) return false;
+      if (!gl) return null;
       var ext = gl.getExtension("WEBGL_debug_renderer_info");
       var r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-      return /Apple M\d/i.test(r);
-    } catch (e) { return false; }
+      if (/Apple/i.test(r)) return "apple";             // Apple GPU / Apple M1..M5 / MacBook Neo
+      if (/Intel|AMD|NVIDIA|Radeon|GeForce/i.test(r)) return "intel";
+      return null;
+    } catch (e) { return null; }
   }
-  if (ES_MAC) fetch("https://api.github.com/repos/santiagoliftss-svj/NOT-LIMIT/releases/tags/mac-beta")
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) {
-      var nativa = d && (d.assets || []).filter(function (x) { return x.name === "NO-LIMIT-Mac.dmg"; })[0];
-      if (nativa && chipAppleM()) { MAC_LINK = nativa.browser_download_url; ponerMac(); }
-    })
-    .catch(function () {});
+  function etiquetaMac(a, texto) {
+    for (var i = a.childNodes.length - 1; i >= 0; i--) {
+      if (a.childNodes[i].nodeType === 3) { a.childNodes[i].nodeValue = texto; return; }
+    }
+    a.appendChild(document.createTextNode(texto));
+  }
+  function unBotonMac(a, url, texto) { a.href = url; etiquetaMac(a, texto); return a; }
+  function ponerMac() {
+    $$(".js-mac, .js-bajar-mac").forEach(function (e) {
+      if (MODO_MAC === "apple") { unBotonMac(e, MAC_APPLE, "Descargar para Mac (chip Apple)"); return; }
+      if (MODO_MAC === "intel") { unBotonMac(e, MAC_INTEL, "Descargar para Mac"); return; }
+      if (e.getAttribute("data-doble")) return;          // (ya estan las dos)
+      e.setAttribute("data-doble", "1");
+      var intel = unBotonMac(e.cloneNode(true), MAC_INTEL, "Descargar: Mac con Intel");
+      unBotonMac(e, MAC_APPLE, "Descargar: Mac con chip Apple (M1 en adelante y MacBook Neo)");
+      e.parentNode.insertBefore(intel, e.nextSibling);
+    });
+  }
+  if (ES_MAC) {
+    var chip = chipMac();
+    MODO_MAC = chip === "apple" ? "apple" : chip === "intel" ? "intel" : "doble";
+  }
+  ponerMac();
 
   /* ---------------------------------------------------------------- version real del instalador */
   fetch("https://api.github.com/repos/santiagoliftss-svj/NOT-LIMIT/releases/latest")

@@ -16,6 +16,9 @@ log = logging.getLogger("clw.actualizar_mac")
 
 API = f"https://api.github.com/repos/{version.REPO}/releases/tags/mac-beta"
 NATIVA, INTEL = "NO-LIMIT-Mac.dmg", "NO-LIMIT-Mac-Intel.dmg"
+NATIVA_URL = f"https://github.com/{version.REPO}/releases/download/mac-beta/{NATIVA}"
+AVISO_ROSETTA = ("Estás usando la versión de Intel, descarga la versión para chip Apple "
+                 "(M1 en adelante y MacBook Neo).")
 APLICACIONES = "/Applications/NO LIMIT.app"
 
 SCRIPT = r'''#!/bin/bash
@@ -57,10 +60,16 @@ def _traducida():
         return False
 
 
+def rosetta():
+    """True si es la version Intel corriendo en un chip Apple (Rosetta): hay que pasar a la nativa."""
+    return platform.machine() in ("x86_64", "i386") and _traducida()
+
+
 def preferidos():
     if platform.machine() == "arm64":
         return [NATIVA]
-    return [NATIVA, INTEL] if _traducida() else [INTEL]     # en M1-M4 con Rosetta: la nativa si ya existe
+    # en chip Apple con Rosetta (M1-M5, MacBook Neo): primero la nativa arm64; Intel solo si no existe
+    return [NATIVA, INTEL] if _traducida() else [INTEL]
 
 
 def buscar(timeout=8):
