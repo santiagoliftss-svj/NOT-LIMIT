@@ -291,6 +291,7 @@ ver("sin claves de Stripe: 503 con mensaje", r.status === 503);
 r = await worker.fetch(new Request("https://srv/salud"), env, ctx);
 j = await r.json();
 ver("salud dice si los pagos estan listos", j.pagos.stripe === true && j.pagos.codigos === 30, JSON.stringify(j));
+ver("salud se puede leer desde la pagina (CORS)", r.headers.get("access-control-allow-origin") === "*");
 
 void sRenovarSinUsar;
 console.log(fallas ? `${fallas} fallas` : "0 fallas");

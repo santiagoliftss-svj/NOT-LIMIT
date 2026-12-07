@@ -631,7 +631,7 @@ export default {
     if (url.pathname === "/" || url.pathname === "/salud") {
       return json(200, { ok: true, servicio: "NO LIMIT",
                          ias: { gemini: Boolean(env.GEMINI_KEY), claude: Boolean(env.CLAUDE_KEY), openai: Boolean(env.OPENAI_KEY) },
-                         pagos: { stripe: listos(env), lista: Boolean(env.GH_TOKEN_LISTA), codigos: POOL_N } });
+                         pagos: { stripe: listos(env), lista: Boolean(env.GH_TOKEN_LISTA), codigos: POOL_N } }, CORS);   // (la pagina lo lee)
     }
 
     // 1) el codigo
