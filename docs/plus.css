@@ -34,7 +34,18 @@
 .barra-avisos .punto[hidden] { display: none; }
 .barra.compacta .barra-avisos { width: 38px; height: 38px; }
 .barra-cuenta.con-foto { display: inline-flex; align-items: center; gap: 8px; padding-left: 6px; }
-.barra-cuenta.con-foto img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.barra-cuenta.con-foto img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
+.barra-cuenta.con-foto span { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+/* con la campanita y la cuenta, todo cabe adentro de la barra */
+nav.barra { width: min(940px, calc(100% - 24px)); }
+nav.barra.compacta { width: min(940px, calc(100% - 24px)); }
+.barra .barra-links a { padding: 8px 10px; }
+@media (max-width: 1000px) {
+  .barra .barra-links a { padding: 8px 7px; }
+  .barra-cuenta.con-foto span { display: none; }
+  .barra-cuenta.con-foto { padding: 0 6px; }
+}
+.barra-marca, .barra-avisos, .barra-cuenta, .barra-descargar { flex: none; }
 @media (max-width: 560px) {
   .barra-cuenta { padding: 0 12px; margin-right: 4px; }
   .barra-cuenta.con-foto span { display: none; }

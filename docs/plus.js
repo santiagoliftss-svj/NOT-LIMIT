@@ -830,7 +830,7 @@
     { sel: ".nx-sop-btn", titulo: "¿Dudas? Soporte", texto: "El <b>asistente</b> te contesta al instante. Si no se arregla, toca <b>Hablar con una persona</b> y te contestamos aquí mismo (te sale un punto rojo cuando hay respuesta)." },
     { sel: "#btnAvisos", titulo: "Novedades", texto: "La <b>campanita</b> te avisa de versiones nuevas de la app, avisos importantes y respuestas a tus tickets." },
     { sel: "#contacto .ct-ig", alt: "#contacto", titulo: "Síguenos en Instagram", texto: "En <b>@no.limit.mx77</b> avisamos cada actualización, subimos ejemplos y te contestamos rápido.", extra: "ig" },
-    { sel: "#ayuda .ay-buscar", alt: "#ayuda", titulo: "Ayuda rápida", texto: "Escribe tu problema (ej. <b>permisos Mac</b>, <b>no escribe</b>, <b>código</b>) y te sale la solución paso por paso." },
+    { sel: "#ayuda .ay-buscar input", alt: "#ayuda", titulo: "Ayuda rápida", texto: "Escribe tu problema (ej. <b>permisos Mac</b>, <b>no escribe</b>, <b>código</b>) y te sale la solución paso por paso." },
     { sel: "#vlTarjeta", alt: "#contacto", titulo: "Último paso: califícanos", texto: "Tu opinión ayuda a que más gente confíe en NO LIMIT. Toma 10 segundos.", ultimo: true },
   ];
   var TOUR = { i: 0, caja: null, foco: null, raiz: null, activo: false };
@@ -849,6 +849,17 @@
     if (!sop) crearSoporte();
     cerrarSoporte(); cerrarAvisos();
     TOUR.activo = true; TOUR.i = 0; TOUR.manual = Boolean(manual);
+    // si el objetivo se mueve solo (animaciones al aparecer, fotos que cargan), el foco lo sigue
+    TOUR.ultimaR = "";
+    (function vigilar() {
+      if (!TOUR.activo) return;
+      var o = TOUR.objetivo;
+      if (o) {
+        var q = o.getBoundingClientRect(), k = [q.top, q.left, q.width, q.height].map(Math.round).join(",");
+        if (k !== TOUR.ultimaR) { TOUR.ultimaR = k; ponerTour(); }
+      }
+      requestAnimationFrame(vigilar);
+    })();
     TOUR.raiz = el("div.nx-tour", { role: "dialog", "aria-modal": "true", "aria-label": "Tutorial de la página" }, [
       el("div.nx-tour-velo"), el("div.nx-tour-foco.centro"), el("div.nx-tour-caja"),
     ]);
@@ -924,6 +935,8 @@
     var top = Math.max(6, r.top - pad), left = Math.max(6, r.left - pad);
     var w = Math.min(W - 12, r.width + pad * 2), h = Math.min(H - 12, r.height + pad * 2);
     f.style.left = left + "px"; f.style.top = top + "px"; f.style.width = w + "px"; f.style.height = h + "px";
+    var rad = parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0;
+    f.style.borderRadius = (rad >= r.height / 2 - 1 ? h / 2 : Math.max(12, rad + pad)) + "px";
     var cTop = top + h + 14;
     if (cTop + ch > H - 10) cTop = top - ch - 14;
     if (cTop < 10) cTop = Math.max(10, H - ch - 14);
