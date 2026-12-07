@@ -141,6 +141,7 @@
     font: inherit; font-weight: 600; font-size: 14px; white-space: nowrap; transition: background .2s ease;
   }
   .barra-cuenta:hover { background: rgba(255,255,255,.12); }
+  html:not(.con-plan) .solo-con-plan, html.con-plan .solo-sin-plan { display: none !important; }
   .barra.compacta .barra-cuenta { height: 38px; }
   /* ------------------------------------------------ mi cuenta (entrar con el codigo) */
   .cuenta-fondo { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px;
@@ -1370,6 +1371,7 @@
   }
 
 </style>
+<link rel="stylesheet" href="plus.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -1384,6 +1386,8 @@
     <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-banco" viewBox="0 0 24 24"><path d="M3 9.2L12 4l9 5.2M5.2 10.5v7M9.7 10.5v7M14.3 10.5v7M18.8 10.5v7M3 20h18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-efectivo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.6v4.8M18 9.6v4.8"/></g></symbol>
+    <symbol id="i-campana" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></g></symbol>
+    <symbol id="i-soporte" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5a7.5 7.5 0 1 1 3.2 6.1L4 19.8l1.1-3.6a7.4 7.4 0 0 1-.6-3.7z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></g></symbol>
     <symbol id="i-tarjeta" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.6"/><path d="M2.5 10h19M6 15h4"/></g></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.2a2 2 0 0 1-2 2h-8.6L6 20.2v-3.5H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-correo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.6"/><path d="M4 7.2l8 5.8 8-5.8"/></g></symbol>
@@ -1590,8 +1594,10 @@
     <a href="#ayuda">Ayuda</a>
     <a href="#contacto">Contacto</a>
   </div>
+  <button class="barra-avisos" id="btnAvisos" type="button" aria-label="Avisos y novedades"><svg aria-hidden="true"><use href="#i-campana"/></svg><i class="punto" hidden></i></button>
   <button class="barra-cuenta" id="btnCuenta" type="button">Entrar</button>
-  <a class="barra-descargar descarga" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe">
+  <a class="barra-descargar solo-sin-plan" href="#precio">Ver planes</a>
+  <a class="barra-descargar descarga solo-con-plan" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe">
     <svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar
   </a>
 </nav>
@@ -1627,7 +1633,11 @@
     <p class="sub entra" style="--retraso:.45s">Tú pones el puntero. Mantienes el clic <kbd>1 segundo</kbd>. Se acabó. NO LIMIT la lee, la resuelve y la deja contestada. Nadie se entera. Ni tú te despeinas.</p>
 
     <div class="acciones entra" style="--retraso:.55s">
-      <div class="par-descargas">
+      <a class="liquido solo-sin-plan" href="#precio">
+        <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
+        <span class="liquido-brillo" aria-hidden="true"></span>Ver planes
+      </a>
+      <div class="par-descargas solo-con-plan">
       <a class="liquido descarga" id="ctaPortada" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe">
         <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
         <span class="liquido-brillo" aria-hidden="true"></span>
@@ -2277,15 +2287,15 @@
             <li>Al final revisa que quedó: la app nunca le pica a Enviar.</li>
           </ul></div></div>
         </article>
-        <article class="ay-item" data-tema="pagos" data-claves="pagar precio cuanto cuesta efectivo transferencia comprar tarjeta">
+        <article class="ay-item" data-tema="pagos" data-claves="pagar precio cuanto cuesta efectivo transferencia comprar tarjeta oxxo apple pay google pay">
           <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Pagos</span><span class="titulo-q">¿Cómo pago y cuánto cuesta?</span><i class="mas"></i></button>
-          <div class="ay-r"><div><p><b>Básico 159, Pro 319, EXCLUSIVE 529 o Premium 949 pesos al mes</b> (o 3 meses con descuento). En <a href="#precio">Precio</a> elige tu plan y toca <b>Pagar en efectivo o transferencia</b>, llena tus datos y manda el mensaje: te contestamos con los datos para pagar. Cuando se acepta tu pago, se pone en verde.</p></div></div>
+          <div class="ay-r"><div><p><b>Básico 159, Pro 319, EXCLUSIVE 529 o Premium 949 pesos al mes</b> (o 3 meses con descuento). En <a href="#precio">Precio</a> elige tu plan y paga ahí mismo con <b>tarjeta, Apple Pay, Google Pay u OXXO</b>. Tu código sale en pantalla al instante y se activa en 1 a 2 minutos. Si entraste con Google, también se queda guardado en tu cuenta.</p></div></div>
         </article>
         <article class="ay-item" data-tema="pagos" data-claves="codigo vencido bloqueado renovar hasta cuando pagado cuenta">
           <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Pagos</span><span class="titulo-q">Mi código dice vencido o bloqueado</span><i class="mas"></i></button>
           <div class="ay-r"><div><ul>
             <li><b>Vencido:</b> se acabó tu mes. Entra con tu código y toca <b>Pagar mi mes</b>.</li>
-            <li><b>Bloqueado:</b> el código se compartió. Es uno por persona; escríbenos para darte uno nuevo.</li>
+            <li><b>Bloqueado:</b> el código se compartió. Es uno por persona; abre un ticket en <b>Soporte</b> para ver tu caso.</li>
             <li>Para ver hasta cuándo tienes, toca <b>Entrar</b> arriba.</li>
           </ul></div></div>
         </article>
@@ -2297,9 +2307,75 @@
           <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Empezar</span><span class="titulo-q">¿Qué ve NO LIMIT de mi pantalla?</span><i class="mas"></i></button>
           <div class="ay-r"><div><p>Solo cuando haces el atajo toma una captura alrededor del puntero y la manda, por el servidor de NO LIMIT, a la IA que elegiste para resolverla. El servidor no guarda tu captura: solo cuenta cuántas preguntas llevas. Más detalles en el <a href="#privacidad">aviso de privacidad</a>.</p></div></div>
         </article>
+        <article class="ay-item" data-tema="pagos" data-claves="pague no me salio codigo no llego pago tarjeta cobraron">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Pagos</span><span class="titulo-q">Pagué y no me salió mi código</span><i class="mas"></i></button>
+          <div class="ay-r"><div><ol>
+            <li>Espera 1 minuto y recarga la página: la pantalla de <b>¡Listo!</b> vuelve a revisar tu pago.</li>
+            <li>Si cerraste la página: toca <b>Entrar</b> → <b>¿Pagaste con tarjeta u OXXO y perdiste tu código?</b> y pon el correo con el que pagaste y los últimos 4 de tu tarjeta.</li>
+            <li>Si entraste con Google con el mismo correo, tu código sale en <b>Mi cuenta</b>.</li>
+            <li>¿Nada? Abre un ticket en <b>Soporte</b> (abajo a la derecha) con el correo con el que pagaste y lo revisamos.</li>
+          </ol></div></div>
+        </article>
+        <article class="ay-item" data-tema="pagos" data-claves="oxxo ficha efectivo pague en oxxo cuando se activa referencia">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Pagos</span><span class="titulo-q">Pagué en OXXO, ¿cuándo se activa?</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>Tu código queda apartado desde que generas la ficha. Tienes <b>2 días</b> para pagarla en cualquier OXXO. Cuando OXXO confirma tu pago (normalmente en minutos, a veces unas horas), tu código se activa solo. Si la ficha se vence sin pagar, genera otra desde <a href="#precio">Precio</a>.</p></div></div>
+        </article>
+        <article class="ay-item" data-tema="pagos" data-claves="perdi mi codigo olvide codigo recuperar correo">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Pagos</span><span class="titulo-q">Perdí mi código</span><i class="mas"></i></button>
+          <div class="ay-r"><div><ul>
+            <li><b>Pagaste con tarjeta u OXXO:</b> toca <b>Entrar</b> → <b>¿Pagaste con tarjeta u OXXO y perdiste tu código?</b> Pon tu correo y los últimos 4 de tu tarjeta (o la referencia de tu ficha).</li>
+            <li><b>Con Google:</b> entra con el mismo correo con el que pagaste y ahí está.</li>
+            <li><b>Te lo activamos a mano:</b> abre un ticket en <b>Soporte</b> y te lo mandamos.</li>
+          </ul></div></div>
+        </article>
+        <article class="ay-item" data-tema="pagos" data-claves="cancelar suscripcion cobro automatico cambiar tarjeta renovar solo cada mes">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Pagos</span><span class="titulo-q">Cancelar el cobro automático o cambiar mi tarjeta</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>Toca <b>Entrar</b> → <b>Mi cuenta</b> → <b>Administrar suscripción</b>. Ahí cancelas, cambias de plan o cambias tu tarjeta con el correo con el que pagaste. Si cancelas, sigues usando NO LIMIT hasta el final del mes que ya pagaste.</p></div></div>
+        </article>
+        <article class="ay-item" data-tema="empezar" data-claves="cuenta google iniciar sesion entrar correo instagram navegador">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Empezar</span><span class="titulo-q">¿Para qué entro con Google?</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>Tus códigos, tus tickets de soporte y tus avisos se quedan guardados en tu cuenta, aunque cambies de cel o de compu. Si pagas con la sesión abierta, tu código se guarda solo. <b>Si abriste la página desde Instagram</b> y no te deja entrar con Google, ábrela en Safari o Chrome (los tres puntitos → Abrir en el navegador), o entra con tu código.</p></div></div>
+        </article>
+        <article class="ay-item" data-tema="empezar" data-claves="otra compu cambie de compu nueva computadora formatee liberar">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Empezar</span><span class="titulo-q">Cambié de compu o la formateé</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>Tu código se queda amarrado a la primera compu donde lo activas (Premium: 2). Si cambiaste de compu, abre un ticket en <b>Soporte</b> con tu código y te la liberamos para que la uses en la nueva.</p></div></div>
+        </article>
+        <article class="ay-item" data-tema="windows" data-claves="antivirus borro elimino defender amenaza no deja instalar avast">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Windows</span><span class="titulo-q">El antivirus la borró o no la deja instalar</span><i class="mas"></i></button>
+          <div class="ay-r"><div><ol>
+            <li>Abre tu antivirus (o <b>Seguridad de Windows → Protección contra virus</b>) y busca <b>Historial de protección</b> o <b>Cuarentena</b>.</li>
+            <li>Busca NO LIMIT y toca <b>Restaurar</b> o <b>Permitir</b>.</li>
+            <li>Vuelve a instalarla desde <b>Mi cuenta</b>. Si sigue pasando, abre un ticket con una foto del aviso.</li>
+          </ol></div></div>
+        </article>
+        <article class="ay-item" data-tema="contesta" data-claves="no abre se cierra sola crash pantalla negra congela trabada">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Si no contesta</span><span class="titulo-q">La app no abre o se cierra sola</span><i class="mas"></i></button>
+          <div class="ay-r"><div><ol>
+            <li>Ciérrala por completo (junto al reloj → <b>Salir</b>; en Mac <b>Cmd + Q</b>) y ábrela otra vez.</li>
+            <li>Revisa que tengas la última versión (la campanita 🔔 de arriba avisa cuando sale una nueva).</li>
+            <li>Reinicia la compu y vuelve a intentar.</li>
+            <li>Si sigue igual, abre un ticket en <b>Soporte</b> con una foto de lo que sale.</li>
+          </ol></div></div>
+        </article>
+        <article class="ay-item" data-tema="contesta" data-claves="tarda lento se tarda mucho internet lenta respuesta">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Si no contesta</span><span class="titulo-q">Se tarda mucho en contestar</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>Normalmente contesta en 2 a 5 segundos. Si tarda más: revisa tu internet, señala solo la pregunta (no toda la pantalla) y, si la IA está saturada, elige otra en la app. Las IAs más listas (Sonnet, Opus) piensan un poco más.</p></div></div>
+        </article>
+        <article class="ay-item" data-tema="todo" data-claves="soporte ayuda persona ticket chat hablar con alguien whatsapp contacto">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Soporte</span><span class="titulo-q">Necesito ayuda de una persona</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>Toca <b>Soporte</b> (abajo a la derecha). Primero te contesta el asistente al instante; si no se arregla, toca <b>Hablar con una persona</b> y abre un ticket (puedes mandar captura). Te contestamos ahí mismo y te sale un punto rojo cuando hay respuesta. También estamos en Instagram <a href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">@no.limit.mx77</a>.</p></div></div>
+        </article>
+        <article class="ay-item" data-tema="todo" data-claves="novedades actualizaciones avisos campana notificaciones parche nueva version">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Soporte</span><span class="titulo-q">¿Dónde veo las novedades?</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>En la <b>campanita 🔔</b> de arriba salen las versiones nuevas de la app, los avisos y las respuestas a tus tickets. Y en Instagram <a href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">@no.limit.mx77</a> publicamos cada actualización.</p></div></div>
+        </article>
+        <article class="ay-item" data-tema="todo" data-claves="tutorial guia recorrido como funciona la pagina">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Soporte</span><span class="titulo-q">Ver otra vez el tutorial de la página</span><i class="mas"></i></button>
+          <div class="ay-r"><div><p>Te lleva paso por paso por toda la página. <button type="button" class="ay-tutorial js-tutorial">Ver tutorial</button></p></div></div>
+        </article>
       </div>
       <p class="ay-nada" id="ayNada" hidden>No encontramos eso. <a href="#contacto">Escríbenos</a> y lo vemos.</p>
-      <p class="ay-mas">¿No se arregló? <a href="#contacto">Mándanos un mensaje</a>.</p>
+      <p class="ay-mas">¿No se arregló? <a href="#soporte" class="js-soporte">Pregúntale al asistente o habla con una persona</a>.</p>
     </div>
   </section>
 
@@ -2324,16 +2400,15 @@
           <label class="pago-campo"><span>Tu mensaje</span><textarea id="ctMensaje" maxlength="800"></textarea></label>
           <div class="ct-dos">
             <label class="pago-campo"><span>Tu nombre (opcional)</span><input id="ctNombre" maxlength="60" autocomplete="name"></label>
-            <label class="pago-campo"><span>WhatsApp o Instagram (opcional)</span><input id="ctContacto" maxlength="60"></label>
+            <label class="pago-campo"><span>Tu Instagram o WhatsApp (para contestarte)</span><input id="ctContacto" maxlength="60"></label>
           </div>
           <p class="pago-error" id="ctError" role="alert"></p>
           <div class="ct-botones">
-            <button class="pago-wa" type="button" id="ctWa"><svg aria-hidden="true"><use href="#i-chat"/></svg>Por WhatsApp</button>
-            <button class="pago-mail" type="button" id="ctMail"><svg aria-hidden="true"><use href="#i-correo"/></svg>Por correo</button>
+            <button class="pago-seguir" type="button" id="ctMandar">Mandar</button>
           </div>
           <div class="ct-listo" id="ctListo" aria-live="polite">
             <div><div class="sello-ok"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M13 26.5l8 8L37.5 17"/></svg></div>
-              <h4>¡Listo!</h4><p>Se abrió tu mensaje ya escrito. Solo dale enviar.</p><button type="button" id="ctOtro">Escribir otro</button></div>
+              <h4>¡Listo!</h4><p id="ctListoTexto">Lo recibimos. Te contestamos en <b>Soporte</b> (el botón de abajo a la derecha).</p><button type="button" id="ctOtro">Escribir otro</button></div>
           </div>
         </form>
         <div class="ct-tarjeta" id="vlTarjeta" data-revela style="--retraso:.06s">
@@ -2345,8 +2420,8 @@
           <label class="pago-campo"><span>Tu nombre (opcional, sale en la página)</span><input id="vlNombre" maxlength="40" autocomplete="nickname"></label>
           <p class="pago-error" id="vlError" role="alert"></p>
           <button class="vl-publicar" type="button" id="vlPublicar">Publicar en la página</button>
-          <p class="vl-o">o mándanosla en privado</p>
-          <div class="ct-botones">
+          <p class="vl-o" style="display:none">o mándanosla en privado</p>
+          <div class="ct-botones" style="display:none">
             <button class="pago-wa" type="button" id="vlWa"><svg aria-hidden="true"><use href="#i-chat"/></svg>Por WhatsApp</button>
             <button class="pago-mail" type="button" id="vlMail"><svg aria-hidden="true"><use href="#i-correo"/></svg>Por correo</button>
           </div>
@@ -2411,7 +2486,11 @@
       <img class="final-logo" id="finalLogo" src="assets/marca.webp" alt="NO LIMIT" width="1400" height="592" loading="lazy" data-revela>
       <h2 class="titulo destello" data-revela>Un clic. Un segundo. Listo.</h2>
       <div class="acciones" data-revela style="--retraso:.1s">
-        <div class="par-descargas">
+        <a class="liquido solo-sin-plan" href="#precio">
+          <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
+          <span class="liquido-brillo" aria-hidden="true"></span>Ver planes
+        </a>
+        <div class="par-descargas solo-con-plan">
         <a class="liquido descarga" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe">
           <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
           <span class="liquido-brillo" aria-hidden="true"></span>
@@ -2431,6 +2510,7 @@
     <button class="cuenta-cerrar" id="cuentaCerrar" type="button" aria-label="Cerrar">×</button>
     <h3 id="cuentaTitulo">Entra con tu código</h3>
     <p class="cuenta-sub" id="cuentaSub">Tu código de NO LIMIT es tu cuenta. Con él descargas la app y ves hasta cuándo está pagada.</p>
+    <div class="cuenta-mas" id="cuentaMas"></div>
     <form class="cuenta-form" id="cuentaForm" autocomplete="off">
       <input id="cuentaCodigo" name="codigo" placeholder="NL-XXXX-XXXX-XXXX" maxlength="24" spellcheck="false" autocapitalize="characters" aria-label="Tu código">
       <button type="submit" id="cuentaEntrar">ENTRAR</button>
@@ -2451,6 +2531,7 @@
       </div>
       <button class="cuenta-salir" id="cuentaSalir" type="button">Salir</button>
     </div>
+    <div class="cuenta-mas" id="cuentaAcciones"></div>
   </div>
 </div>
 
@@ -2464,6 +2545,7 @@
     <div class="cuenta-descargas" id="listoDescargas" hidden>
       <a class="js-bajar-win" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe"><svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Windows</a>
       <a class="js-bajar-mac" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac-Intel.dmg"><svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Mac</a>
+      <a href="#practica">Ya la instalé: practicar con la app</a>
     </div>
     <p class="cuenta-msg" id="listoMsg" role="status"></p>
   </div>
@@ -2474,7 +2556,7 @@
   <div class="pago-pantalla" role="dialog" aria-modal="true" aria-label="Pagar en efectivo o transferencia">
     <header class="pago-cabeza">
       <button id="pagoAtras" type="button" aria-label="Atrás"><svg aria-hidden="true"><use href="#i-atras"/></svg></button>
-      <div class="pago-pasos" id="pagoPuntos" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="pago-pasos" id="pagoPuntos" aria-hidden="true" hidden><i class="on"></i><i></i><i></i><i></i></div>
       <button id="pagoCerrar" type="button" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-cerrar"/></svg></button>
     </header>
     <div class="pago-cuerpo">
@@ -2483,9 +2565,7 @@
         <h3>¿Cómo vas a pagar?</h3>
         <p class="pago-sub">Eliges cómo, mandas un mensaje y te contestamos con los datos para pagar. Cuando se confirma, tu código se activa y aquí se pone en verde.</p>
         <div class="pago-opciones" role="radiogroup" aria-label="Forma de pago">
-          <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Tarjeta" id="pagoOpTarjeta" hidden><span class="pago-reco">AL INSTANTE</span><span class="pago-ic"><svg aria-hidden="true"><use href="#i-tarjeta"/></svg></span><b>Tarjeta u OXXO</b><small>Pagas aquí y tu código sale solo</small><span class="pago-chulo" aria-hidden="true"></span></button>
-          <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Transferencia"><span class="pago-ic"><svg aria-hidden="true"><use href="#i-banco"/></svg></span><b>Transferencia</b><small>Desde la app de tu banco</small><span class="pago-chulo" aria-hidden="true"></span></button>
-          <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Efectivo"><span class="pago-ic"><svg aria-hidden="true"><use href="#i-efectivo"/></svg></span><b>Efectivo</b><small>En persona o depósito en OXXO</small><span class="pago-chulo" aria-hidden="true"></span></button>
+          <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Tarjeta" id="pagoOpTarjeta"><span class="pago-reco">AL INSTANTE</span><span class="pago-ic"><svg aria-hidden="true"><use href="#i-tarjeta"/></svg></span><b>Tarjeta u OXXO</b><small>Pagas aquí y tu código sale solo</small><span class="pago-chulo" aria-hidden="true"></span></button>
         </div>
       </section>
       <section class="pago-paso" data-paso="2">
@@ -2511,6 +2591,7 @@
           <label class="pago-campo"><span>Tu WhatsApp o Instagram</span><input id="pagoContacto" name="contacto" maxlength="60" autocomplete="tel"><small>Ahí te mandamos tu código.</small></label>
           <label class="pago-campo" id="pagoCampoCodigo" hidden><span>Tu código</span><input id="pagoCodigo" class="mono" placeholder="NL-XXXX-XXXX-XXXX" maxlength="24" spellcheck="false" autocapitalize="characters" autocomplete="off"></label>
           <label class="pago-campo"><span>Algo más (opcional)</span><input id="pagoNota" name="nota" maxlength="120" autocomplete="off"></label>
+          <div class="pago-cuenta" id="pagoCuentaAviso" hidden></div>
           <label class="pago-acepto" id="pagoAutoCaja" hidden><input type="checkbox" id="pagoAuto" checked><span>Cobro automático cada mes con tarjeta (lo cancelas cuando quieras). Quítalo para pagar solo este mes con tarjeta u OXXO.</span></label>
           <label class="pago-acepto"><input type="checkbox" id="pagoAcepto"><span>Acepto los <a href="#terminos">Términos</a> y el <a href="#privacidad">Aviso de privacidad</a> de NO LIMIT.</span></label>
           <p class="pago-error" id="pagoError" role="alert"></p>
@@ -2563,11 +2644,13 @@
     <div class="legal-cuerpo" id="legalCuerpo">
       <article data-doc="privacidad">
         <h3>Aviso de privacidad</h3>
-        <p class="fecha">Última actualización: 19 de noviembre de 2026</p>
+        <p class="fecha">Última actualización: 7 de diciembre de 2026</p>
         <p>NO LIMIT (“nosotros”) es responsable del tratamiento de los datos personales que nos compartes. Para cualquier duda o solicitud escríbenos desde <a href="#contacto">Contacto</a> o por Instagram <a href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">@no.limit.mx77</a>.</p>
         <h4>Qué datos usamos</h4>
         <ul>
-          <li>Los que tú nos mandas al comprar, renovar o escribirnos: nombre, WhatsApp, Instagram o correo, el método de pago y, si lo mandas, tu comprobante.</li>
+          <li>Al pagar: el pago lo procesa <b>Stripe</b> (tarjeta, Apple Pay, Google Pay u OXXO). Nosotros no vemos ni guardamos el número de tu tarjeta: solo recibimos tu correo, el monto, el plan y los últimos 4 números de la tarjeta (o la referencia de tu ficha OXXO), para activar tu código y que lo puedas recuperar.</li>
+          <li>Si entras con <b>Google</b>: tu nombre, tu correo y tu foto de perfil, para tu cuenta. Si entras con tu código, solo el número de tu código.</li>
+          <li>Lo que nos mandas en <b>Soporte</b> o en Contacto: tus mensajes, las capturas que adjuntes y tu Instagram o WhatsApp si lo pones.</li>
           <li>Tu código de NO LIMIT, para activarlo y saber hasta cuándo está pagado.</li>
           <li>Cuántas preguntas haces al mes y un número que identifica tu compu (no dice tu nombre ni qué hay en ella), para contar las preguntas de tu plan y que tu código no se use en más compus de las del plan.</li>
         </ul>
@@ -2581,12 +2664,13 @@
         </ul>
         <h4>Qué NO recibimos</h4>
         <ul>
-          <li>No usamos cookies de rastreo ni publicidad. Esta página solo guarda en tu navegador tu código y tu pago pendiente, para que no los tengas que volver a escribir.</li>
+          <li>No usamos cookies de rastreo ni publicidad. Esta página guarda en tu navegador tu código, tu sesión, si ya viste el tutorial y tus tickets, para que no los tengas que volver a escribir.</li>
         </ul>
         <h4>Para qué los usamos</h4>
-        <ul><li>Activar y renovar tu código, contestarte y darte soporte, y atender quejas o sugerencias.</li></ul>
+        <ul><li>Activar y renovar tu código, contestarte y darte soporte, y atender quejas o sugerencias.</li>
+          <li>Lo que le escribes al <b>asistente de soporte</b> se manda a Claude (de Anthropic) para contestarte; no lo usamos para nada más.</li></ul>
         <h4>Con quién los compartimos</h4>
-        <p>Con nadie, salvo que una autoridad lo pida conforme a la ley. No vendemos tus datos.</p>
+        <p>Solo con los servicios que hacen funcionar NO LIMIT: Stripe (pagos), Google (si entras con Google), Cloudflare (nuestro servidor) y las IAs que contestan. Con nadie más, salvo que una autoridad lo pida conforme a la ley. No vendemos tus datos.</p>
         <h4>Tus derechos</h4>
         <p>Puedes pedir ver, corregir o borrar tus datos, u oponerte a que los usemos (derechos ARCO), escribiéndonos desde <a href="#contacto">Contacto</a>. Te contestamos en un máximo de 20 días hábiles.</p>
         <h4>Cambios</h4>
@@ -2594,7 +2678,7 @@
       </article>
       <article data-doc="terminos" hidden>
         <h3>Términos de uso</h3>
-        <p class="fecha">Última actualización: 19 de noviembre de 2026</p>
+        <p class="fecha">Última actualización: 7 de diciembre de 2026</p>
         <h4>Aceptación</h4>
         <p>Al marcar “Acepto” al pagar, o al tocar <b>Empezar</b> en la app, aceptas estos términos y el aviso de privacidad. Si no estás de acuerdo, no uses NO LIMIT. Si eres menor de 18 años, úsala con permiso de tu mamá, papá o tutor.</p>
         <h4>Qué es NO LIMIT</h4>
@@ -2604,7 +2688,7 @@
           <li>Planes (pesos mexicanos): Básico $159 al mes con 150 preguntas, Pro $319 con 400, NO LIMIT EXCLUSIVE $529 con 350 (con Claude Sonnet, para Mac y Windows 11) y Premium $949 con 600; o 3 meses por adelantado con descuento (Básico $399, Pro $829, EXCLUSIVE $1,429, Premium $2,529). Las preguntas se reinician cada mes y las que no uses no se acumulan.</li>
           <li>Si los precios cambian, el periodo que ya pagaste se respeta con lo que compraste. El precio nuevo aplica cuando renuevas.</li>
           <li>Tu código es personal y funciona en 1 compu (Premium: hasta 2 compus tuyas). Si cambias de compu, te la liberamos. Si se comparte, se puede bloquear.</li>
-          <li>Si no renuevas, la app se pausa sola al vencer tu periodo. No hay cargos automáticos.</li>
+          <li>Se paga en la página con tarjeta u OXXO (Stripe). Con tarjeta puedes elegir el <b>cobro automático cada mes</b>: se cobra el mismo día de cada mes hasta que lo canceles en Mi cuenta → Administrar suscripción, y lo que ya pagaste se respeta hasta el final del mes. Si pagas un solo mes (o con OXXO), no hay cargos automáticos: si no renuevas, la app se pausa sola al vencer tu periodo.</li>
         </ul>
         <h4>La IA incluida</h4>
         <p>El precio de tu plan ya incluye la IA: no necesitas una clave ni pagar nada aparte. Básico trae Gemini Flash Lite; Pro y EXCLUSIVE, además, Gemini Flash, Claude Haiku y GPT-6 Luna; Premium, todas. Las más listas cuentan por más de una pregunta (Sonnet, Terra y Gemini Pro x2; Opus x5). Para revisar mejor, NO LIMIT puede consultar a la IA más de una vez en la misma pregunta (por ejemplo, las de números se resuelven dos veces): eso cuenta como una sola pregunta. Para que el servicio funcione para todos puede haber un máximo de preguntas por día, y si una IA no está disponible un rato, eliges otra.</p>
@@ -2623,11 +2707,11 @@
       </article>
       <article data-doc="reembolsos" hidden>
         <h3>Reembolsos y cancelación</h3>
-        <p class="fecha">Última actualización: 19 de noviembre de 2026</p>
+        <p class="fecha">Última actualización: 7 de diciembre de 2026</p>
         <h4>Cancelar</h4>
-        <p>No hay contrato ni cargos automáticos: si ya no quieres NO LIMIT, simplemente no renueves. La app se pausa sola al terminar tu mes.</p>
+        <p>No hay contrato. Si pagaste un solo mes, simplemente no renueves: la app se pausa sola al terminar tu mes. Si tienes el cobro automático, cancélalo cuando quieras en Mi cuenta → Administrar suscripción: ya no se te cobra y sigues usando NO LIMIT hasta el final del mes que pagaste.</p>
         <h4>Si pagaste y no se activó</h4>
-        <p>Escríbenos desde <a href="#contacto">Contacto</a> con tu folio o comprobante. Lo activamos, y si no se puede, te regresamos tu pago.</p>
+        <p>Abre un ticket en <b>Soporte</b> con el correo con el que pagaste. Lo activamos, y si no se puede, te regresamos tu pago. Los reembolsos regresan a tu tarjeta en 5 a 10 días hábiles y el código se desactiva.</p>
         <h4>Si no te funciona</h4>
         <p>Si en las primeras 48 horas después de pagar NO LIMIT no funciona en tu compu y no lo podemos arreglar contigo, te regresamos tu pago.</p>
         <h4>Cuándo no aplica</h4>
@@ -2761,7 +2845,7 @@
     $$(".par-descargas").forEach(function (par) {
       var caja = par.closest(".acciones") || par;
       if (caja.nextElementSibling && caja.nextElementSibling.classList.contains("nota-mac")) return;
-      var p = document.createElement("p"); p.className = "nota-mac"; p.innerHTML = notaMac();
+      var p = document.createElement("p"); p.className = "nota-mac solo-con-plan"; p.innerHTML = notaMac();
       caja.parentNode.insertBefore(p, caja.nextSibling);
     });
     // listas chicas (cuenta y pago): uno o los dos links de Mac
@@ -3495,6 +3579,8 @@
     var ok = !!(e && e.motivo === "ok");
     cOk.hidden = !ok;
     cForm.hidden = ok;
+    document.documentElement.classList.toggle("con-plan", ok);
+    try { document.dispatchEvent(new CustomEvent("nl:plan", { detail: { ok: ok, estado: e || null } })); } catch (x) {}
     $("#btnCuenta").textContent = ok ? "Mi cuenta" : "Entrar";
     $("#cuentaTitulo").textContent = ok ? "Tu cuenta" : "Entra con tu código";
     $("#cuentaSub").hidden = ok;
@@ -3591,6 +3677,13 @@
     }, true);
     var antes = guardado("nolimit_codigo");
     if (antes) { cCodigo.value = antes; entrar(antes, true); }
+    // para cuenta.js (Google, soporte, tutorial, panel)
+    window.NL = window.NL || {};
+    window.NL.entrar = entrar;
+    window.NL.abrirCuenta = abrirCuenta;
+    window.NL.cerrarCuenta = cerrarCuenta;
+    window.NL.estado = function () { return CUENTA.estado; };
+    window.NL.salirCodigo = function () { CUENTA.estado = null; guardado("nolimit_codigo", null); cCodigo.value = ""; pintarCuenta(); };
   } else if (cuenta) {
     $("#btnCuenta").hidden = true;          // navegador muy viejo: las descargas quedan directas
   }
@@ -3654,7 +3747,7 @@
     }, 1000);
   })();
   var NOMBRE_PLAN = { basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" };
-  var TERMINOS = "versión del 19 de noviembre de 2026";
+  var TERMINOS = "versión del 7 de diciembre de 2026";
   function textoPlan() {
     return "Plan " + NOMBRE_PLAN[P.plan] + " · $" + PRECIOS[P.plan][P.periodo].toLocaleString("es-MX") + (P.periodo === 3 ? " por 3 meses" : " al mes");
   }
@@ -3699,7 +3792,7 @@
       if ("inert" in el) el.inert = k !== n;
     });
     pPuntos.forEach(function (d, i) { d.classList.toggle("on", i === n - 1); d.classList.toggle("hecho", i < n - 1); });
-    $("#pagoAtras").disabled = n === 1 || (n === 4 && $("#pagoEstado").getAttribute("data-estado") === "aceptado");
+    $("#pagoAtras").disabled = n <= 2 || (n === 4 && $("#pagoEstado").getAttribute("data-estado") === "aceptado");
     if (n !== 4) { pago.removeAttribute("data-tono"); clearTimeout(P.reloj); }
     $(".pago-cuerpo", pago).scrollTop = 0;
     if (finoPuntero) {
@@ -3718,17 +3811,13 @@
     if (!desdeHistorial) {
       try { history.pushState({ pago: 1 }, "", "#pago"); P.empujado = true; } catch (e) {}
     }
-    var g = leerPago();
-    if (g) {
-      P.folio = g.folio; P.metodo = g.metodo || ""; P.tipo = g.tipo || "nuevo"; P.venceAntes = g.venceAntes || null; P.via = g.via || "";
-      ponerPlan(g.plan || "pro", g.periodo || 1);
-      $("#pagoCodigoRevisar").value = g.codigo || (P.tipo === "renovar" ? guardado("nolimit_codigo") || "" : "");
-      irPaso(4);
-      estadoPago("esperando");
-      if (normalizar($("#pagoCodigoRevisar").value).length === 12) revisarPago(true);
-    } else {
-      irPaso(P.paso > 1 && P.paso < 4 ? P.paso : 1);
-    }
+    // ya solo se paga con tarjeta u OXXO (Stripe): directo al plan
+    guardado("nolimit_pago", null);
+    P.metodo = "Tarjeta";
+    $("#pagoMetodoOjo").textContent = "Tarjeta u OXXO";
+    ajustarTarjeta();
+    irPaso(2);
+    document.dispatchEvent(new CustomEvent("nl:pago-abierto"));
   }
   function cerrarPago(desdeHistorial) {
     if (!P.abierto) return;
@@ -3765,7 +3854,9 @@
     }
     seguir.disabled = true; seguir.textContent = "Abriendo el pago…";
     try {
-      var r = await fetch(SERVIDOR + "/pago/crear", { method: "POST", headers: { "content-type": "application/json" },
+      var hp = { "content-type": "application/json" }, ses = guardado("nolimit_sesion");
+      if (ses) hp.authorization = "Bearer " + ses;
+      var r = await fetch(SERVIDOR + "/pago/crear", { method: "POST", headers: hp,
         body: JSON.stringify({ plan: P.plan, periodo: P.periodo, auto: P.periodo === 1 && $("#pagoAuto").checked, ref: refGuardado(), renovar: renovar }) });
       var j = await r.json();
       if (r.ok && j.url) { location.href = j.url; return; }
@@ -3924,6 +4015,8 @@
       if (cod) $("#pagoCodigo").value = cod;
     });
     $("#pagoCerrar").addEventListener("click", function () { cerrarPago(false); });
+    window.NL = window.NL || {};
+    window.NL.abrirPago = function (tipo) { abrirPago(false); if (tipo) ponerTipo(tipo); };
     $("#pagoAtras").addEventListener("click", function () { if (P.paso > 1) irPaso(P.paso - 1); });
     $$(".pago-opcion", pago).forEach(function (b) {
       b.addEventListener("click", function () {
@@ -3988,7 +4081,8 @@
 
     /* ---------- pago con tarjeta u OXXO (Stripe): solo aparece si el servidor ya tiene los pagos listos */
     fetch(SERVIDOR + "/salud").then(function (r) { return r.json(); }).then(function (j) {
-      if (j && j.pagos && j.pagos.stripe) { $("#pagoOpTarjeta").hidden = false; $("#cuentaOlvide").hidden = false; }
+      if (j && j.pagos && j.pagos.stripe) { $("#cuentaOlvide").hidden = false; }
+      else $("#pagoError").textContent = "El pago con tarjeta u OXXO no está disponible ahorita. Escríbenos en Soporte o en Instagram @no.limit.mx77.";
     }).catch(function () {});
     // ?ref=ANDRE-QRO: el codigo de quien te paso la pagina se guarda 30 dias y va solo al pago
     var q = new URLSearchParams(location.search), limpia = false;
@@ -4121,19 +4215,30 @@
       });
     });
     $("#ctMensaje").addEventListener("input", function () { $("#ctMensaje").classList.remove("mal"); $("#ctError").textContent = ""; });
-    function mandarContacto(via) {
-      var msj = $("#ctMensaje").value.trim();
+    // ya no por WhatsApp: se abre un ticket de soporte (te contestamos en la pagina)
+    async function mandarContacto() {
+      var msj = $("#ctMensaje").value.trim(), b = $("#ctMandar");
       if (msj.length < 5) { marcarMal($("#ctMensaje"), $("#ctError"), "Escribe tu mensaje."); return; }
-      var l = ["NO LIMIT · " + ctTipo, "", msj];
-      var nom = $("#ctNombre").value.trim(), con = $("#ctContacto").value.trim();
-      if (nom) l.push("", "Nombre: " + nom);
-      if (con) l.push((nom ? "" : "\n") + "Contacto: " + con);
-      var c = guardado("nolimit_codigo"); if (c) l.push("Código: " + c);
-      abrirMensaje(via, "NO LIMIT · " + ctTipo, l.join("\n"));
-      setTimeout(function () { $("#ctListo").classList.add("ver"); }, via === "wa" ? 250 : 400);
+      var nom = $("#ctNombre").value.trim(), con = $("#ctContacto").value.trim(), ses = guardado("nolimit_sesion");
+      if (!ses && con.length < 3) { marcarMal($("#ctContacto"), $("#ctError"), "Pon tu Instagram o WhatsApp para poder contestarte (o inicia sesión)."); return; }
+      var tipos = { "Sugerencia": "Sugerencia", "Queja": "Queja", "Problema con la app": "Problema con la app", "Pago": "Pago o código" };
+      var c = guardado("nolimit_codigo");
+      var h = { "content-type": "application/json" };
+      if (ses) h.authorization = "Bearer " + ses;
+      b.disabled = true; b.textContent = "Mandando…";
+      try {
+        var r = await fetch(SERVIDOR + "/soporte/tickets", { method: "POST", headers: h,
+          body: JSON.stringify({ tipo: tipos[ctTipo] || "Otro", texto: msj + (c ? "\n\nCódigo: " + c : ""), contacto: con, nombre: nom }) });
+        var j = await r.json();
+        if (!r.ok) throw new Error(j && j.mensaje);
+        try { document.dispatchEvent(new CustomEvent("nl:ticket", { detail: { id: j.id, llave: j.llave } })); } catch (x) {}
+        $("#ctListo").classList.add("ver");
+      } catch (e) {
+        $("#ctError").textContent = (e && e.message) || "No se pudo mandar. Revisa tu internet e intenta otra vez.";
+      }
+      b.disabled = false; b.textContent = "Mandar";
     }
-    $("#ctWa").addEventListener("click", function () { mandarContacto("wa"); });
-    $("#ctMail").addEventListener("click", function () { mandarContacto("correo"); });
+    $("#ctMandar").addEventListener("click", function () { mandarContacto(); });
     $("#ctOtro").addEventListener("click", function () { $("#ctListo").classList.remove("ver"); $("#ctMensaje").value = ""; $("#ctMensaje").focus(); });
   }
   /* ---------------------------------------------------------------- OPINIONES publicas (se guardan en el servidor de NO LIMIT)
@@ -4583,5 +4688,6 @@
   empezar();
 })();
 </script>
+<script src="plus.js" defer></script>
 </body>
 </html>
