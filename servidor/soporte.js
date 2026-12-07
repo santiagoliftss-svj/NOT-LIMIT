@@ -161,16 +161,57 @@ async function versiones(env) {
   return _versiones;
 }
 
-async function chatIA(env, mensajes) {
-  const url = (env.CLAUDE_URL || "https://api.anthropic.com") + "/v1/messages";
-  const r = await fetch(url, {
+// pregunta a una IA; si no contesta o contesta vacio, pasa a la siguiente (Claude -> Gemini -> ChatGPT)
+async function unaIA(env, ia, mensajes) {
+  if (ia === "claude") {
+    if (!env.CLAUDE_KEY) return { texto: "", info: "claude: sin clave" };
+    const r = await fetch((env.CLAUDE_URL || "https://api.anthropic.com") + "/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": env.CLAUDE_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: env.MODELO_SOPORTE || "claude-haiku-5-5", max_tokens: 1500, system: INSTRUCCIONES, messages: mensajes }),
+    });
+    const crudo = await r.text();
+    if (!r.ok) return { texto: "", info: "claude " + r.status + ": " + crudo.slice(0, 160) };
+    let j = {}; try { j = JSON.parse(crudo); } catch {}
+    const texto = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
+    return { texto, info: "claude ok, fin=" + j.stop_reason + ", bloques=" + (j.content || []).map((c) => c.type).join("+") };
+  }
+  if (ia === "gemini") {
+    if (!env.GEMINI_KEY) return { texto: "", info: "gemini: sin clave" };
+    const r = await fetch((env.GEMINI_URL || "https://generativelanguage.googleapis.com") + "/v1beta/models/gemini-flash-latest:generateContent", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: INSTRUCCIONES }] },
+        contents: mensajes.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 1500 } }),
+    });
+    const crudo = await r.text();
+    if (!r.ok) return { texto: "", info: "gemini " + r.status + ": " + crudo.slice(0, 160) };
+    let j = {}; try { j = JSON.parse(crudo); } catch {}
+    const partes = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    return { texto: partes.filter((x) => x.text && !x.thought).map((x) => x.text).join("").trim(), info: "gemini ok" };
+  }
+  if (!env.OPENAI_KEY) return { texto: "", info: "openai: sin clave" };
+  const r = await fetch((env.OPENAI_URL || "https://api.openai.com") + "/v1/chat/completions", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": env.CLAUDE_KEY, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: env.MODELO_SOPORTE || "claude-haiku-5-5", max_tokens: 600, system: INSTRUCCIONES, messages: mensajes }),
+    headers: { "content-type": "application/json", authorization: "Bearer " + env.OPENAI_KEY },
+    body: JSON.stringify({ model: "gpt-6-luna", messages: [{ role: "system", content: INSTRUCCIONES }, ...mensajes] }),
   });
-  if (!r.ok) throw new Error("ia " + r.status);
-  const j = await r.json();
-  return (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
+  const crudo = await r.text();
+  if (!r.ok) return { texto: "", info: "openai " + r.status + ": " + crudo.slice(0, 160) };
+  let j = {}; try { j = JSON.parse(crudo); } catch {}
+  return { texto: String((((j.choices || [])[0] || {}).message || {}).content || "").trim(), info: "openai ok" };
+}
+
+export async function chatIA(env, mensajes, notas) {
+  for (const ia of ["claude", "gemini", "openai"]) {
+    let res;
+    try { res = await unaIA(env, ia, mensajes); } catch (e) { res = { texto: "", info: ia + ": " + (e && e.message) }; }
+    if (notas) notas.push(res.info);
+    if (res.texto) return res.texto;
+    console.log("chat:", res.info);
+  }
+  throw new Error("ninguna IA contesto");
 }
 
 // ---------------------------------------------------------------- las rutas (worker)
@@ -228,8 +269,16 @@ export async function soporte(req, env, ctx, url, d) {
     }
 
     // ---------------- chat con el asistente
+    if (r === "/soporte/diag-chat" && metodo === "GET") {   // TEMPORAL: ver que contesta cada IA
+      const out = {};
+      for (const ia of ["claude", "gemini", "openai"]) {
+        try { const x = await unaIA(env, ia, [{ role: "user", content: "¿Cómo compro?" }]); out[ia] = { info: x.info, texto: x.texto.slice(0, 120) }; }
+        catch (e) { out[ia] = { error: String(e && e.message) }; }
+      }
+      return resp(200, out);
+    }
     if (r === "/soporte/chat" && metodo === "POST") {
-      if (!env.CLAUDE_KEY) return resp(503, { ok: false, mensaje: "El asistente no está disponible ahorita. Abre un ticket y te contestamos." });
+      if (!env.CLAUDE_KEY && !env.GEMINI_KEY && !env.OPENAI_KEY) return resp(503, { ok: false, mensaje: "El asistente no está disponible ahorita. Abre un ticket y te contestamos." });
       const b = await leer(20000);
       const msgs = Array.isArray(b && b.mensajes) ? b.mensajes.slice(-10) : [];
       const limpios = msgs.map((m) => ({ role: m.de === "yo" ? "user" : "assistant", content: limpio(m.texto, 1200) })).filter((m) => m.content);
