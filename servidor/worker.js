@@ -14,6 +14,9 @@
 // Todo lo que se guarda (uso, compus) vive en un Durable Object con SQLite ("Cuentas").
 
 import { HUELLAS } from "./huellas.js";
+import { POOL, POOL_DESDE, POOL_N } from "./pool.js";
+import { NOMBRES as NOMBRES_PAGO, catalogo, codigoDe, crearPago, datosDeSesion, finDePeriodo, firmaValida, idDe, listos,
+         planDePrecio, stripe, subirLista, sumarDias } from "./pagos.js";
 
 const LISTA = "https://santiagoliftss-svj.github.io/NOT-LIMIT/licencias.json";
 const URLS = { gemini: "https://generativelanguage.googleapis.com", claude: "https://api.anthropic.com", openai: "https://api.openai.com" };
@@ -431,10 +434,18 @@ async function sha(texto) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+// los codigos que vende Stripe (pool.js): huella rapida -> [numero, huella de la app]
+const POOL_R = {};
+for (const [n, [r, h]] of Object.entries(POOL)) POOL_R[r] = [Number(n), h];
+
+function filaDe(r0, env) {
+  return HUELLAS[r0] || POOL_R[r0] || (env.HUELLAS_PRUEBA ? JSON.parse(env.HUELLAS_PRUEBA)[r0] : undefined);   // (prueba: solo pruebas)
+}
+
 async function esDueno(req, env) {
   const normal = normalizar(req.headers.get("x-nl-codigo"));
   if (normal.length !== 12) return false;
-  const fila = HUELLAS[await rapida(normal)] || (env.HUELLAS_PRUEBA ? JSON.parse(env.HUELLAS_PRUEBA)[await rapida(normal)] : undefined);
+  const fila = filaDe(await rapida(normal), env);
   if (!fila) return false;
   try {
     const lista = await obtenerLista(env);
@@ -466,22 +477,168 @@ async function opiniones(req, env, url) {
   return json(r.ok ? 200 : (r.status || 400), r, CORS);
 }
 
+// ---------------------------------------------------------------- pagos con Stripe (ver pagos.js)
+
+async function leerJson(req, max = 4000) {
+  const crudo = await req.text();
+  if (crudo.length > max) return null;
+  try { return JSON.parse(crudo || "{}"); } catch { return null; }
+}
+
+function ayudas(env) {
+  return {
+    hoy: fechaMx(),
+    fechaDe: (ms) => fechaMx(ms),
+    venceDe: async (num) => ((await obtenerLista(env)).vencen || {})[String(num)] || null,
+  };
+}
+
+async function respuestaVenta(env, r) {
+  const v = r.venta;
+  const estado = v.estado === "activo" ? (r.publicado ? "activo" : "activando")
+               : v.estado === "esperando" ? "esperando_pago" : v.estado;
+  return { ok: true, estado, numero: v.num, plan: v.plan, nombre: NOMBRES_PAGO[v.plan] || v.plan, vence: v.vence || null,
+           renovado: Boolean(v.renovar), codigo: v.renovar ? null : await codigoDe(env.NL_MAESTRA, v.num),
+           ficha: v.estado === "esperando" ? v.ficha || null : null, auto: Boolean(v.sub) };
+}
+
+async function pagos(req, env, url) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const ruta = url.pathname;
+  if (!listos(env)) return json(503, { ok: false, mensaje: "El pago con tarjeta todavía no está listo. Paga por transferencia." }, CORS);
+  try {
+    if (ruta === "/pago/crear" && req.method === "POST") {
+      const b = await leerJson(req);
+      if (!b) return json(400, { ok: false, mensaje: "Pedido raro." }, CORS);
+      let renovarNum = 0;
+      if (b.renovar) {
+        const normal = normalizar(b.renovar);
+        const fila = normal.length === 12 ? filaDe(await rapida(normal), env) : null;
+        if (!fila) return json(400, { ok: false, mensaje: "Ese código no existe. Revisa que esté completo." }, CORS);
+        const lista = await obtenerLista(env);
+        if ((lista.bloqueadas || []).map((h) => String(h).toLowerCase()).includes(fila[1])) {
+          return json(400, { ok: false, mensaje: "Ese código está bloqueado. Escríbenos para ver tu caso." }, CORS);
+        }
+        renovarNum = fila[0];
+      }
+      const r = await crearPago(env, b, renovarNum);
+      return json(r.ok ? 200 : r.status, r, CORS);
+    }
+    if (ruta === "/pago/codigo" && req.method === "GET") {
+      const s = String(url.searchParams.get("s") || "");
+      if (!/^cs_(test|live)_[A-Za-z0-9]{8,200}$/.test(s)) return json(400, { ok: false, mensaje: "Ese pago no existe." }, CORS);
+      let r = await alCuaderno(env, "/venta/sesion", { sesion: s });
+      if (!r.venta || r.venta.estado === "esperando") {
+        // (si el aviso de Stripe todavia no llega, se le pregunta directo)
+        const d = await datosDeSesion(env, s, ayudas(env));
+        if (d) r = await alCuaderno(env, "/venta/registrar", { ...d, hoy: fechaMx(), ahora: Date.now() });
+      }
+      if (r.ok === false) return json(r.status || 503, r, CORS);
+      if (!r.venta) return json(200, { ok: true, estado: "procesando" }, CORS);
+      return json(200, await respuestaVenta(env, r), CORS);
+    }
+    if (ruta === "/pago/recuperar" && req.method === "POST") {
+      const b = await leerJson(req);
+      const correo = String((b && b.correo) || "").trim().toLowerCase();
+      const dato = String((b && b.dato) || "").replace(/[\s-]/g, "");
+      if (!correo.includes("@") || !/^\d{4,30}$/.test(dato)) {
+        return json(400, { ok: false, mensaje: "Pon el correo con el que pagaste y los últimos 4 números de tu tarjeta (o la referencia de tu ficha OXXO)." }, CORS);
+      }
+      const ip = await sha("NL-REC|" + (req.headers.get("cf-connecting-ip") || "sin-ip"));
+      const r = await alCuaderno(env, "/venta/recuperar", { correo, dato, ip, ahora: Date.now() });
+      if (!r.ok) return json(r.status || 429, r, CORS);
+      const codigos = [];
+      for (const v of r.ventas) {
+        if (v.renovar || v.num < POOL_DESDE) continue;
+        codigos.push({ codigo: await codigoDe(env.NL_MAESTRA, v.num), plan: NOMBRES_PAGO[v.plan] || v.plan, vence: v.vence,
+                       estado: v.estado === "activo" ? "activo" : "esperando_pago" });
+      }
+      if (!codigos.length) return json(404, { ok: false, mensaje: "No encontramos una compra con esos datos. Revisa el correo con el que pagaste." }, CORS);
+      return json(200, { ok: true, codigos }, CORS);
+    }
+  } catch (e) {
+    console.log("pagos:", e && e.message);
+    return json(502, { ok: false, mensaje: "No pude hablar con el banco ahorita. Intenta en un momento." }, CORS);
+  }
+  return json(404, { ok: false, mensaje: "No existe." }, CORS);
+}
+
+async function cancelarDe(env, cliente, pi) {
+  const r = await alCuaderno(env, "/venta/cancelar", { cliente: idDe(cliente), pi: idDe(pi), ayer: fechaMx(Date.now() - 86400000),
+                                                      hoy: fechaMx(), ahora: Date.now() });
+  for (const s of r.subs || []) {
+    try { await stripe(env, "DELETE", `/subscriptions/${s}`); } catch (e) { console.log("cancelar sub:", e && e.message); }
+  }
+}
+
+export async function procesarEvento(env, ev) {
+  const o = (ev.data && ev.data.object) || {};
+  if (ev.type.startsWith("checkout.session.")) {
+    const d = await datosDeSesion(env, o.id, ayudas(env));
+    if (d) await alCuaderno(env, "/venta/registrar", { ...d, fallo: ev.type === "checkout.session.async_payment_failed",
+                                                       hoy: fechaMx(), ahora: Date.now() });
+    return;
+  }
+  if (ev.type === "invoice.paid") {
+    if (o.billing_reason !== "subscription_cycle" && o.billing_reason !== "subscription_update") return;   // la 1a la ve checkout
+    const subId = idDe(o.subscription) || idDe(o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription);
+    if (!subId) return;
+    const sub = await stripe(env, "GET", `/subscriptions/${subId}`);
+    const fin = finDePeriodo(sub);
+    if (!fin) return;
+    const item = sub.items && sub.items.data && sub.items.data[0];
+    const plan = item ? planDePrecio(await catalogo(env), item.price) : null;
+    await alCuaderno(env, "/venta/renovacion", { sub: subId, vence: sumarDias(fechaMx(fin * 1000), 1), plan, hoy: fechaMx(), ahora: Date.now() });
+    return;
+  }
+  if (ev.type === "charge.refunded") {
+    if (o.refunded) await cancelarDe(env, o.customer, o.payment_intent);       // solo si se regreso todo
+    return;
+  }
+  if (ev.type === "charge.dispute.created") {
+    const ch = await stripe(env, "GET", `/charges/${idDe(o.charge)}`);
+    await cancelarDe(env, ch.customer, ch.payment_intent);
+  }
+}
+
+async function webhook(req, env) {
+  const payload = await req.text();
+  if (!(await firmaValida(payload, req.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET))) {
+    return json(400, { ok: false, mensaje: "firma" });
+  }
+  let ev;
+  try { ev = JSON.parse(payload); } catch { return json(400, { ok: false }); }
+  const r = await alCuaderno(env, "/venta/evento", { id: ev.id, ahora: Date.now() });
+  if (!r.nuevo) return json(200, { ok: true, repetido: true });
+  try {
+    await procesarEvento(env, ev);
+  } catch (e) {
+    console.log("webhook:", ev.type, e && e.message);
+    await alCuaderno(env, "/venta/olvidar", { id: ev.id });          // Stripe lo vuelve a mandar
+    return json(500, { ok: false });
+  }
+  return json(200, { ok: true });
+}
+
 // ---------------------------------------------------------------- el worker
 
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/opiniones" || url.pathname.startsWith("/opiniones/")) return opiniones(req, env, url);
+    if (url.pathname === "/stripe/webhook" && req.method === "POST") return webhook(req, env);
+    if (url.pathname.startsWith("/pago/")) return pagos(req, env, url);
     if (url.pathname === "/" || url.pathname === "/salud") {
       return json(200, { ok: true, servicio: "NO LIMIT",
-                         ias: { gemini: Boolean(env.GEMINI_KEY), claude: Boolean(env.CLAUDE_KEY), openai: Boolean(env.OPENAI_KEY) } });
+                         ias: { gemini: Boolean(env.GEMINI_KEY), claude: Boolean(env.CLAUDE_KEY), openai: Boolean(env.OPENAI_KEY) },
+                         pagos: { stripe: listos(env), lista: Boolean(env.GH_TOKEN_LISTA), codigos: POOL_N } });
     }
 
     // 1) el codigo
     const normal = normalizar(req.headers.get("x-nl-codigo"));
     if (normal.length !== 12) return error(401, "codigo", "Pega tu código de NO LIMIT (NL-XXXX-XXXX-XXXX).");
     const r0 = await rapida(normal);
-    const fila = HUELLAS[r0] || (env.HUELLAS_PRUEBA ? JSON.parse(env.HUELLAS_PRUEBA)[r0] : undefined);   // (solo pruebas)
+    const fila = filaDe(r0, env);
     if (!fila) return error(401, "codigo", "Ese código no sirve. Revisa que esté completo o pídele uno a quien te vendió NO LIMIT.");
     const [num, huella] = fila;
 
@@ -598,6 +755,8 @@ export default {
 
 export class Cuentas {
   constructor(state, env) {
+    this.state = state;
+    this.env = env || {};
     this.sql = state.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS uso (num INTEGER, mes TEXT, preguntas INTEGER DEFAULT 0, llamadas INTEGER DEFAULT 0, tin INTEGER DEFAULT 0, tout INTEGER DEFAULT 0, centavos REAL DEFAULT 0, PRIMARY KEY (num, mes))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS dia (num INTEGER, dia TEXT, preguntas INTEGER DEFAULT 0, PRIMARY KEY (num, dia))");
@@ -606,6 +765,12 @@ export class Cuentas {
     this.sql.exec("CREATE TABLE IF NOT EXISTS reinicios (num INTEGER PRIMARY KEY, marca TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS opiniones (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, estrellas INTEGER, texto TEXT, fecha INTEGER, ip TEXT, llave TEXT, oculta INTEGER DEFAULT 0, reportes INTEGER DEFAULT 0, respuesta TEXT, respuesta_fecha INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS op_reportes (id INTEGER, ip TEXT, PRIMARY KEY (id, ip))");
+    // ventas con Stripe: una fila por pago (sesion). renovar=1: pago de un codigo que ya existia (num es ese)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS ventas (id INTEGER PRIMARY KEY AUTOINCREMENT, sesion TEXT UNIQUE, num INTEGER, renovar INTEGER DEFAULT 0, cliente TEXT, sub TEXT, pi TEXT, correo TEXT, ultimos4 TEXT, oxxo TEXT, ficha TEXT, plan TEXT, periodo INTEGER, monto INTEGER, ref TEXT, estado TEXT, vence TEXT, creado INTEGER, actualizado INTEGER)");
+    // lo que falta subir a licencias.json (lo sube alarm())
+    this.sql.exec("CREATE TABLE IF NOT EXISTS cambios (id INTEGER PRIMARY KEY AUTOINCREMENT, num INTEGER, vence TEXT, plan TEXT, hecho INTEGER DEFAULT 0, creado INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, fecha INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS recuperos (ip TEXT, fecha INTEGER)");
   }
 
   uno(q, ...v) {
@@ -622,6 +787,7 @@ export class Cuentas {
     if (ruta === "/ajuste") return Response.json(this.ajuste(b));
     if (ruta === "/admin") return Response.json(this.admin(b));
     if (ruta.startsWith("/op/")) return Response.json(this.opinion(ruta.slice(4), b));
+    if (ruta.startsWith("/venta/")) return Response.json(await this.venta(ruta.slice(7), b));
     return Response.json({ ok: false, status: 404, tipo: "otro", mensaje: "No existe." });
   }
 
@@ -776,6 +942,116 @@ export class Cuentas {
   limpiar(b) {
     this.sql.exec("DELETE FROM preguntas WHERE mes < ?", b.mes);
     this.sql.exec("DELETE FROM dia WHERE dia < ?", b.mes + "-01");
+  }
+
+  // ---------------------------------------------------------------- ventas (Stripe)
+
+  pendiente(num, vence, plan, ahora) {
+    this.sql.exec("INSERT INTO cambios (num, vence, plan, creado) VALUES (?, ?, ?, ?)", num, vence, plan || null, ahora || Date.now());
+    if (this.state.storage.setAlarm) this.state.storage.setAlarm(Date.now() + 1000);
+  }
+
+  conPublicado(v) {
+    if (!v) return { ok: true, venta: null };
+    const p = this.uno("SELECT COUNT(*) AS n FROM cambios WHERE num = ? AND hecho = 0", v.num);
+    return { ok: true, venta: v, publicado: !p.n };
+  }
+
+  async venta(accion, b) {
+    const ahora = b.ahora || Date.now();
+    if (accion === "evento") {
+      if (this.uno("SELECT id FROM eventos WHERE id = ?", String(b.id))) return { ok: true, nuevo: false };
+      this.sql.exec("INSERT INTO eventos (id, fecha) VALUES (?, ?)", String(b.id), ahora);
+      this.sql.exec("DELETE FROM eventos WHERE fecha < ?", ahora - 60 * 86400000);
+      return { ok: true, nuevo: true };
+    }
+    if (accion === "olvidar") {
+      this.sql.exec("DELETE FROM eventos WHERE id = ?", String(b.id));
+      return { ok: true };
+    }
+    if (accion === "sesion") return this.conPublicado(this.uno("SELECT * FROM ventas WHERE sesion = ?", String(b.sesion)));
+    if (accion === "registrar") {
+      let v = this.uno("SELECT * FROM ventas WHERE sesion = ?", b.sesion);
+      if (!v) {
+        let num = b.renovar || 0;
+        if (!num) {
+          const m = this.uno("SELECT MAX(num) AS n FROM ventas WHERE renovar = 0");
+          num = Math.max((m && m.n) || 0, POOL_DESDE - 1) + 1;
+          if (num >= POOL_DESDE + POOL_N) return { ok: false, status: 503, mensaje: "Se acabaron los códigos automáticos. Escríbenos y te lo activamos." };
+        }
+        this.sql.exec(`INSERT INTO ventas (sesion, num, renovar, cliente, sub, pi, correo, ultimos4, oxxo, ficha, plan, periodo, monto, ref, estado, creado, actualizado)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'esperando', ?, ?)`,
+                      b.sesion, num, b.renovar ? 1 : 0, b.cliente || "", b.sub || "", b.pi || "", b.correo || "", b.ultimos4 || "",
+                      b.oxxo || "", b.ficha || "", b.plan, b.periodo || 1, b.monto || 0, b.ref || "", ahora, ahora);
+        v = this.uno("SELECT * FROM ventas WHERE sesion = ?", b.sesion);
+      } else {
+        this.sql.exec("UPDATE ventas SET correo = COALESCE(NULLIF(?, ''), correo), ultimos4 = COALESCE(NULLIF(?, ''), ultimos4), oxxo = COALESCE(NULLIF(?, ''), oxxo), ficha = COALESCE(NULLIF(?, ''), ficha), actualizado = ? WHERE id = ?",
+                      b.correo || "", b.ultimos4 || "", b.oxxo || "", b.ficha || "", ahora, v.id);
+      }
+      if (b.pagado && b.vence && v.estado === "esperando") {
+        this.sql.exec("UPDATE ventas SET estado = 'activo', vence = ?, actualizado = ? WHERE id = ?", b.vence, ahora, v.id);
+        this.pendiente(v.num, b.vence, v.plan, ahora);
+      } else if (b.fallo && v.estado === "esperando") {
+        this.sql.exec("UPDATE ventas SET estado = 'sin_pagar', actualizado = ? WHERE id = ?", ahora, v.id);
+      }
+      return this.conPublicado(this.uno("SELECT * FROM ventas WHERE id = ?", v.id));
+    }
+    if (accion === "renovacion") {
+      const v = this.uno("SELECT * FROM ventas WHERE sub = ? AND sub != '' ORDER BY id DESC LIMIT 1", String(b.sub || ""));
+      if (!v || v.estado === "reembolsado") return { ok: true, cambio: false };
+      const plan = b.plan || v.plan;
+      if (b.vence > (v.vence || "") || plan !== v.plan) {
+        const vence = b.vence > (v.vence || "") ? b.vence : v.vence;
+        this.sql.exec("UPDATE ventas SET estado = 'activo', vence = ?, plan = ?, actualizado = ? WHERE id = ?", vence, plan, ahora, v.id);
+        this.pendiente(v.num, vence, plan, ahora);
+        return { ok: true, cambio: true, num: v.num, vence };
+      }
+      return { ok: true, cambio: false };
+    }
+    if (accion === "cancelar") {
+      const filas = this.sql.exec("SELECT * FROM ventas WHERE ((cliente = ? AND cliente != '') OR (pi = ? AND pi != '')) AND estado IN ('activo', 'esperando')",
+                                  String(b.cliente || ""), String(b.pi || "")).toArray();
+      const subs = [];
+      for (const v of filas) {
+        this.sql.exec("UPDATE ventas SET estado = 'reembolsado', vence = ?, actualizado = ? WHERE id = ?", b.ayer, ahora, v.id);
+        this.pendiente(v.num, b.ayer, null, ahora);
+        if (v.sub && !subs.includes(v.sub)) subs.push(v.sub);
+      }
+      return { ok: true, cancelados: filas.map((v) => v.num), subs };
+    }
+    if (accion === "recuperar") {
+      const n = this.uno("SELECT COUNT(*) AS n FROM recuperos WHERE ip = ? AND fecha > ?", b.ip, ahora - 3600 * 1000);
+      if (n.n >= 6) return { ok: false, status: 429, mensaje: "Muchos intentos. Espera una hora e intenta otra vez." };
+      this.sql.exec("INSERT INTO recuperos (ip, fecha) VALUES (?, ?)", b.ip, ahora);
+      this.sql.exec("DELETE FROM recuperos WHERE fecha < ?", ahora - 86400000);
+      const ventas = this.sql.exec(`SELECT num, renovar, plan, vence, estado FROM ventas
+                                    WHERE correo = ? AND (ultimos4 = ? OR oxxo = ?) AND estado IN ('activo', 'esperando') ORDER BY id DESC LIMIT 10`,
+                                   String(b.correo), String(b.dato), String(b.dato)).toArray();
+      return { ok: true, ventas };
+    }
+    if (accion === "lista") {
+      const ventas = this.sql.exec("SELECT num, renovar, plan, periodo, monto, ref, estado, vence, creado, sub != '' AS auto FROM ventas ORDER BY id DESC LIMIT 500").toArray();
+      return { ok: true, ventas };
+    }
+    return { ok: false, status: 404, mensaje: "No existe." };
+  }
+
+  // sube a licencias.json lo que falte (se reintenta solo si GitHub falla)
+  async alarm() {
+    const pend = this.sql.exec("SELECT * FROM cambios WHERE hecho = 0 ORDER BY id").toArray();
+    if (!pend.length) return;
+    if (!this.env.GH_TOKEN_LISTA) {
+      console.log("cambios sin subir: falta GH_TOKEN_LISTA");
+      return;
+    }
+    try {
+      const nums = [...new Set(pend.map((c) => c.num))].join(", #");
+      await subirLista(this.env, pend, POOL, `Pagos: activa #${nums} (Stripe)`);
+      this.sql.exec("UPDATE cambios SET hecho = 1 WHERE id <= ? AND hecho = 0", pend[pend.length - 1].id);
+    } catch (e) {
+      console.log("subir lista:", e && e.message);
+      if (this.state.storage.setAlarm) this.state.storage.setAlarm(Date.now() + 60 * 1000);
+    }
   }
 
   admin(b) {

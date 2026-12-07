@@ -170,6 +170,27 @@
   .cuenta-descargas a { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; border-radius: 14px;
     text-decoration: none; font-weight: 650; font-size: 15px; color: #000; background: #fff; }
   .cuenta-descargas a + a { color: var(--tinta); background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  /* pago con tarjeta: codigo listo y recuperar */
+  .listo-codigo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 14px; padding: 12px 12px 12px 16px;
+    border-radius: 16px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .listo-codigo[hidden], .listo-ficha[hidden], .cuenta-recuperar[hidden], #listoDescargas[hidden] { display: none; }
+  .listo-codigo code { font: 700 18px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .05em; color: #fff; }
+  .listo-codigo button, .listo-ficha { flex: none; height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #fff; color: #000;
+    font: inherit; font-weight: 750; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+  .listo-ficha { margin: 0 0 14px; }
+  .listo-cargando { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.25); border-top-color: #fff; animation: girar .8s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .cuenta-olvide { margin: 14px 0 0; padding: 0; border: 0; background: none; color: var(--gris); font: inherit; font-size: 13.5px;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .cuenta-olvide[hidden] { display: none; }
+  .cuenta-recuperar { margin-top: 14px; display: grid; gap: 10px; }
+  .cuenta-recuperar input { height: 46px; padding: 0 14px; border-radius: 12px; border: 0; background: rgba(255,255,255,.07);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); color: #fff; font: inherit; font-size: 15px; }
+  .cuenta-recuperar input:focus { outline: none; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+  .cuenta-recuperar button { height: 46px; border-radius: 12px; border: 0; background: #fff; color: #000; font: inherit; font-weight: 750; cursor: pointer; }
+  .pago-opcion .pago-reco { position: absolute; top: -9px; right: 14px; padding: 3px 9px; border-radius: 99px; background: #fff; color: #000;
+    font-size: 11px; font-weight: 800; letter-spacing: .06em; }
   .cuenta-descargas svg { width: 16px; height: 16px; }
   .cuenta-salir { margin-top: 14px; border: 0; background: none; color: var(--tenue); font: inherit; font-size: 13.5px;
     text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -265,7 +286,7 @@
   .pago-acepto input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #fff; cursor: pointer; }
   .pago-acepto input.mal { outline: 2px solid #ff453a; outline-offset: 2px; }
   .pago-acepto a { color: var(--tinta); }
-  .pago-campo[hidden] { display: none; }
+  .pago-campo[hidden], .pago-acepto[hidden], .pago-opcion[hidden] { display: none; }
   .pago-campo > span { display: block; margin: 0 0 6px 4px; font-size: 13px; font-weight: 650; color: var(--gris); }
   .pago-campo input { width: 100%; height: 52px; padding: 0 16px; border-radius: 15px; border: 0; color: #fff; font: inherit; font-size: 16.5px;
     background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); transition: box-shadow .25s ease, background .25s ease; }
@@ -2415,6 +2436,12 @@
       <button type="submit" id="cuentaEntrar">ENTRAR</button>
     </form>
     <p class="cuenta-msg" id="cuentaMsg" role="status"></p>
+    <button class="cuenta-olvide" id="cuentaOlvide" type="button" hidden>¿Pagaste con tarjeta u OXXO y perdiste tu código?</button>
+    <form class="cuenta-recuperar" id="cuentaRecuperar" hidden novalidate>
+      <input id="recCorreo" type="email" placeholder="El correo con el que pagaste" autocomplete="email" maxlength="80" aria-label="Correo">
+      <input id="recDato" inputmode="numeric" placeholder="Últimos 4 de tu tarjeta o referencia OXXO" maxlength="30" aria-label="Últimos 4 de la tarjeta o referencia de OXXO">
+      <button type="submit" id="recBoton">Recuperar mi código</button>
+    </form>
     <button class="cuenta-pagar vidrio-btn" id="cuentaPagar" type="button" hidden>Pagar mi mes</button>
     <div class="cuenta-ok" id="cuentaOk" hidden>
       <p class="cuenta-estado" id="cuentaEstado"></p>
@@ -2424,6 +2451,21 @@
       </div>
       <button class="cuenta-salir" id="cuentaSalir" type="button">Salir</button>
     </div>
+  </div>
+</div>
+
+<div class="cuenta-fondo" id="listo" hidden>
+  <div class="cuenta-caja" role="dialog" aria-modal="true" aria-labelledby="listoTitulo">
+    <button class="cuenta-cerrar" id="listoCerrar" type="button" aria-label="Cerrar">×</button>
+    <h3 id="listoTitulo">Revisando tu pago…</h3>
+    <p class="cuenta-sub" id="listoTexto"><span class="listo-cargando" aria-hidden="true"></span>Un momento, estamos confirmando tu pago.</p>
+    <div class="listo-codigo" id="listoCodigoCaja" hidden><code id="listoCodigo"></code><button type="button" id="listoCopiar">Copiar</button></div>
+    <a class="listo-ficha" id="listoFicha" href="#" target="_blank" rel="noopener" hidden>Ver mi ficha de OXXO</a>
+    <div class="cuenta-descargas" id="listoDescargas" hidden>
+      <a class="js-bajar-win" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe"><svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Windows</a>
+      <a class="js-bajar-mac" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac-Intel.dmg"><svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Mac</a>
+    </div>
+    <p class="cuenta-msg" id="listoMsg" role="status"></p>
   </div>
 </div>
 
@@ -2441,6 +2483,7 @@
         <h3>¿Cómo vas a pagar?</h3>
         <p class="pago-sub">Eliges cómo, mandas un mensaje y te contestamos con los datos para pagar. Cuando se confirma, tu código se activa y aquí se pone en verde.</p>
         <div class="pago-opciones" role="radiogroup" aria-label="Forma de pago">
+          <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Tarjeta" id="pagoOpTarjeta" hidden><span class="pago-reco">AL INSTANTE</span><span class="pago-ic"><svg aria-hidden="true"><use href="#i-tarjeta"/></svg></span><b>Tarjeta u OXXO</b><small>Pagas aquí y tu código sale solo</small><span class="pago-chulo" aria-hidden="true"></span></button>
           <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Transferencia"><span class="pago-ic"><svg aria-hidden="true"><use href="#i-banco"/></svg></span><b>Transferencia</b><small>Desde la app de tu banco</small><span class="pago-chulo" aria-hidden="true"></span></button>
           <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Efectivo"><span class="pago-ic"><svg aria-hidden="true"><use href="#i-efectivo"/></svg></span><b>Efectivo</b><small>En persona o depósito en OXXO</small><span class="pago-chulo" aria-hidden="true"></span></button>
         </div>
@@ -2468,6 +2511,7 @@
           <label class="pago-campo"><span>Tu WhatsApp o Instagram</span><input id="pagoContacto" name="contacto" maxlength="60" autocomplete="tel"><small>Ahí te mandamos tu código.</small></label>
           <label class="pago-campo" id="pagoCampoCodigo" hidden><span>Tu código</span><input id="pagoCodigo" class="mono" placeholder="NL-XXXX-XXXX-XXXX" maxlength="24" spellcheck="false" autocapitalize="characters" autocomplete="off"></label>
           <label class="pago-campo"><span>Algo más (opcional)</span><input id="pagoNota" name="nota" maxlength="120" autocomplete="off"></label>
+          <label class="pago-acepto" id="pagoAutoCaja" hidden><input type="checkbox" id="pagoAuto" checked><span>Cobro automático cada mes con tarjeta (lo cancelas cuando quieras). Quítalo para pagar solo este mes con tarjeta u OXXO.</span></label>
           <label class="pago-acepto"><input type="checkbox" id="pagoAcepto"><span>Acepto los <a href="#terminos">Términos</a> y el <a href="#privacidad">Aviso de privacidad</a> de NO LIMIT.</span></label>
           <p class="pago-error" id="pagoError" role="alert"></p>
           <button class="pago-seguir" id="pagoSeguir" type="submit">Seguir</button>
@@ -3391,6 +3435,7 @@
      donde dice hasta cuando esta pagado cada codigo. Para descargar hay que entrar con un codigo al corriente. */
   var CUENTA = { estado: null, pendiente: null, porPagar: null };
   var ALFA = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  var SERVIDOR = "https://no-limit.santiago-liftss.workers.dev";
   var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   var cuenta = $("#cuenta"), cMsg = $("#cuentaMsg"), cOk = $("#cuentaOk"), cForm = $("#cuentaForm"),
       cCodigo = $("#cuentaCodigo"), cEntrar = $("#cuentaEntrar"), cEstado = $("#cuentaEstado");
@@ -3500,6 +3545,43 @@
     $("#cuentaSalir").addEventListener("click", function () {
       CUENTA.estado = null; guardado("nolimit_codigo", null); cCodigo.value = ""; pintarCuenta();
     });
+    // perdi mi codigo (solo los que pagaron con tarjeta u OXXO): correo + ultimos 4 de la tarjeta o referencia OXXO
+    $("#cuentaOlvide").addEventListener("click", function () {
+      var f = $("#cuentaRecuperar");
+      f.hidden = !f.hidden;
+      if (!f.hidden) setTimeout(function () { try { $("#recCorreo").focus(); } catch (e) {} }, 40);
+    });
+    $("#cuentaRecuperar").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var correo = $("#recCorreo").value.trim(), dato = $("#recDato").value.replace(/[\s-]/g, ""), b = $("#recBoton");
+      cMsg.className = "cuenta-msg";
+      if (correo.indexOf("@") < 1 || !/^\d{4,30}$/.test(dato)) {
+        cMsg.className = "cuenta-msg mal";
+        cMsg.textContent = "Pon el correo con el que pagaste y los últimos 4 números de tu tarjeta (o la referencia de tu ficha OXXO).";
+        return;
+      }
+      b.disabled = true; cMsg.textContent = "Buscando tu compra…";
+      try {
+        var r = await fetch(SERVIDOR + "/pago/recuperar", { method: "POST", headers: { "content-type": "application/json" },
+                                                           body: JSON.stringify({ correo: correo, dato: dato }) });
+        var j = await r.json();
+        if (r.ok && j.codigos && j.codigos.length) {
+          var c = j.codigos[0];
+          cMsg.innerHTML = "Tu código: <b class=\"mono\">" + c.codigo + "</b> · " + c.plan + (c.vence ? ", pagado hasta el " + fechaCorta(c.vence) : "") +
+                           (j.codigos.length > 1 ? " (tienes " + j.codigos.length + "; este es el más nuevo)" : "");
+          cCodigo.value = c.codigo;
+          $("#cuentaRecuperar").hidden = true;
+          if (c.estado === "activo") entrar(c.codigo, true);
+        } else {
+          cMsg.className = "cuenta-msg mal";
+          cMsg.textContent = (j && j.mensaje) || "No encontramos una compra con esos datos.";
+        }
+      } catch (x) {
+        cMsg.className = "cuenta-msg mal";
+        cMsg.textContent = "Sin conexión. Revisa tu internet e intenta otra vez.";
+      }
+      b.disabled = false;
+    });
     // para descargar hay que entrar con un codigo al corriente
     document.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a.descarga, a.js-mac, a.js-otra-mac");
@@ -3586,6 +3668,7 @@
     });
     $$("#pagoPeriodo button").forEach(function (b) { b.setAttribute("aria-checked", +b.getAttribute("data-periodo") === P.periodo ? "true" : "false"); });
     if ($("#pagoOjoPlan")) $("#pagoOjoPlan").textContent = "NO LIMIT · " + textoPlan();
+    if ($("#pagoAutoCaja")) ajustarTarjeta();
   }
   var pPasos = $$(".pago-paso", pago), pPuntos = $$("#pagoPuntos i");
 
@@ -3659,6 +3742,38 @@
       else { try { history.replaceState(null, "", location.pathname + location.search + "#precio"); } catch (e) {} }
     }
     P.empujado = false;
+  }
+  function ajustarTarjeta() {
+    var t = P.metodo === "Tarjeta";
+    ["#pagoNombre", "#pagoContacto", "#pagoNota"].forEach(function (sel) { var l = $(sel).closest("label"); if (l) l.hidden = t; });
+    $("#pagoAutoCaja").hidden = !t || P.periodo !== 1;
+    if (!$("#pagoSeguir").disabled) $("#pagoSeguir").textContent = t ? "Ir a pagar" : "Seguir";
+  }
+  function refGuardado() {
+    try {
+      var g = JSON.parse(guardado("nolimit_ref") || "null");
+      if (g && g.ref && Date.now() - (g.t || 0) < 30 * 86400000) return g.ref;
+    } catch (e) {}
+    return "";
+  }
+  async function pagarConTarjeta() {
+    var codigo = $("#pagoCodigo"), seguir = $("#pagoSeguir"), renovar = "";
+    if (!$("#pagoAcepto").checked) return campoMal($("#pagoAcepto"), "Para seguir, acepta los Términos y el Aviso de privacidad.");
+    if (P.tipo === "renovar") {
+      if (normalizar(codigo.value).length !== 12) return campoMal(codigo, "Pon tu código completo (NL-XXXX-XXXX-XXXX).");
+      renovar = formatear(normalizar(codigo.value));
+    }
+    seguir.disabled = true; seguir.textContent = "Abriendo el pago…";
+    try {
+      var r = await fetch(SERVIDOR + "/pago/crear", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan: P.plan, periodo: P.periodo, auto: P.periodo === 1 && $("#pagoAuto").checked, ref: refGuardado(), renovar: renovar }) });
+      var j = await r.json();
+      if (r.ok && j.url) { location.href = j.url; return; }
+      $("#pagoError").textContent = (j && j.mensaje) || "No se pudo abrir el pago. Intenta otra vez.";
+    } catch (e) {
+      $("#pagoError").textContent = "Sin conexión. Revisa tu internet e intenta otra vez.";
+    }
+    seguir.disabled = false; seguir.textContent = "Ir a pagar";
   }
   function ponerTipo(t) {
     P.tipo = t;
@@ -3814,7 +3929,8 @@
       b.addEventListener("click", function () {
         $$(".pago-opcion", pago).forEach(function (o) { o.setAttribute("aria-checked", o === b ? "true" : "false"); });
         P.metodo = b.getAttribute("data-metodo");
-        $("#pagoMetodoOjo").textContent = P.metodo;
+        $("#pagoMetodoOjo").textContent = P.metodo === "Tarjeta" ? "Tarjeta u OXXO" : P.metodo;
+        ajustarTarjeta();
         setTimeout(function () { if (P.abierto && P.paso === 1) irPaso(2); }, reducido ? 0 : 420);
       });
     });
@@ -3825,6 +3941,7 @@
       var nombre = $("#pagoNombre"), contacto = $("#pagoContacto"), codigo = $("#pagoCodigo"), seguir = $("#pagoSeguir");
       $("#pagoError").textContent = "";
       if (!P.metodo) { irPaso(1); return; }
+      if (P.metodo === "Tarjeta") { pagarConTarjeta(); return; }
       if (nombre.value.trim().length < 2) return campoMal(nombre, "Pon tu nombre.");
       if (contacto.value.trim().length < 3) return campoMal(contacto, "Pon tu WhatsApp o tu Instagram para mandarte tu código.");
       if (!$("#pagoAcepto").checked) return campoMal($("#pagoAcepto"), "Para seguir, acepta los Términos y el Aviso de privacidad.");
@@ -3861,12 +3978,83 @@
       clearTimeout(P.reloj);
       guardado("nolimit_pago", null);
       P.folio = ""; P.metodo = ""; P.venceAntes = null; P.via = "";
+      ajustarTarjeta();
       $$(".pago-opcion", pago).forEach(function (o) { o.setAttribute("aria-checked", "false"); });
       $("#pagoCodigoRevisar").value = "";
       estadoPago("esperando");
       irPaso(1);
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && P.abierto && cuenta.hidden) cerrarPago(false); });
+
+    /* ---------- pago con tarjeta u OXXO (Stripe): solo aparece si el servidor ya tiene los pagos listos */
+    fetch(SERVIDOR + "/salud").then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.pagos && j.pagos.stripe) { $("#pagoOpTarjeta").hidden = false; $("#cuentaOlvide").hidden = false; }
+    }).catch(function () {});
+    // ?ref=ANDRE-QRO: el codigo de quien te paso la pagina se guarda 30 dias y va solo al pago
+    var q = new URLSearchParams(location.search), limpia = false;
+    var ref = String(q.get("ref") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+    if (ref) { guardado("nolimit_ref", JSON.stringify({ ref: ref, t: Date.now() })); q.delete("ref"); limpia = true; }
+    // de regreso de Stripe: ?pago=cs_...
+    var sesion = String(q.get("pago") || "");
+    if (/^cs_(test|live)_[A-Za-z0-9]{8,200}$/.test(sesion)) { q.delete("pago"); limpia = true; abrirListo(sesion); }
+    if (limpia) { try { history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : "") + location.hash); } catch (e) {} }
+
+    function abrirListo(s) {
+      var caja = $("#listo"), tit = $("#listoTitulo"), txt = $("#listoTexto"), intentos = 0, reloj = null;
+      var CARGA = '<span class="listo-cargando" aria-hidden="true"></span>';
+      caja.hidden = false;
+      $("#listoCerrar").onclick = function () { caja.hidden = true; clearTimeout(reloj); };
+      $("#listoCopiar").onclick = function () {
+        var c = $("#listoCodigo").textContent, b = this;
+        try { navigator.clipboard.writeText(c).then(function () { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar"; }, 1600); }); }
+        catch (e) { b.textContent = "Cópialo a mano"; }
+      };
+      function pintar(j) {
+        var fecha = j.vence ? fechaCorta(j.vence) : "";
+        $("#listoCodigoCaja").hidden = !j.codigo;
+        if (j.codigo) $("#listoCodigo").textContent = j.codigo;
+        $("#listoFicha").hidden = !j.ficha;
+        if (j.ficha) $("#listoFicha").href = j.ficha;
+        $("#listoDescargas").hidden = !(j.estado === "activo" || j.estado === "activando");
+        $("#listoMsg").textContent = "";
+        if (j.estado === "procesando") {
+          tit.textContent = "Revisando tu pago…";
+          txt.innerHTML = CARGA + "Un momento, estamos confirmando tu pago.";
+        } else if (j.estado === "activando" || j.estado === "activo") {
+          if (j.codigo) guardado("nolimit_codigo", j.codigo);
+          tit.textContent = j.renovado ? "¡Listo! Renovado" : "¡Listo! Ya es tuyo";
+          txt.innerHTML = (j.estado === "activando" ? CARGA : "") +
+            (j.renovado ? "Tu código quedó pagado hasta el <b>" + fecha + "</b>."
+                        : "Tu plan <b>" + j.nombre + "</b> está pagado hasta el <b>" + fecha + "</b>. Copia tu código, descarga la app y pégalo ahí.") +
+            (j.auto ? " Se cobra solo cada mes; lo cancelas cuando quieras." : "") +
+            (j.estado === "activando" ? " Se termina de activar en 1 a 2 minutos." : "");
+          if (j.estado === "activo") $("#listoMsg").textContent = "Si la app dice que tu código no está activado, espera un minuto e inténtalo otra vez.";
+        } else if (j.estado === "esperando_pago") {
+          tit.textContent = "Paga tu ficha en OXXO";
+          txt.innerHTML = "Ya apartamos tu código. Paga la ficha en cualquier OXXO (tienes 2 días) y se activa solo. Puedes cerrar esta página: cuando pagues, entra con tu código.";
+          if (j.codigo) guardado("nolimit_codigo", j.codigo);
+        } else {
+          tit.textContent = "Este pago no se completó";
+          txt.textContent = "No se cobró o se regresó el dinero, así que el código no quedó activo. Si crees que es un error, escríbenos.";
+        }
+      }
+      async function revisar() {
+        intentos++;
+        var j = null;
+        try {
+          var r = await fetch(SERVIDOR + "/pago/codigo?s=" + encodeURIComponent(s));
+          j = await r.json();
+          if (!r.ok) throw new Error(j && j.mensaje);
+          pintar(j);
+        } catch (e) {
+          $("#listoMsg").textContent = (e && e.message) || "Sin conexión. Seguimos intentando…";
+        }
+        if (caja.hidden) return;
+        var sigue = !j || j.estado === "procesando" || j.estado === "activando" || j.estado === "esperando_pago";
+        if (sigue) reloj = setTimeout(revisar, j && j.estado === "esperando_pago" ? 30000 : intentos < 60 ? 3000 : 15000);
+      }
+      revisar();
+    }
     window.addEventListener("popstate", function () { if (location.hash === "#pago") abrirPago(true); else cerrarPago(true); });
     if (location.hash === "#pago") abrirPago(true);
   }

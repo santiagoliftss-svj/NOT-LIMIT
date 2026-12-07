@@ -17,8 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Codigos de prueba para los pagos (pool.js de mentiras)
+        run: NL_MAESTRA=prueba-maestra NL_POOL_N=30 python servidor/generar_pool.py
       - name: Pruebas (sin Cloudflare)
         run: node --experimental-sqlite --no-warnings servidor/prueba.mjs
+      - name: Pruebas de los pagos con Stripe (sin Stripe ni GitHub)
+        run: node --experimental-sqlite --no-warnings servidor/prueba_pagos.mjs
       - name: Pruebas en el motor de Cloudflare (wrangler dev)
         working-directory: servidor
         run: |
@@ -34,6 +38,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Codigos que vende Stripe (pool.js, sale de NL_MAESTRA; no se sube a git)
+        env:
+          NL_MAESTRA: ${{ secrets.NL_MAESTRA }}
+        run: python servidor/generar_pool.py
       - name: Subir a Cloudflare (con las claves de IA que haya)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -41,6 +52,10 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           CLAUDE_KEY: ${{ secrets.CLAUDE_KEY }}
           OPENAI_KEY: ${{ secrets.OPENAI_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          NL_MAESTRA: ${{ secrets.NL_MAESTRA }}
+          GH_TOKEN_LISTA: ${{ secrets.GH_TOKEN_LISTA }}
         working-directory: servidor
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
@@ -49,9 +64,9 @@ jobs:
           fi
           npm i -g wrangler@4 --silent
           wrangler deploy
-          for k in GEMINI_KEY CLAUDE_KEY OPENAI_KEY; do
+          for k in GEMINI_KEY CLAUDE_KEY OPENAI_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET NL_MAESTRA GH_TOKEN_LISTA; do
             v="${!k}"
-            if [ -n "$v" ]; then printf '%s' "$v" | wrangler secret put "$k" >/dev/null && echo "$k: puesta"; else echo "$k: no hay (esa IA queda apagada)"; fi
+            if [ -n "$v" ]; then printf '%s' "$v" | wrangler secret put "$k" >/dev/null && echo "$k: puesta"; else echo "$k: no hay (eso queda apagado)"; fi
           done
       - name: Revisar que el servidor y las claves de IA jalen (sin gastar)
         if: always()
