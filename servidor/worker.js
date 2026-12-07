@@ -15,6 +15,7 @@
 
 import { HUELLAS } from "./huellas.js";
 import { POOL, POOL_DESDE, POOL_N } from "./pool.js";
+import { metodosSoporte, soporte, tablasSoporte } from "./soporte.js";
 import { NOMBRES as NOMBRES_PAGO, catalogo, codigoDe, crearPago, datosDeSesion, finDePeriodo, firmaValida, idDe, listos,
          planDePrecio, stripe, subirLista, sumarDias } from "./pagos.js";
 
@@ -427,7 +428,7 @@ async function alCuaderno(env, ruta, datos) {
 //   POST /opiniones/responder  -> {id, texto} solo el dueno
 //   POST /opiniones/mostrar    -> {id} solo el dueno (la regresa si la ocultaron los reportes)
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS",
-               "access-control-allow-headers": "content-type, x-nl-codigo", "access-control-max-age": "86400" };
+               "access-control-allow-headers": "content-type, x-nl-codigo, authorization, x-nl-llave", "access-control-max-age": "86400" };
 
 async function sha(texto) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
@@ -520,6 +521,11 @@ async function pagos(req, env, url) {
           return json(400, { ok: false, mensaje: "Ese código está bloqueado. Escríbenos para ver tu caso." }, CORS);
         }
         renovarNum = fila[0];
+      }
+      const t = (req.headers.get("authorization") || "").replace(/^Bearer /, "").trim();
+      if (t) {
+        const s = await alCuaderno(env, "/sop/sesion", { hash: await sha("NL-SES|" + t), ahora: Date.now() });
+        if (s.sesion && s.sesion.tipo === "google") b.correo = s.sesion.correo;
       }
       const r = await crearPago(env, b, renovarNum);
       return json(r.ok ? 200 : r.status, r, CORS);
@@ -628,6 +634,10 @@ export default {
     if (url.pathname === "/opiniones" || url.pathname.startsWith("/opiniones/")) return opiniones(req, env, url);
     if (url.pathname === "/stripe/webhook" && req.method === "POST") return webhook(req, env);
     if (url.pathname.startsWith("/pago/")) return pagos(req, env, url);
+    if (/^\/(cuenta|soporte|panel)\//.test(url.pathname) || url.pathname === "/avisos") {
+      return soporte(req, env, ctx, url, { alCuaderno, json, CORS, obtenerLista, filaDe, normalizar, rapida, fechaMx, codigoDe,
+                                           POOL_DESDE, NOMBRES: NOMBRES_PAGO });
+    }
     if (url.pathname === "/" || url.pathname === "/salud") {
       return json(200, { ok: true, servicio: "NO LIMIT",
                          ias: { gemini: Boolean(env.GEMINI_KEY), claude: Boolean(env.CLAUDE_KEY), openai: Boolean(env.OPENAI_KEY) },
@@ -771,6 +781,7 @@ export class Cuentas {
     this.sql.exec("CREATE TABLE IF NOT EXISTS cambios (id INTEGER PRIMARY KEY AUTOINCREMENT, num INTEGER, vence TEXT, plan TEXT, hecho INTEGER DEFAULT 0, creado INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, fecha INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS recuperos (ip TEXT, fecha INTEGER)");
+    tablasSoporte(this.sql);
   }
 
   uno(q, ...v) {
@@ -788,6 +799,7 @@ export class Cuentas {
     if (ruta === "/admin") return Response.json(this.admin(b));
     if (ruta.startsWith("/op/")) return Response.json(this.opinion(ruta.slice(4), b));
     if (ruta.startsWith("/venta/")) return Response.json(await this.venta(ruta.slice(7), b));
+    if (ruta.startsWith("/sop/")) return Response.json(this.sop(ruta.slice(5), b));
     return Response.json({ ok: false, status: 404, tipo: "otro", mensaje: "No existe." });
   }
 
@@ -1063,3 +1075,5 @@ export class Cuentas {
              clientes: filas.map((f) => ({ ...f, dolares: Math.round(f.centavos) / 100, compus: compus[f.num] || 0 })) };
   }
 }
+
+Object.assign(Cuentas.prototype, metodosSoporte);

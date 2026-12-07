@@ -154,6 +154,7 @@ export async function crearPago(env, b, renovarNum) {
     allow_promotion_codes: "true",
     metadata: meta,
   };
+  if (b.correo && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.correo)) comun.customer_email = b.correo;   // (entro con Google)
   let datos;
   if (auto) {
     datos = { ...comun, mode: "subscription", line_items: [{ price: p.precio, quantity: 1 }], subscription_data: { metadata: meta } };

@@ -14,3 +14,9 @@ new_sqlite_classes = ["Cuentas"]
 
 [observability]
 enabled = true
+
+[vars]
+# Client ID de Google (no es secreto): sale de console.cloud.google.com -> Credenciales -> ID de cliente de OAuth (aplicacion web)
+GOOGLE_CLIENT_ID = ""
+# correos de Google que entran al panel del dueno
+DUENOS = "santiago.liftss@gmail.com"

@@ -23,6 +23,8 @@ jobs:
         run: node --experimental-sqlite --no-warnings servidor/prueba.mjs
       - name: Pruebas de los pagos con Stripe (sin Stripe ni GitHub)
         run: node --experimental-sqlite --no-warnings servidor/prueba_pagos.mjs
+      - name: Pruebas de cuentas, soporte, tickets y panel
+        run: node --experimental-sqlite --no-warnings servidor/prueba_soporte.mjs
       - name: Pruebas en el motor de Cloudflare (wrangler dev)
         working-directory: servidor
         run: |
