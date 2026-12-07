@@ -4,7 +4,7 @@
   "use strict";
   var SERVIDOR = "https://no-limit.santiago-liftss.workers.dev";
   // Client ID de Google (no es secreto). Vacio = solo se entra con el codigo.
-  var GOOGLE_CLIENT_ID = "";
+  var GOOGLE_CLIENT_ID = "706150173083-vcai7rk0bo2bn9b9efcn91fk3cbr2b7r.apps.googleusercontent.com";
   var PORTAL = "https://billing.stripe.com/p/login/7sYbJ30Gjcuze3Tc0j0sU00";
   var IG = "https://www.instagram.com/no.limit.mx77";
   var TIPOS = ["Problema con la app", "Pago o código", "Instalación", "Mac", "Sugerencia", "Queja", "Otro"];

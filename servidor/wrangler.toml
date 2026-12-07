@@ -17,6 +17,6 @@ enabled = true
 
 [vars]
 # Client ID de Google (no es secreto): sale de console.cloud.google.com -> Credenciales -> ID de cliente de OAuth (aplicacion web)
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "706150173083-vcai7rk0bo2bn9b9efcn91fk3cbr2b7r.apps.googleusercontent.com"
 # correos de Google que entran al panel del dueno
 DUENOS = "santiago.liftss@gmail.com"
