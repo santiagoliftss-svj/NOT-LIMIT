@@ -163,7 +163,7 @@ export async function crearPago(env, b, renovarNum) {
       mode: "payment",
       customer_creation: "always",
       line_items: [{ quantity: 1, price_data: { currency: "mxn", product: p.producto, unit_amount: PRECIO[periodo][plan] * 100 } }],
-      payment_method_types: ["card", "oxxo"],
+      allowed_payment_method_types: ["card", "oxxo"],     // (desde 2026-09 Stripe ya no acepta payment_method_types)
       payment_method_options: { oxxo: { expires_after_days: 2 } },
       payment_intent_data: { metadata: meta, description: `${nombre} · ${periodo === 3 ? "3 meses" : "1 mes"}` },
     };

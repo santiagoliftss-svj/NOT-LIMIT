@@ -137,7 +137,7 @@ const sAuto = r.j.id;
 r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "pro", periodo: 3 } });
 p = creadas.at(-1);
 ver("3 meses: pago unico de 829 con tarjeta u OXXO", p.mode === "payment" && p["line_items[0][price_data][unit_amount]"] === "82900"
-    && p["payment_method_types[0]"] === "card" && p["payment_method_types[1]"] === "oxxo", JSON.stringify(p));
+    && p["allowed_payment_method_types[0]"] === "card" && p["allowed_payment_method_types[1]"] === "oxxo", JSON.stringify(p));
 const sOxxo = r.j.id;
 
 r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "nada" } });
