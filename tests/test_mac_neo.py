@@ -195,6 +195,8 @@ def prueba_pagina_detecta_chip_apple_y_si_no_esta_segura_muestra_las_dos():
     pagina = open(os.path.join(RAIZ, "docs", "index.html"), encoding="utf-8").read()
     assert "WEBGL_debug_renderer_info" in pagina
     assert "/Apple/i" in pagina and "Apple GPU" in pagina          # (Safari dice "Apple GPU")
-    assert "Mac con chip Apple (M1 en adelante y MacBook Neo)" in pagina
-    assert "Mac con Intel" in pagina
+    assert "Descargar para Mac con chip Apple" in pagina and "Descargar para Mac con Intel" in pagina
+    assert "astc" in pagina                                          # chip Apple confirmado por ASTC
+    assert 'if (a && !ES_MAC)' in pagina                              # en Mac nunca se pone el .exe
+    assert 'html.es-mac .js-bajar-win { display: none; }' in pagina
     assert "NO-LIMIT-Mac.dmg" in pagina and "NO-LIMIT-Mac-Intel.dmg" in pagina

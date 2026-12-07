@@ -423,6 +423,10 @@
   .boton-mac { display: inline-flex; align-items: center; justify-content: center; }
   .boton-mac svg { width: 18px; height: 18px; margin-right: 10px; flex: none; }
   .par-descargas { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .nota-mac { margin: 16px auto 0; max-width: 46ch; text-align: center; color: var(--gris); font-size: 13.5px; line-height: 1.5; }
+  .nota-mac a { color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; }
+  .nota-mac b { color: var(--tinta); font-weight: 650; }
+  html.es-mac .js-bajar-win { display: none; }
 
   /* entrada de la portada */
   .portada .entra { opacity: 0; transform: translateY(18px); filter: blur(8px); }
@@ -2175,6 +2179,16 @@
             <li>Toca <b>INYECTAR</b>. Luego pon el mouse sobre la pregunta y <b>mantén el clic 1 segundo</b>, sin moverlo.</li>
           </ol></div></div>
         </article>
+        <article class="ay-item" data-tema="mac" data-claves="mac cual descargo chip apple intel neo m1 m2 m3 m4 m5 exe setup no se puede abrir 10661">
+          <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Mac</span><span class="titulo-q">¿Qué versión de Mac bajo? (o me bajó un .exe)</span><i class="mas"></i></button>
+          <div class="ay-r"><div><ol>
+            <li>El archivo <b>NO-LIMIT-Setup.exe</b> es solo para Windows: en Mac no abre (sale “no hay una aplicación para abrirlo” o el error -10661). Bórralo.</li>
+            <li>Ve al menú de la manzana (arriba a la izquierda) → <b>Acerca de esta Mac</b>.</li>
+            <li>Si dice <b>Chip Apple M1, M2, M3, M4, M5</b> o es <b>MacBook Neo</b>: baja <a href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac.dmg" class="js-otra-mac">NO LIMIT para chip Apple</a>.</li>
+            <li>Si dice <b>Procesador Intel</b>: baja <a href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac-Intel.dmg" class="js-otra-mac">NO LIMIT para Intel</a>.</li>
+            <li>Abre el .dmg, arrastra NO LIMIT a <b>Aplicaciones</b> y sigue el paso de abajo si no te deja abrirla.</li>
+          </ol></div></div>
+        </article>
         <article class="ay-item" data-tema="mac" data-claves="mac dañada no abre danada apple terminal xattr cuarentena abrir">
           <button class="ay-q" type="button" aria-expanded="false"><span class="ay-tag">Mac</span><span class="titulo-q">La Mac dice que la app está dañada o no la deja abrir</span><i class="mas"></i></button>
           <div class="ay-r"><div><ol>
@@ -2364,7 +2378,7 @@
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Por qué en las de números tarda un poquito más?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>Porque en Pro y Premium las resuelve <b>dos veces desde cero</b> y, si no dan lo mismo, revisa las dos paso a paso para quedarse con la buena. Además comprueba la cuenta con una calculadora. Todo eso cuenta como <b>una sola pregunta</b>.</p></div></div></div>
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Cómo sé que me funciona antes de usarla en mi tarea?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>En <a href="#practica">Practica con la app</a> hay preguntas de verdad, como las de ALEKS, Kahoot y los quizzes (varias casillas, menús “Seleccionar”, ordenar con flechas o arrastrando, arrastrar etiquetas, gráficas). Con NO LIMIT prendido mantén el clic 1 segundo en cada una: se ponen en verde cuando quedan bien.</p></div></div></div>
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Cuántas preguntas trae cada plan?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p><b>Básico 150, Pro 400, EXCLUSIVE 350 y Premium 600 preguntas al mes.</b> Una pregunta es cada clic sostenido; en Premium, las IAs más listas cuentan más (Terra y Gemini Pro x2, Opus x5). Se reinician cada mes y en la app ves cuántas te quedan. Si se te acaban, puedes subir de plan cuando quieras.</p></div></div></div>
-        <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Funciona en Mac?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>Sí, en Mac con macOS 15 o más nuevo (chip M1 a M4 o Intel). Ahí también es <b>mantener el clic 1 segundo</b> y se queda en la barra de arriba. Como no está firmada por Apple, la primera vez abre Terminal y pega <code>xattr -dr com.apple.quarantine "/Applications/NO LIMIT.app"</code>. Luego te pide dos permisos (Accesibilidad y Grabación de pantalla). Desde la 1.5 se actualiza sola, igual que en Windows; después de actualizar, la app te vuelve a pedir esos dos permisos (es normal en Mac). En el cel todavía no.</p></div></div></div>
+        <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Funciona en Mac?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>Sí, en Mac con macOS 15 o más nuevo (chip Apple M1 a M5, MacBook Neo, o Intel; la página te da la versión correcta). Ahí también es <b>mantener el clic 1 segundo</b> y se queda en la barra de arriba. Como no está firmada por Apple, la primera vez abre Terminal y pega <code>xattr -dr com.apple.quarantine "/Applications/NO LIMIT.app"</code>. Luego te pide dos permisos (Accesibilidad y Grabación de pantalla). Desde la 1.5 se actualiza sola, igual que en Windows; después de actualizar, la app te vuelve a pedir esos dos permisos (es normal en Mac). En el cel todavía no.</p></div></div></div>
       </div>
     </div>
   </section>
@@ -2644,41 +2658,78 @@
   window.addEventListener("resize", function () { medir(); pedirCuadro(); });
 
   /* ---------------------------------------------------------------- Mac: su descarga y su atajo */
-  var ES_MAC = /Mac/i.test(navigator.platform || "") || (/Mac OS X/.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent));
+  var ES_MAC = (/Mac/i.test(navigator.platform || "") || (/Mac OS X/.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent)))
+    && !(navigator.maxTouchPoints > 1);   // un iPad se presenta como Mac: ahi no se instala nada
   var MAC_APPLE = "https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac.dmg";
   var MAC_INTEL = "https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Mac-Intel.dmg";
   var MODO_MAC = "intel";                 // (en Windows el boton de Mac ni se ve)
   if (ES_MAC) document.documentElement.classList.add("es-mac");
   // El chip se mira en WebGL: en Safari una Mac con chip Apple dice "Apple GPU" o "Apple M1"; una Intel dice
   // Intel/AMD. Si no se puede saber con seguridad, se muestran las dos descargas (nunca una que no corra).
+  // Orden: primero Intel/AMD (Chrome y Firefox lo dicen claro); "Apple" solo cuenta si ademas la GPU
+  // soporta texturas ASTC, que solo traen los chips Apple (M1..M5, A18 Pro de la MacBook Neo). Safari a veces
+  // dice "Apple GPU" en cualquier Mac; sin ASTC no se adivina: se muestran las dos descargas.
   function chipMac() {
     try {
-      var c = document.createElement("canvas"), gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl") || c.getContext("experimental-webgl");
       if (!gl) return null;
       var ext = gl.getExtension("WEBGL_debug_renderer_info");
       var r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-      if (/Apple/i.test(r)) return "apple";             // Apple GPU / Apple M1..M5 / MacBook Neo
       if (/Intel|AMD|NVIDIA|Radeon|GeForce/i.test(r)) return "intel";
+      var astc = (gl.getSupportedExtensions() || []).some(function (x) { return /astc/i.test(x); });
+      if (/Apple M\d|Apple A\d/i.test(r)) return "apple";
+      if (/Apple/i.test(r) && astc) return "apple";
       return null;
     } catch (e) { return null; }
   }
   function etiquetaMac(a, texto) {
     for (var i = a.childNodes.length - 1; i >= 0; i--) {
-      if (a.childNodes[i].nodeType === 3) { a.childNodes[i].nodeValue = texto; return; }
+      if (a.childNodes[i].nodeType === 3 && a.childNodes[i].nodeValue.trim()) { a.childNodes[i].nodeValue = texto; return; }
     }
     a.appendChild(document.createTextNode(texto));
   }
   function unBotonMac(a, url, texto) { a.href = url; etiquetaMac(a, texto); return a; }
+  var TXT_APPLE = "Descargar para Mac con chip Apple";
+  var TXT_INTEL = "Descargar para Mac con Intel";
+  var COMO_SABER = 'Para saber cuál bajar: menú <b>\uF8FF</b> → <b>Acerca de esta Mac</b>. Si dice <b>Chip Apple M1, M2, M3, M4, M5</b> o es <b>MacBook Neo</b>, es chip Apple. Si dice <b>Procesador Intel</b>, es Intel.';
+  function notaMac() {
+    if (MODO_MAC === "apple") return 'Detectamos una <b>Mac con chip Apple</b> (M1 a M5 o MacBook Neo). ¿Tu Mac es Intel? <a href="' + MAC_INTEL + '" class="js-otra-mac">Descárgala aquí</a>.';
+    if (MODO_MAC === "intel") return 'Detectamos una <b>Mac con Intel</b>. ¿Tu Mac es de chip Apple (M1 a M5 o MacBook Neo)? <a href="' + MAC_APPLE + '" class="js-otra-mac">Descárgala aquí</a>.';
+    return 'Estás en Mac. ' + COMO_SABER;
+  }
   function ponerMac() {
-    $$(".js-mac, .js-bajar-mac").forEach(function (e) {
-      if (MODO_MAC === "apple") { unBotonMac(e, MAC_APPLE, "Descargar para Mac (chip Apple)"); return; }
-      if (MODO_MAC === "intel") { unBotonMac(e, MAC_INTEL, "Descargar para Mac"); return; }
-      if (e.getAttribute("data-doble")) return;          // (ya estan las dos)
+    if (!ES_MAC) return;
+    var principal = MODO_MAC === "intel" ? MAC_INTEL : MAC_APPLE;
+    // los botones grandes (antes .exe) bajan la version de Mac correcta
+    $$("a.descarga").forEach(function (e) {
+      if (e.classList.contains("barra-descargar")) {
+        if (MODO_MAC === "doble") { e.classList.remove("descarga"); e.href = "#inicio"; }
+        else e.href = principal;
+        return;
+      }
+      unBotonMac(e, principal, MODO_MAC === "intel" ? TXT_INTEL : TXT_APPLE);
+    });
+    // el boton chico de Mac: sobra si ya sabemos el chip; si no, es la opcion Intel
+    $$(".js-mac").forEach(function (e) {
+      if (MODO_MAC === "doble") unBotonMac(e, MAC_INTEL, TXT_INTEL);
+      else e.style.display = "none";
+    });
+    $$(".par-descargas").forEach(function (par) {
+      var caja = par.closest(".acciones") || par;
+      if (caja.nextElementSibling && caja.nextElementSibling.classList.contains("nota-mac")) return;
+      var p = document.createElement("p"); p.className = "nota-mac"; p.innerHTML = notaMac();
+      caja.parentNode.insertBefore(p, caja.nextSibling);
+    });
+    // listas chicas (cuenta y pago): uno o los dos links de Mac
+    $$(".js-bajar-mac").forEach(function (e) {
+      if (MODO_MAC !== "doble") { unBotonMac(e, principal, MODO_MAC === "intel" ? TXT_INTEL : TXT_APPLE); return; }
+      if (e.getAttribute("data-doble")) return;
       e.setAttribute("data-doble", "1");
-      var intel = unBotonMac(e.cloneNode(true), MAC_INTEL, "Descargar: Mac con Intel");
-      unBotonMac(e, MAC_APPLE, "Descargar: Mac con chip Apple (M1 en adelante y MacBook Neo)");
+      var intel = unBotonMac(e.cloneNode(true), MAC_INTEL, TXT_INTEL);
+      unBotonMac(e, MAC_APPLE, TXT_APPLE + " (M1 a M5, Neo)");
       e.parentNode.insertBefore(intel, e.nextSibling);
     });
+    $$(".js-meta").forEach(function (e) { e.textContent = "Mac con macOS 15 o más nuevo · chip Apple (M1 a M5, MacBook Neo) o Intel"; });
   }
   if (ES_MAC) {
     var chip = chipMac();
@@ -2696,9 +2747,9 @@
       var mb = a ? Math.round(a.size / 1048576) : 0;
       $$(".js-version").forEach(function (e) { e.textContent = "v" + v.split(".").slice(0, 2).join("."); });
       $$(".js-version-corta").forEach(function (e) { e.textContent = "v" + v; });
-      $$(".js-meta").forEach(function (e) { e.textContent = "Versión " + v + " · Windows 10 y 11 · Mac con macOS 15 o más nuevo"; });
+      $$(".js-meta").forEach(function (e) { e.textContent = ES_MAC ? "Mac con macOS 15 o más nuevo · chip Apple (M1 a M5, MacBook Neo) o Intel" : "Versión " + v + " · Windows 10 y 11 · Mac con macOS 15 o más nuevo"; });
       $$(".js-tam").forEach(function (e) { e.textContent = mb ? "(" + mb + " MB) para Windows 10 y 11" : "para Windows 10 y 11"; });
-      if (a) $$("a.descarga").forEach(function (e) { e.href = a.browser_download_url; });
+      if (a && !ES_MAC) $$("a.descarga").forEach(function (e) { e.href = a.browser_download_url; });
     })
     .catch(function () {});
 
@@ -3451,7 +3502,7 @@
     });
     // para descargar hay que entrar con un codigo al corriente
     document.addEventListener("click", function (e) {
-      var a = e.target.closest && e.target.closest("a.descarga, a.js-mac");
+      var a = e.target.closest && e.target.closest("a.descarga, a.js-mac, a.js-otra-mac");
       if (!a || (CUENTA.estado && CUENTA.estado.motivo === "ok")) return;
       e.preventDefault();
       abrirCuenta(a.href);
