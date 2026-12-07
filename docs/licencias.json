@@ -20,7 +20,8 @@
   "14": "2027-01-06",
   "15": "2027-01-07",
   "16": "2027-01-07",
-  "300": "2099-12-31"
+  "300": "2099-12-31",
+  "1001": "2027-01-07"
  },
  "vencen_hora": {},
  "planes": {
@@ -38,7 +39,8 @@
   "14": "exclusive",
   "15": "exclusive",
   "16": "exclusive",
-  "300": "premium"
+  "300": "premium",
+  "1001": "basico"
  },
  "limites": {
   "basico": 150,
@@ -355,7 +357,8 @@
   "7338d1e1f0088af39cd3285731d71537a0ebf85ce56d48f966ece3f8cb46be76": 299,
   "ae9ffa5aa04f70344e656dbc88f9b80f9a232d82e2edee0b8bbec6db15fffb3b": 300,
   "cc1b3b54dcd0d09b9e28d1212539023ffb8fbb9a19fdd314163e678f7db91ff0": 301,
-  "a4578cb8e57f65d5602f0a0fb98433d5cd2ea9e6228f027eb754091b4682ca70": 302
+  "a4578cb8e57f65d5602f0a0fb98433d5cd2ea9e6228f027eb754091b4682ca70": 302,
+  "2690bdc80bd6efd6fbe47d68fde123842a5b70297f7f29dd0c521581b07867b7": 1001
  },
  "duenos": [
   300
