@@ -763,6 +763,12 @@ export default {
 
 // ---------------------------------------------------------------- el cuaderno (Durable Object con SQLite)
 
+// Ventas que se cobraron a mano antes de Stripe pero que trajo un referido (para su corte en el panel).
+const VENTAS_MANUALES = [
+  { num: 15, plan: "exclusive", monto: 499, ref: "ANDRE", vence: "2027-01-07", fecha: "2026-12-07T15:00:00Z" },  // Oliver (Puebla)
+  { num: 16, plan: "exclusive", monto: 499, ref: "ANDRE", vence: "2027-01-07", fecha: "2026-12-07T15:00:00Z" },  // Balbina (Puebla)
+];
+
 export class Cuentas {
   constructor(state, env) {
     this.state = state;
@@ -782,6 +788,12 @@ export class Cuentas {
     this.sql.exec("CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, fecha INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS recuperos (ip TEXT, fecha INTEGER)");
     tablasSoporte(this.sql);
+    // ventas pagadas a mano (transferencia) que cuentan para un referido; se agregan una sola vez
+    for (const m of VENTAS_MANUALES) {
+      this.sql.exec(`INSERT OR IGNORE INTO ventas (sesion, num, renovar, cliente, sub, pi, correo, ultimos4, oxxo, ficha, plan, periodo, monto, ref, estado, vence, creado, actualizado)
+                     VALUES (?, ?, 0, '', '', '', '', '', '', '', ?, 1, ?, ?, 'activo', ?, ?, ?)`,
+                    "manual-" + m.num, m.num, m.plan, m.monto, m.ref, m.vence, Date.parse(m.fecha), Date.parse(m.fecha));
+    }
   }
 
   uno(q, ...v) {

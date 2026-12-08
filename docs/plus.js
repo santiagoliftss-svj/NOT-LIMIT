@@ -677,6 +677,7 @@
     (d.refDetalle || []).forEach(function (x) { (porRef[x.ref] = porRef[x.ref] || []).push(x); });
     Object.keys(porRef).forEach(function (ref) {
       var filas = porRef[ref], activos = filas.filter(function (x) { return x.estado === "activo"; });
+      if (!activos.length) return;                 // (referidos sin clientes activos, como pruebas reembolsadas)
       var neto = activos.reduce(function (a, x) { return a + (x.monto || 0); }, 0);
       v.appendChild(el("h3", { texto: "Corte de " + ref + " · " + activos.length + " activos · " + pesos(neto) }));
       var t = el("tbody");
@@ -688,7 +689,7 @@
           el("td", { texto: ({ basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" }[x.plan] || x.plan) + (x.periodo === 3 ? " · 3 meses" : "") }),
           el("td", { texto: pesos(x.monto) }),
           el("td", { texto: x.renovar ? "Renovación" : "Nueva" }),
-          el("td", { texto: est + (x.auto ? " · automático" : "") }),
+          el("td", { texto: est + (x.auto ? " · automático" : "") + (x.manual ? " · pagó a mano" : "") }),
         ]));
       });
       v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [el("thead", {}, [el("tr", {}, ["Fecha", "Código", "Plan", "Pagó", "Tipo", "Estado"].map(function (h) { return el("th", { texto: h }); }))]), t])]));

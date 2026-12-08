@@ -610,7 +610,7 @@ export const metodosSoporte = {
         const refs = this.sql.exec(`SELECT ref, COUNT(*) AS ventas, COALESCE(SUM(monto), 0) AS total FROM ventas
                                     WHERE estado = 'activo' AND ref != '' AND creado >= ? GROUP BY ref ORDER BY total DESC`, mesIni).toArray();
         // desglose por referido para el corte: cada venta o renovacion del mes, su plan y como va
-        const refDetalle = this.sql.exec(`SELECT ref, num, plan, periodo, monto, renovar, estado, sub != '' AS auto, vence, creado FROM ventas
+        const refDetalle = this.sql.exec(`SELECT ref, num, plan, periodo, monto, renovar, estado, sub != '' AS auto, sesion LIKE 'manual-%' AS manual, vence, creado FROM ventas
                                           WHERE ref != '' AND (creado >= ? OR actualizado >= ?) ORDER BY ref, creado`, mesIni, mesIni).toArray();
         const tk = this.uno("SELECT SUM(CASE WHEN estado = 'abierto' THEN 1 ELSE 0 END) AS abiertos, SUM(nuevo_dueno) AS nuevos FROM tickets");
         const cuentas = this.uno("SELECT COUNT(*) AS n FROM perfiles");
