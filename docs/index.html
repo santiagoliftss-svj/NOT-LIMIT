@@ -2860,8 +2860,8 @@
     $$(".js-meta").forEach(function (e) { e.textContent = "Mac con macOS 15 o más nuevo · chip Apple (M1 a M5, MacBook Neo) o Intel"; });
   }
   if (ES_MAC) {
-    var chip = chipMac();
-    MODO_MAC = chip === "apple" ? "apple" : chip === "intel" ? "intel" : "doble";
+    var chipVisto = chipMac();
+    MODO_MAC = chipVisto === "apple" ? "apple" : chipVisto === "intel" ? "intel" : "doble";
   }
   ponerMac();
 
