@@ -41,6 +41,45 @@ def _corto(texto, n=60):
     return texto if len(texto) <= n else texto[: n - 1] + "…"
 
 
+
+TIEMPO_MAX = 180          # segundos: una pregunta que tarda mas que esto se da por trabada y se suelta
+
+
+class _Turno:
+    """Quien tiene la pregunta en curso. A diferencia de un Lock, se puede soltar desde otro hilo (Esc,
+    Detener o el tiempo maximo) sin esperar a que el hilo trabado regrese."""
+    class _T:
+        __slots__ = ("cancelar",)
+        def __init__(self):
+            self.cancelar = threading.Event()
+
+    def __init__(self):
+        self._m = threading.Lock()
+        self._t = None
+
+    def tomar(self, forzar=False):
+        with self._m:
+            if self._t is not None and not forzar:
+                return None
+            self._t = _Turno._T()
+            return self._t
+
+    def soltar(self, t):
+        with self._m:
+            if t is not None and self._t is t:
+                self._t = None
+                return True
+            return False
+
+    def es(self, t):
+        return self._t is t
+
+    def actual(self):
+        return self._t
+
+    def locked(self):
+        return self._t is not None
+
 class Bot:
     """Eventos que manda a la interfaz por la cola:
        ("estado", "apagado" | "activo" | "leyendo" | "pensando" | "escribiendo")
@@ -55,8 +94,9 @@ class Bot:
         self.cliente = cliente or ClienteIA()
         self.acciones = acciones
         self.activo = False
-        self._ocupado = threading.Lock()
+        self._ocupado = _Turno()                   # la pregunta en curso (se puede soltar aunque su hilo siga trabado)
         self._cancelar = threading.Event()
+        self._hilo = threading.local()             # en el hilo de cada pregunta: su id y su propio "cancelar"
         self.hwnd_propio = None
         self.escucha = EscuchaCtrlClic(self._disparo, es_propia=self._es_propia, al_ignorar=self._ignorado)
         self.ignorados = {"ctrl_sostenido": 0, "pantalla_completa": 0}
@@ -64,6 +104,9 @@ class Bot:
 
     # ------------------------------------------------ control
     def _emitir(self, *evento):
+        mio = getattr(self._hilo, "turno", None)
+        if mio is not None and not self._ocupado.es(mio):
+            return                                 # pregunta ya soltada (Esc, Detener o se trabo): no toca nada
         self.eventos.put(evento)
 
     def _es_propia(self, x, y):
@@ -111,8 +154,8 @@ class Bot:
         self.activo = False
         self._cancelar.set()
         self.escucha.detener()
-        if not self._ocupado.locked():
-            self._emitir("estado", "apagado")
+        self._soltar(self._ocupado.actual(), "Cancelado")
+        self.eventos.put(("estado", "apagado"))
         log.info("detenido")
 
     # ------------------------------------------------ trabajo
@@ -127,10 +170,24 @@ class Bot:
             self._emitir("actividad", est.mensaje, "error")
             self.detener()
             return
-        if not self._ocupado.acquire(blocking=False):
-            self._emitir("actividad", "Espera, sigo con la anterior", "info")
+        turno = self._ocupado.tomar()
+        if turno is None:
+            self._emitir("actividad", "Espera, sigo con la anterior (Esc para cancelarla)", "info")
             return
-        threading.Thread(target=self._trabajo, args=(x, y), name="trabajo", daemon=True).start()
+        threading.Thread(target=self._trabajo, args=(x, y, turno), name="trabajo", daemon=True).start()
+
+    def _soltar(self, turno, aviso, tipo="info"):
+        """Da por terminada la pregunta 'turno' ya: la interfaz queda libre para otra aunque su hilo siga
+        atorado (una llamada que no regresa). Ese hilo ya no puede dar clics ni escribir: su cancelar queda
+        puesto y lo que emita se ignora."""
+        if turno is None:
+            return False
+        turno.cancelar.set()
+        if not self._ocupado.soltar(turno):
+            return False
+        self.eventos.put(("actividad", aviso, tipo))
+        self.eventos.put(("estado", "activo" if self.activo else "apagado"))
+        return True
 
     def _avisar_restantes(self, antes):
         """Lo que dijo el servidor de cuantas preguntas le quedan: a la interfaz, y aviso cuando ya son pocas."""
@@ -157,28 +214,39 @@ class Bot:
             break
         time.sleep(0.12)
 
-    def _vigilar_esc(self, fin):
-        """Mientras lee y piensa: si presionan Esc se cancela al instante (no da clic ni escribe nada)."""
+    def _vigilar_esc(self, fin, turno):
+        """Mientras lee y piensa: si presionan Esc se cancela al instante (no da clic ni escribe nada), aunque
+        el trabajo este atorado en algo que no regresa. Y si pasa de TIEMPO_MAX, se suelta solo."""
         entrada.bajar_prioridad_hilo()
+        inicio = time.time()
         while not fin.is_set():
             try:
-                if self.acciones.tecla_abajo(entrada.VK_ESCAPE):
-                    self._cancelar.set()
-                    return
+                esc = self.acciones.tecla_abajo(entrada.VK_ESCAPE)
             except Exception:
+                esc = False
+            if esc:
+                self._cancelar.set()
+                self._soltar(turno, "Cancelado")
+                return
+            if time.time() - inicio > TIEMPO_MAX:
+                log.warning("pregunta trabada %.0fs: se suelta", time.time() - inicio)
+                self._soltar(turno, "Se trabó esa pregunta y la cancelé. Intenta otra vez.", "error")
                 return
             fin.wait(0.025)
 
-    def _trabajo(self, x, y):
-        self._cancelar.clear()
+    def _trabajo(self, x, y, turno=None):
+        if turno is None:                          # (llamado directo, sin _disparo)
+            turno = self._ocupado.tomar(forzar=True)
+        self._hilo.turno = turno
+        self._cancelar = turno.cancelar
         self._pregunta = uuid.uuid4().hex
         entrada.bajar_prioridad_hilo()
         fin = threading.Event()
-        threading.Thread(target=self._vigilar_esc, args=(fin,), name="esc", daemon=True).start()
+        threading.Thread(target=self._vigilar_esc, args=(fin, turno), name="esc", daemon=True).start()
         try:
             self._emitir("estado", "leyendo")
             self._esperar_que_suelte_ctrl()
-            if self._cancelar.is_set():
+            if self._cancelar_mio().is_set():
                 raise entrada.Cancelado()
             img, left, top = motor.capturar(x, y)
             self._tapar_ventana_propia(img, left, top)
@@ -201,7 +269,7 @@ class Bot:
         finally:
             fin.set()
             self._emitir("estado", "activo" if self.activo else "apagado")
-            self._ocupado.release()
+            self._ocupado.soltar(turno)
 
     def _tapar_ventana_propia(self, img, left, top, paso=16):
         """Pinta de negro solo la parte VISIBLE de la ventana de NO LIMIT en la captura
@@ -247,8 +315,12 @@ class Bot:
             log.info("no se pudo volver a ver la pantalla: %s", e)
             return None
 
+    def _cancelar_mio(self):
+        t = getattr(self._hilo, "turno", None)
+        return t.cancelar if t is not None else self._cancelar
+
     def _cancelado(self):
-        if self._cancelar.is_set():
+        if self._cancelar_mio().is_set():
             raise entrada.Cancelado()
 
     def contestar(self, img, left, top, px, py, zoom=1.0):
@@ -327,7 +399,7 @@ class Bot:
                                      plan.pasos)
         self._cancelado()
 
-        ej = cerebro.Ejecutor(self.acciones, left, top, region, cancelar=self._cancelar.is_set,
+        ej = cerebro.Ejecutor(self.acciones, left, top, region, cancelar=self._cancelar_mio().is_set,
                               foto=lambda: self._foto(left, top, region),
                               foto_todo=lambda: self._foto(left, top, (0, 0, img.width, img.height)),
                               ocr=self.ocr, zoom=zoom)

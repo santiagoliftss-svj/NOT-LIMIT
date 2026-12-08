@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.17.5 (ya no se queda trabada en "Leyendo pantalla")**
+
+- **Esc y Detener ahora sí cancelan aunque la pregunta esté atorada.** Antes, si leer la pantalla o la IA no regresaba, la app se quedaba en "Leyendo pantalla" y decía "Espera, sigo con la anterior" hasta cerrarla. Ahora Esc o Detener la sueltan al instante y puedes hacer otra pregunta luego luego.
+- **Si una pregunta pasa de 3 minutos, se cancela sola** y te avisa que lo intentes otra vez.
+- La pregunta que se soltó ya no puede dar clics ni escribir aunque después regrese.
+- Las pruebas quedan completas (**277/277**).
+
 **Nuevo en 2.17.4 (MacBook Neo y todas las Mac con chip Apple: la pantalla se lee con ScreenCaptureKit)**
 
 - **MacBook Neo (chip Apple, 2408×1506): la captura ya no depende de `screencapture`.** NO LIMIT intenta primero **ScreenCaptureKit** (`SCShareableContent` + `SCScreenshotManager`), recortando en puntos y respetando la escala Retina; si no está o falla, usa `/usr/sbin/screencapture`; y al final Core Graphics (`CGDisplayCreateImageForRect` / `CGWindowListCreateImage`). Se recuerda el método que funcionó para usarlo primero la próxima vez. La lógica de 2.17.3 (accesibilidad dentro de LockDown, contraste 0.1% en tarjetas oscuras, Retina sin inflar y aviso en español) queda igual.

@@ -184,3 +184,73 @@ def prueba_sin_permiso_de_escuchar_no_arranca():
     ev = _eventos(b)
     assert ("estado", "apagado") in ev and any(e[0] == "actividad" and "Accesibilidad" in e[1] for e in ev), ev
 
+
+
+def prueba_trabada_se_suelta_con_esc_detener_y_tiempo():
+    """Si la IA (o leer la pantalla) se queda atorada, Esc, Detener o el tiempo maximo liberan la app al
+    instante, y la pregunta atorada ya no puede dar clics ni escribir cuando por fin regrese."""
+    import threading
+    from clw import bot as modbot
+    suelta = threading.Event()
+
+    def atorada(texto):
+        suelta.wait(10)                      # una llamada que no regresa
+        return json.dumps({"tipo": "abierta", "respuesta": "hola", "pasos": [{"hacer": "escribir", "texto": "hola"}]})
+
+    b, c, acc, cli = _bot(atorada)
+    img, _, _ = muestras.quiz_oscuro()
+    motor_capturar = motor.capturar
+    motor.capturar = lambda x, y, img=img: (img, 0, 0)
+    try:
+        _trabada(b, acc, suelta)
+    finally:
+        motor.capturar = motor_capturar
+        suelta.set()
+
+
+def _trabada(b, acc, suelta):
+    from clw import bot as modbot
+    assert b.iniciar()
+
+    # 1) Esc: se suelta sola sin esperar a la IA
+    esc = {"v": False}
+    acc.tecla_abajo = lambda vk: esc["v"] and vk == Acciones.VK_ESCAPE
+    b._disparo(100, 100)
+    time.sleep(0.4)
+    assert b._ocupado.locked()
+    esc["v"] = True
+    fin = time.time() + 2
+    while b._ocupado.locked() and time.time() < fin:
+        time.sleep(0.02)
+    assert not b._ocupado.locked(), "Esc no solto la pregunta atorada"
+    esc["v"] = False
+    ev = _eventos(b)
+    assert ("actividad", "Cancelado", "info") in ev, ev
+
+    # 2) Detener: tambien la suelta y la app queda apagada
+    b._disparo(100, 100)
+    time.sleep(0.3)
+    assert b._ocupado.locked()
+    b.detener()
+    assert not b._ocupado.locked()
+    assert ("estado", "apagado") in _eventos(b)
+
+    # 3) tiempo maximo
+    viejo = modbot.TIEMPO_MAX
+    modbot.TIEMPO_MAX = 0.5
+    try:
+        assert b.iniciar()
+        b._disparo(100, 100)
+        fin = time.time() + 3
+        while b._ocupado.locked() and time.time() < fin:
+            time.sleep(0.02)
+        assert not b._ocupado.locked(), "el tiempo maximo no solto la pregunta"
+        assert any(e[0] == "actividad" and "trabó" in e[1] for e in _eventos(b))
+    finally:
+        modbot.TIEMPO_MAX = viejo
+
+    # cuando las atoradas por fin regresan, no escriben nada ni cambian la interfaz
+    suelta.set()
+    time.sleep(1.0)
+    assert not any(a[0] in ("escribe", "clic") for a in acc.log), acc.log
+    assert not any(e == ("estado", "escribiendo") for e in _eventos(b))
