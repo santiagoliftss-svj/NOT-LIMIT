@@ -3846,6 +3846,13 @@
     } catch (e) {}
     return "";
   }
+  // Safari (y Chrome) guardan la pagina al irse a Stripe; si el cliente regresa con "atras", el boton no
+  // se queda en "Abriendo el pago…" deshabilitado
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    var b = $("#pagoSeguir");
+    if (b && b.disabled) { b.disabled = false; b.textContent = P.metodo === "Tarjeta" ? "Ir a pagar" : "Seguir"; }
+  });
   async function pagarConTarjeta() {
     var codigo = $("#pagoCodigo"), seguir = $("#pagoSeguir"), renovar = "";
     if (!$("#pagoAcepto").checked) return campoMal($("#pagoAcepto"), "Para seguir, acepta los Términos y el Aviso de privacidad.");

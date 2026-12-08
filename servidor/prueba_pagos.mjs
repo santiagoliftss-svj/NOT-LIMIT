@@ -178,6 +178,10 @@ ver("y la huella del codigo nuevo (para la app)", lista.codigos[POOL["1001"][1]]
 ver("sin tocar a los demas", lista.vencen["13"] === "2027-01-06" && lista.planes["13"] === "exclusive");
 r = await pedir(`/pago/codigo?s=${sAuto}`);
 ver("ya publicado: activo", r.j.estado === "activo", r.t);
+{
+  const v = cuaderno.sql.exec("SELECT ref, plan, monto FROM ventas WHERE num = 1001 AND renovar = 0").toArray()[0];
+  ver("la venta pagada queda guardada con el link de Andre (ANDRE-QRO)", v && v.ref === "ANDRE-QRO" && v.plan === "exclusive" && v.monto === 529, JSON.stringify(v));
+}
 
 // el codigo nuevo ya sirve en el servidor
 reloj += 61 * 1000;                                    // (el servidor guarda la lista 1 minuto)
@@ -293,6 +297,14 @@ j = await r.json();
 ver("salud dice si los pagos estan listos", j.pagos.stripe === true && j.pagos.codigos === 30, JSON.stringify(j));
 ver("salud se puede leer desde la pagina (CORS)", r.headers.get("access-control-allow-origin") === "*");
 
-void sRenovarSinUsar;
+// ---------------------------------------------------------------- renovar a mano sin el link: sigue siendo de Andre
+Object.assign(sesiones[sRenovarSinUsar], { status: "complete", payment_status: "paid", customer: "cus_r", amount_total: 15900,
+  customer_details: { email: "cliente@gmail.com" }, subscription: null,
+  payment_intent: { id: "pi_r", payment_method: { type: "card", card: { last4: "4242" } } } });
+r = await aviso("checkout.session.completed", { id: sRenovarSinUsar }, { id: "evt_renovar_ref" });
+{
+  const v = cuaderno.sql.exec("SELECT ref FROM ventas WHERE sesion = ?", sRenovarSinUsar).toArray()[0];
+  ver("la renovacion hecha sin el link hereda la referencia de Andre", v && v.ref === "ANDRE-QRO", JSON.stringify(v) + " " + JSON.stringify(r.j));
+}
 console.log(fallas ? `${fallas} fallas` : "0 fallas");
 process.exit(fallas ? 1 : 0);

@@ -180,6 +180,8 @@ ver("el dueno tambien entra con su codigo de dueno", r.status === 200);
 r = await pedir("/panel/resumen", { token: tDueno });
 ver("resumen: activos, ventas, tickets, referidos", r.j.activos === 4 && r.j.ventasMes === 1 && r.j.ingresosMes === 529 && r.j.ticketsNuevos === 2
     && r.j.referidos[0].ref === "ANDRE-QRO" && r.j.cuentas >= 2 && /ntfy\.sh/.test(r.j.avisosCel), r.t);
+ver("corte del referido: plan, monto, nueva o renovacion y estado", (r.j.refDetalle || []).some((x) => x.ref === "ANDRE-QRO" && x.plan === "exclusive"
+    && x.monto === 529 && x.renovar === 0 && x.estado === "activo" && x.auto === 1), JSON.stringify(r.j.refDetalle));
 r = await pedir("/panel/clientes", { token: tDueno });
 const c1001 = r.j.clientes.find((c) => c.num === 1001);
 ver("clientes: con correo, referido y origen", c1001 && c1001.correo === "cliente@gmail.com" && c1001.ref === "ANDRE-QRO" && c1001.origen === "stripe" && c1001.auto
