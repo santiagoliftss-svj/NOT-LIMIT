@@ -1,0 +1,210 @@
+2026-12-08 06:14:38,894 INFO activado con claude-haiku-5-5
+2026-12-08 06:14:40,115 INFO ventana escondida
+2026-12-08 06:14:47,020 INFO ax: 0 controles en 2 nodos (0.01s)
+2026-12-08 06:14:55,752 INFO modelo=claude-haiku-5-5 ubicar=8.8s ia=0.1s region=(0, 0, 1920, 1080) tipo=opcion/otra cajas=15 campos=14 controles=0 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "opcion", "ids": [5]}
+2026-12-08 06:14:56,865 INFO ax: 0 controles en 2 nodos (0.00s)
+2026-12-08 06:15:00,313 INFO revisar: {"tipo": "opcion", "ids": [5]}
+2026-12-08 06:15:00,313 INFO hecho={'clic': 1, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=13.4s
+2026-12-08 06:15:03,250 INFO ax: 1 controles en 4 nodos (0.00s)
+2026-12-08 06:15:12,086 INFO modelo=claude-haiku-5-5 ubicar=8.8s ia=0.1s region=(0, 0, 1920, 1080) tipo=abierta/abierta cajas=8 campos=8 controles=1 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "abierta", "respuestas": [{"campo": "C0", "texto": "Cuatro, se\u00f1or \u00bfs\u00ed?"}]}
+2026-12-08 06:15:16,294 INFO hecho={'clic': 0, 'escribir': 1, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=13.1s
+2026-12-08 06:15:19,283 INFO ax: 4 controles en 7 nodos (0.01s)
+2026-12-08 06:15:26,273 INFO modelo=claude-haiku-5-5 ubicar=7.1s ia=0.0s region=(0, 0, 1143, 646) tipo=opcion_multiple/opcion_multiple cajas=9 campos=1 controles=4 pasos=2 rechazadas=[] cuentas=[] plano={} salida={"tipo": "opcion_multiple", "respuesta": "Rojo | Azul", "acciones": [{"hacer": "clic", "en": 5, "texto": "Rojo"}, {"hacer": "clic", "en": 7, "texto": "Azul"}]}
+2026-12-08 06:15:28,117 INFO ax: 4 controles en 7 nodos (0.00s)
+2026-12-08 06:15:30,290 INFO revisar: {"ok": true}
+2026-12-08 06:15:30,290 INFO hecho={'clic': 2, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=11.1s
+2026-12-08 06:15:33,483 INFO ax: 1 controles en 4 nodos (0.00s)
+2026-12-08 06:15:43,025 INFO modelo=claude-haiku-5-5 ubicar=9.6s ia=0.0s region=(0, 0, 1143, 646) tipo=desplegable/desplegable cajas=4 campos=2 controles=1 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "desplegable", "respuesta": "Mitocondria", "acciones": [{"hacer": "elegir", "en": 3, "opcion": "Mitocondria"}]}
+2026-12-08 06:15:49,891 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 1, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=16.5s
+2026-12-08 06:15:52,842 INFO ax: 0 controles en 2 nodos (0.00s)
+2026-12-08 06:16:00,686 INFO modelo=claude-haiku-5-5 ubicar=8.0s ia=0.0s region=(0, 0, 1143, 644) tipo=arrastrar/arrastrar cajas=5 campos=3 controles=0 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "arrastrar", "acciones": [{"hacer": "arrastrar", "desde": 3, "hasta": 4}]}
+2026-12-08 06:16:06,583 INFO ax: 0 controles en 2 nodos (0.00s)
+2026-12-08 06:16:08,581 INFO revisar: {"ok": true}
+2026-12-08 06:16:08,581 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 1, 'ordenar': 0} fallas=[] total=15.9s
+2026-12-08 06:16:11,589 INFO ax: 0 controles en 3 nodos (0.00s)
+2026-12-08 06:16:19,085 INFO modelo=claude-haiku-5-5 ubicar=7.5s ia=0.0s region=(0, 0, 1143, 646) tipo=abierta/abierta cajas=5 campos=2 controles=0 pasos=1 rechazadas=["para una pregunta 'abierta' toca escribir, no 'clic'"] cuentas=[] plano={} salida={"tipo": "abierta", "respuesta": "Cervantes", "acciones": [{"hacer": "clic", "en": 4}, {"hacer": "escribir", "en": {"x": 210, "y": 227}, "texto": "zzz"}]}
+2026-12-08 06:16:21,625 INFO ax: 0 controles en 3 nodos (0.00s)
+2026-12-08 06:16:23,372 INFO revisar: {"ok": true}
+2026-12-08 06:16:23,373 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=['no se confirmo que ahi haya un campo: no escribi nada'] total=11.9s
+2026-12-08 06:16:26,660 INFO ax: 1 controles en 4 nodos (0.00s)
+2026-12-08 06:16:33,984 INFO modelo=claude-haiku-5-5 ubicar=7.4s ia=0.0s region=(0, 0, 1143, 646) tipo=abierta/abierta cajas=3 campos=2 controles=1 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "abierta", "respuesta": "Roma", "acciones": [{"hacer": "escribir", "en": "A0", "texto": "Roma"}]}
+2026-12-08 06:16:36,640 INFO hecho={'clic': 0, 'escribir': 1, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=10.1s
+2026-12-08 06:16:40,632 INFO ax: 0 controles en 3 nodos (0.00s)
+2026-12-08 06:16:45,784 INFO segunda opinion: cuadra (0.0s)
+2026-12-08 06:16:45,785 INFO modelo=claude-haiku-5-5 ubicar=5.2s ia=0.0s region=(0, 0, 1143, 793) tipo=graficar/graficar cajas=16 campos=1 controles=0 pasos=2 rechazadas=[] cuentas=[] plano={'x': (-10.0, 10.038, 1), 'y': (-10.038, 10.0, 1)} salida={"tipo": "graficar", "respuesta": "y = 2x + 2", "acciones": [{"hacer": "clic", "en": {"gx": 0, "gy": 2}}, {"hacer": "clic", "en": {"gx": -1, "gy": 0}}]}
+2026-12-08 06:16:47,497 INFO hecho={'clic': 2, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=7.0s
+2026-12-08 06:16:48,864 INFO ax: 3 controles en 6 nodos (0.00s)
+2026-12-08 06:16:51,966 INFO detenido
+2026-12-08 06:16:58,490 INFO navegador: aleks: abrir la pagina
+2026-12-08 06:17:00,236 INFO navegador: aleks: buscar la pagina en la pantalla
+2026-12-08 06:17:00,339 INFO navegador: aleks: traer el navegador al frente
+2026-12-08 06:17:00,884 INFO navegador: aleks: dejar el cursor en una casilla
+2026-12-08 06:17:01,739 INFO navegador: aleks: Ctrl / Option + clic
+2026-12-08 06:17:02,523 INFO ax: 3 controles en 16 nodos (0.03s)
+2026-12-08 06:17:03,115 INFO navegador: aleks: NO LIMIT contestando
+2026-12-08 06:17:05,799 INFO segunda opinion: cuadra (0.0s)
+2026-12-08 06:17:05,800 INFO modelo=claude-haiku-5-5 ubicar=3.4s ia=0.0s region=(0, 0, 1038, 367) tipo=numerica/numerica cajas=11 campos=3 controles=3 pasos=3 rechazadas=[] cuentas=[] plano={} salida={"tipo": "numerica", "respuesta": "A = 39 | b = 41.1 | c = 34.6", "acciones": [{"hacer": "escribir", "en": "C0", "texto": "39"}, {"hacer": "escribir", "en": "C1", "texto": "41.1"}, {"hacer": "escribir", "en": "C2", "texto": "34.6"}], "calculo": ["180-84-57", "26*sind(84)/sind(39)", "26*sind(57)/sind(39)"]}
+2026-12-08 06:17:15,804 INFO hecho={'clic': 0, 'escribir': 3, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=13.4s
+2026-12-08 06:17:17,138 INFO navegador: aleks: ver que quedo
+2026-12-08 06:17:17,139 INFO navegador: aleks: guardar las fotos
+2026-12-08 06:17:17,281 INFO navegador: aleks: listo
+2026-12-08 06:17:17,284 INFO navegador: juego: abrir la pagina
+2026-12-08 06:17:18,825 INFO navegador: juego: buscar la pagina en la pantalla
+2026-12-08 06:17:18,970 INFO navegador: juego: traer el navegador al frente
+2026-12-08 06:17:19,506 INFO navegador: juego: dejar el cursor en una casilla
+2026-12-08 06:17:20,325 INFO navegador: juego: Ctrl / Option + clic
+2026-12-08 06:17:21,324 INFO ax: 7 controles en 30 nodos (0.06s)
+2026-12-08 06:17:21,693 INFO navegador: juego: NO LIMIT contestando
+2026-12-08 06:17:26,393 INFO modelo=claude-haiku-5-5 ubicar=5.3s ia=0.0s region=(0, 0, 1038, 471) tipo=completar/completar cajas=12 campos=4 controles=7 pasos=4 rechazadas=[] cuentas=[] plano={} salida={"tipo": "completar", "respuesta": "4 | 15 | 5 | 5", "acciones": [{"hacer": "escribir", "en": "A0", "texto": "4"}, {"hacer": "escribir", "en": "A1", "texto": "15"}, {"hacer": "escribir", "en": "A2", "texto": "5"}, {"hacer": "escribir", "en": "A3", "texto": "5"}], "calculo": ["2+2", "5*3", "9-4", "10/2"]}
+2026-12-08 06:17:38,014 INFO hecho={'clic': 0, 'escribir': 4, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=16.9s
+2026-12-08 06:17:39,218 INFO navegador: juego: ver que quedo
+2026-12-08 06:17:39,218 INFO navegador: juego: guardar las fotos
+2026-12-08 06:17:39,334 INFO navegador: juego: listo
+2026-12-08 06:17:39,336 INFO navegador: kahoot: abrir la pagina
+2026-12-08 06:17:41,055 INFO navegador: kahoot: buscar la pagina en la pantalla
+2026-12-08 06:17:41,149 INFO navegador: kahoot: traer el navegador al frente
+2026-12-08 06:17:41,652 INFO navegador: kahoot: Ctrl / Option + clic
+2026-12-08 06:17:42,357 INFO ax: 4 controles en 23 nodos (0.02s)
+2026-12-08 06:17:43,027 INFO navegador: kahoot: NO LIMIT contestando
+2026-12-08 06:17:44,921 INFO segunda opinion: cuadra (0.0s)
+2026-12-08 06:17:44,922 INFO modelo=claude-haiku-5-5 ubicar=2.7s ia=0.0s region=(0, 0, 1038, 454) tipo=numerica/numerica cajas=6 campos=2 controles=4 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "numerica", "respuesta": "56", "calculo": "7*8", "acciones": [{"hacer": "escribir", "en": "A0", "texto": "56"}]}
+2026-12-08 06:17:48,559 INFO hecho={'clic': 0, 'escribir': 1, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=6.3s
+2026-12-08 06:17:49,839 INFO navegador: kahoot: ver que quedo
+2026-12-08 06:17:49,839 INFO navegador: kahoot: guardar las fotos
+2026-12-08 06:17:49,943 INFO navegador: kahoot: listo
+2026-12-08 06:17:49,945 INFO navegador: menus: abrir la pagina
+2026-12-08 06:17:51,516 INFO navegador: menus: buscar la pagina en la pantalla
+2026-12-08 06:17:51,646 INFO navegador: menus: traer el navegador al frente
+2026-12-08 06:17:52,227 INFO navegador: menus: Ctrl / Option + clic
+2026-12-08 06:17:53,200 INFO ax: 3 controles en 43 nodos (0.05s)
+2026-12-08 06:17:53,640 INFO navegador: menus: NO LIMIT contestando
+2026-12-08 06:17:55,292 INFO modelo=claude-haiku-5-5 ubicar=2.3s ia=0.0s region=(0, 0, 1038, 341) tipo=desplegable/desplegable cajas=14 campos=3 controles=3 pasos=3 rechazadas=[] cuentas=[] plano={} salida={"tipo": "desplegable", "respuesta": "Democracia ateniense y filosof\u00eda cl\u00e1sica | Sistema de caminos Qhapaq \u00d1an en los Andes | Construcci\u00f3n de acueductos y derecho romano", "acciones": [{"hacer": "elegir", "en": 11, "opcion": "Democracia ateniense y filosof\u00eda cl\u00e1sica"}, {"hacer": "elegir", "en": 12, "opcion": "Sistema de caminos Qhapaq \u00d1an en los Andes"}, {"hacer": "elegir", "en": 13, "opcion": "Construcci\u00f3n de acueductos y derecho romano"}]}
+2026-12-08 06:18:14,840 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 3, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=21.8s
+2026-12-08 06:18:16,177 INFO navegador: menus: ver que quedo
+2026-12-08 06:18:16,178 INFO navegador: menus: guardar las fotos
+2026-12-08 06:18:16,299 INFO navegador: menus: listo
+2026-12-08 06:18:16,302 INFO navegador: flechas: abrir la pagina
+2026-12-08 06:18:17,920 INFO navegador: flechas: buscar la pagina en la pantalla
+2026-12-08 06:18:18,022 INFO navegador: flechas: traer el navegador al frente
+2026-12-08 06:18:18,604 INFO navegador: flechas: Ctrl / Option + clic
+2026-12-08 06:18:19,415 INFO ax: 9 controles en 47 nodos (0.05s)
+2026-12-08 06:18:20,027 INFO navegador: flechas: NO LIMIT contestando
+2026-12-08 06:18:23,144 INFO modelo=claude-haiku-5-5 ubicar=3.9s ia=0.0s region=(0, 0, 1038, 501) tipo=ordenar/ordenar cajas=17 campos=10 controles=9 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "ordenar", "respuesta": "escritura, Roma, Col\u00f3n, Revoluci\u00f3n Francesa", "acciones": [{"hacer": "ordenar", "orden": ["Invenci\u00f3n de la escritura cuneiforme (3200 a. C.)", "Ca\u00edda del Imperio romano de Occidente (476 d. C.)", "Llegada de Crist\u00f3bal Col\u00f3n a Am\u00e9rica (1492)", "Inicio de la Revoluci\u00f3n Francesa (1789)"], "flechas": {"arriba": {"x": 752, "y": 219}}}]}
+2026-12-08 06:18:31,429 INFO ax: 9 controles en 47 nodos (0.07s)
+2026-12-08 06:18:35,147 INFO revisar: {"ok": true}
+2026-12-08 06:18:35,148 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 1} fallas=[] total=15.9s
+2026-12-08 06:18:36,648 INFO navegador: flechas: ver que quedo
+2026-12-08 06:18:36,649 INFO navegador: flechas: guardar las fotos
+2026-12-08 06:18:36,776 INFO navegador: flechas: listo
+2026-12-08 06:18:36,778 INFO navegador: casillas: abrir la pagina
+2026-12-08 06:18:38,234 INFO navegador: casillas: buscar la pagina en la pantalla
+2026-12-08 06:18:38,353 INFO navegador: casillas: traer el navegador al frente
+2026-12-08 06:18:38,933 INFO navegador: casillas: Ctrl / Option + clic
+2026-12-08 06:18:39,762 INFO ax: 3 controles en 37 nodos (0.04s)
+2026-12-08 06:18:40,349 INFO navegador: casillas: NO LIMIT contestando
+2026-12-08 06:18:43,358 INFO modelo=claude-haiku-5-5 ubicar=3.7s ia=0.0s region=(0, 0, 1038, 462) tipo=opcion_multiple/opcion_multiple cajas=12 campos=4 controles=3 pasos=3 rechazadas=[] cuentas=[] plano={} salida={"tipo": "opcion_multiple", "respuesta": "1, 3 y 4", "acciones": [{"hacer": "clic", "en": 8, "texto": "Sus ra\u00edces o ceros son x = 1 y x = 3."}, {"hacer": "clic", "en": 10, "texto": "Su v\u00e9rtice se encuentra en x = 2."}, {"hacer": "clic", "en": 11, "texto": "Interseca al eje y en el punto (0, 3)."}]}
+2026-12-08 06:18:46,173 INFO ax: 3 controles en 37 nodos (0.04s)
+2026-12-08 06:18:51,197 INFO revisar: {"ok": true}
+2026-12-08 06:18:51,198 INFO hecho={'clic': 3, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=11.6s
+2026-12-08 06:18:52,684 INFO navegador: casillas: ver que quedo
+2026-12-08 06:18:52,684 INFO navegador: casillas: guardar las fotos
+2026-12-08 06:18:52,776 INFO navegador: casillas: listo
+2026-12-08 06:18:52,778 INFO navegador: completar: abrir la pagina
+2026-12-08 06:18:54,254 INFO navegador: completar: buscar la pagina en la pantalla
+2026-12-08 06:18:54,349 INFO navegador: completar: traer el navegador al frente
+2026-12-08 06:18:54,873 INFO navegador: completar: Ctrl / Option + clic
+2026-12-08 06:18:55,608 INFO ax: 4 controles en 24 nodos (0.03s)
+2026-12-08 06:18:56,222 INFO navegador: completar: NO LIMIT contestando
+2026-12-08 06:18:57,851 INFO modelo=claude-haiku-5-5 ubicar=2.4s ia=0.0s region=(0, 0, 1038, 336) tipo=completar/completar cajas=11 campos=1 controles=4 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "completar", "respuesta": "imprenta de tipos m\u00f3viles", "acciones": [{"hacer": "escribir", "en": "A0", "texto": "imprenta de tipos m\u00f3viles"}]}
+2026-12-08 06:19:02,877 INFO hecho={'clic': 0, 'escribir': 1, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=7.4s
+2026-12-08 06:19:04,442 INFO navegador: completar: ver que quedo
+2026-12-08 06:19:04,442 INFO navegador: completar: guardar las fotos
+2026-12-08 06:19:04,542 INFO navegador: completar: listo
+2026-12-08 06:19:04,544 INFO navegador: aleks_cosenos: abrir la pagina
+2026-12-08 06:19:06,148 INFO navegador: aleks_cosenos: buscar la pagina en la pantalla
+2026-12-08 06:19:06,255 INFO navegador: aleks_cosenos: traer el navegador al frente
+2026-12-08 06:19:06,944 INFO navegador: aleks_cosenos: Ctrl / Option + clic
+2026-12-08 06:19:08,246 INFO ax: 18 controles en 433 nodos (0.53s)
+2026-12-08 06:19:08,342 INFO navegador: aleks_cosenos: NO LIMIT contestando
+2026-12-08 06:19:15,501 INFO modelo=claude-haiku-5-5 ubicar=7.9s ia=0.0s region=(0, 0, 1068, 642) tipo=completar/completar cajas=26 campos=7 controles=18 pasos=9 rechazadas=[] cuentas=[] plano={} salida={"tipo": "completar", "respuesta": "1) b\u00b2=(a\u2212x)\u00b2+h\u00b2 | 2) a, a, x | 3) c\u00b2=x\u00b2+h\u00b2 | 4) a, c, a, x", "acciones": [{"hacer": "clic", "en": 9, "texto": "b\u00b2 = (a \u2212 x)\u00b2 + h\u00b2"}, {"hacer": "escribir", "en": "A4", "texto": "a"}, {"hacer": "escribir", "en": "A5", "texto": "a"}, {"hacer": "escribir", "en": "A6", "texto": "x"}, {"hacer": "escribir", "en": "A11", "texto": "a"}, {"hacer": "escribir", "en": "A12", "texto": "c"}, {"hacer": "escribir", "en": "
+2026-12-08 06:19:37,566 INFO ax: 18 controles en 433 nodos (0.35s)
+2026-12-08 06:19:45,324 INFO revisar: {"ok": true}
+2026-12-08 06:19:45,324 INFO hecho={'clic': 2, 'escribir': 7, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=37.8s
+2026-12-08 06:19:46,885 INFO navegador: aleks_cosenos: ver que quedo
+2026-12-08 06:19:46,885 INFO navegador: aleks_cosenos: guardar las fotos
+2026-12-08 06:19:46,978 INFO navegador: aleks_cosenos: listo
+2026-12-08 06:19:46,982 INFO navegador: grafica: abrir la pagina
+2026-12-08 06:19:48,531 INFO navegador: grafica: buscar la pagina en la pantalla
+2026-12-08 06:19:48,627 INFO navegador: grafica: traer el navegador al frente
+2026-12-08 06:19:49,265 INFO navegador: grafica: Ctrl / Option + clic
+2026-12-08 06:19:50,531 INFO ax: 3 controles en 26 nodos (0.03s)
+2026-12-08 06:19:50,710 INFO navegador: grafica: NO LIMIT contestando
+2026-12-08 06:19:55,816 INFO segunda opinion: cuadra (0.0s)
+2026-12-08 06:19:55,816 INFO modelo=claude-haiku-5-5 ubicar=5.5s ia=0.0s region=(0, 0, 1038, 796) tipo=graficar/graficar cajas=26 campos=20 controles=3 pasos=2 rechazadas=['en graficas solo se pican los puntos'] cuentas=[] plano={'x': (-10.0, 10.038, 1), 'y': (-10.038, 10.0, 1)} salida={"tipo": "graficar", "respuesta": "y = 2x + 2", "acciones": [{"hacer": "clic", "en": 4, "texto": "Recta"}, {"hacer": "clic", "en": {"gx": 0, "gy": 2}}, {"hacer": "clic", "en": {"gx": -1, "gy": 0}}]}
+2026-12-08 06:19:57,911 INFO hecho={'clic': 2, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=7.6s
+2026-12-08 06:19:59,327 INFO navegador: grafica: ver que quedo
+2026-12-08 06:19:59,327 INFO navegador: grafica: guardar las fotos
+2026-12-08 06:19:59,434 INFO navegador: grafica: listo
+2026-12-08 06:19:59,436 INFO navegador: grafica_parabola: abrir la pagina
+2026-12-08 06:20:01,330 INFO navegador: grafica_parabola: buscar la pagina en la pantalla
+2026-12-08 06:20:01,435 INFO navegador: grafica_parabola: traer el navegador al frente
+2026-12-08 06:20:02,045 INFO navegador: grafica_parabola: Ctrl / Option + clic
+2026-12-08 06:20:02,837 INFO ax: 3 controles en 31 nodos (0.04s)
+2026-12-08 06:20:03,410 INFO navegador: grafica_parabola: NO LIMIT contestando
+2026-12-08 06:20:08,555 INFO segunda opinion: cuadra (0.0s)
+2026-12-08 06:20:08,555 INFO modelo=claude-haiku-5-5 ubicar=5.9s ia=0.0s region=(0, 0, 1038, 648) tipo=graficar/graficar cajas=35 campos=14 controles=3 pasos=2 rechazadas=['en graficas solo se pican los puntos', 'en graficas solo se pican los puntos'] cuentas=[] plano={'x': (-10.0, 10.05, 1), 'y': (-10.05, 10.0, 1)} salida={"tipo": "graficar", "respuesta": "vertice (1, -4) y el punto (3, 0)", "acciones": [{"hacer": "clic", "en": 3, "texto": "Par\u00e1bola"}, {"hacer": "clic", "en": {"gx": 1, "gy": -4}}, {"hacer": "arrastrar", "desde": {"gx": 1, "gy": -4}, "hasta": {"gx": 3, "gy": 0}}, {"hacer": "clic", "en": {"gx": 3, "gy": 0}}]}
+2026-12-08 06:20:10,524 INFO hecho={'clic': 2, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=7.9s
+2026-12-08 06:20:11,853 INFO navegador: grafica_parabola: ver que quedo
+2026-12-08 06:20:11,853 INFO navegador: grafica_parabola: guardar las fotos
+2026-12-08 06:20:11,959 INFO navegador: grafica_parabola: listo
+2026-12-08 06:20:11,961 INFO navegador: grafica_oscura: abrir la pagina
+2026-12-08 06:20:13,581 INFO navegador: grafica_oscura: buscar la pagina en la pantalla
+2026-12-08 06:20:13,706 INFO navegador: grafica_oscura: traer el navegador al frente
+2026-12-08 06:20:14,211 INFO navegador: grafica_oscura: Ctrl / Option + clic
+2026-12-08 06:20:14,957 INFO ax: 3 controles en 23 nodos (0.03s)
+2026-12-08 06:20:15,576 INFO navegador: grafica_oscura: NO LIMIT contestando
+2026-12-08 06:20:20,249 INFO segunda opinion: cuadra (0.0s)
+2026-12-08 06:20:20,250 INFO modelo=claude-haiku-5-5 ubicar=5.4s ia=0.0s region=(0, 0, 1038, 655) tipo=graficar/graficar cajas=26 campos=20 controles=3 pasos=2 rechazadas=[] cuentas=[] plano={'x': (-10.0, 10.05, 1), 'y': (-10.05, 10.0, 1)} salida={"tipo": "graficar", "respuesta": "(-3, 4) y (2, -1)", "acciones": [{"hacer": "clic", "en": {"gx": -3, "gy": 4}}, {"hacer": "clic", "en": {"gx": 2, "gy": -1}}]}
+2026-12-08 06:20:22,188 INFO hecho={'clic': 2, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=7.4s
+2026-12-08 06:20:23,624 INFO navegador: grafica_oscura: ver que quedo
+2026-12-08 06:20:23,624 INFO navegador: grafica_oscura: guardar las fotos
+2026-12-08 06:20:23,726 INFO navegador: grafica_oscura: listo
+2026-12-08 06:20:23,729 INFO navegador: ordenar_arrastrar: abrir la pagina
+2026-12-08 06:20:25,318 INFO navegador: ordenar_arrastrar: buscar la pagina en la pantalla
+2026-12-08 06:20:25,439 INFO navegador: ordenar_arrastrar: traer el navegador al frente
+2026-12-08 06:20:25,943 INFO navegador: ordenar_arrastrar: Ctrl / Option + clic
+2026-12-08 06:20:26,708 INFO ax: 3 controles en 33 nodos (0.05s)
+2026-12-08 06:20:27,311 INFO navegador: ordenar_arrastrar: NO LIMIT contestando
+2026-12-08 06:20:28,778 INFO modelo=claude-haiku-5-5 ubicar=2.2s ia=0.0s region=(0, 0, 1038, 501) tipo=ordenar/ordenar cajas=14 campos=5 controles=3 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "ordenar", "respuesta": "Mercurio, Venus, Tierra, Marte, J\u00fapiter", "acciones": [{"hacer": "ordenar", "orden": ["Mercurio", "Venus", "Tierra", "Marte", "J\u00fapiter"]}]}
+2026-12-08 06:20:44,679 INFO ax: 3 controles en 33 nodos (0.04s)
+2026-12-08 06:20:46,855 INFO revisar: {"ok": true}
+2026-12-08 06:20:46,856 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 1} fallas=[] total=20.3s
+2026-12-08 06:20:48,145 INFO navegador: ordenar_arrastrar: ver que quedo
+2026-12-08 06:20:48,145 INFO navegador: ordenar_arrastrar: guardar las fotos
+2026-12-08 06:20:48,239 INFO navegador: ordenar_arrastrar: listo
+2026-12-08 06:20:48,241 INFO navegador: ordenar_puntero: abrir la pagina
+2026-12-08 06:20:49,976 INFO navegador: ordenar_puntero: buscar la pagina en la pantalla
+2026-12-08 06:20:50,116 INFO navegador: ordenar_puntero: traer el navegador al frente
+2026-12-08 06:20:50,672 INFO navegador: ordenar_puntero: Ctrl / Option + clic
+2026-12-08 06:20:51,522 INFO ax: 3 controles en 33 nodos (0.04s)
+2026-12-08 06:20:52,088 INFO navegador: ordenar_puntero: NO LIMIT contestando
+2026-12-08 06:20:54,056 INFO modelo=claude-haiku-5-5 ubicar=2.7s ia=0.0s region=(0, 0, 1038, 501) tipo=ordenar/ordenar cajas=10 campos=5 controles=3 pasos=1 rechazadas=[] cuentas=[] plano={} salida={"tipo": "ordenar", "respuesta": "Observaci\u00f3n, Hip\u00f3tesis, Experimentaci\u00f3n, An\u00e1lisis, Conclusi\u00f3n", "acciones": [{"hacer": "ordenar", "orden": ["Observaci\u00f3n", "Hip\u00f3tesis", "Experimentaci\u00f3n", "An\u00e1lisis de resultados", "Conclusi\u00f3n"]}]}
+2026-12-08 06:21:11,866 INFO ax: 3 controles en 33 nodos (0.04s)
+2026-12-08 06:21:14,070 INFO revisar: {"ok": true}
+2026-12-08 06:21:14,071 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 1} fallas=[] total=22.7s
+2026-12-08 06:21:15,523 INFO navegador: ordenar_puntero: ver que quedo
+2026-12-08 06:21:15,524 INFO navegador: ordenar_puntero: guardar las fotos
+2026-12-08 06:21:15,620 INFO navegador: ordenar_puntero: listo
+2026-12-08 06:21:15,622 INFO navegador: etiquetas: abrir la pagina
+2026-12-08 06:21:17,192 INFO navegador: etiquetas: buscar la pagina en la pantalla
+2026-12-08 06:21:17,304 INFO navegador: etiquetas: traer el navegador al frente
+2026-12-08 06:21:17,973 INFO navegador: etiquetas: Ctrl / Option + clic
+2026-12-08 06:21:18,758 INFO ax: 3 controles en 39 nodos (0.05s)
+2026-12-08 06:21:19,399 INFO navegador: etiquetas: NO LIMIT contestando
+2026-12-08 06:21:22,001 INFO modelo=claude-haiku-5-5 ubicar=3.4s ia=0.0s region=(0, 0, 1038, 434) tipo=arrastrar/arrastrar cajas=20 campos=3 controles=3 pasos=3 rechazadas=[] cuentas=[] plano={} salida={"tipo": "arrastrar", "respuesta": "Coraz\u00f3n: bombea | Pulmones: intercambian | Ri\u00f1ones: filtran", "acciones": [{"hacer": "arrastrar", "desde": 10, "texto": "Coraz\u00f3n", "hasta": {"x": 177, "y": 293}}, {"hacer": "arrastrar", "desde": 11, "texto": "Pulmones", "hasta": {"x": 470, "y": 294}}, {"hacer": "arrastrar", "desde": 9, "texto": "Ri\u00f1ones", "hasta": {"x": 763, "y": 293}}]}
+2026-12-08 06:21:38,635 INFO ax: 3 controles en 36 nodos (0.04s)
+2026-12-08 06:21:41,858 INFO revisar: {"ok": true}
+2026-12-08 06:21:41,858 INFO hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 3, 'ordenar': 0} fallas=[] total=23.3s
+2026-12-08 06:21:43,321 INFO navegador: etiquetas: ver que quedo
+2026-12-08 06:21:43,322 INFO navegador: etiquetas: guardar las fotos
+2026-12-08 06:21:43,428 INFO navegador: etiquetas: listo
