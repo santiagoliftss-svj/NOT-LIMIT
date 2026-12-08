@@ -15,6 +15,7 @@ import queue
 import sys
 import threading
 import time
+import time as _tiempo                 # (las pruebas le cambian V.time por un reloj fijo; las esperas son de verdad)
 import webbrowser
 
 from PIL import Image
@@ -42,10 +43,65 @@ T_IDA, T_VUELTA = 0.36, 0.32         # vuelo hacia el reloj y de regreso
 AVISO_BANDEJA = ("Sigue activo junto al reloj (si no ves el icono, está en la flechita ^). "
                  "Mantén presionado el clic 1 segundo sobre cualquier pregunta.")
 CADA_REVISION = 6 * 3600             # cada cuanto se busca una version nueva
+ESPERA_TK = 30.0                     # cuanto se espera a que el instalador termine de escribir Tcl/Tk
+PAUSA_TK = 0.2                       # cada cuanto se vuelve a mirar
 
 
 def _ver(texto):
     return actualizar.numero(texto)
+
+
+def _datos_tk():
+    """Carpetas con los .tcl que trae la app empaquetada (Tcl/Tk 8.x en Windows)."""
+    base = rutas.CARPETA_RECURSOS
+    return os.path.join(base, "_tcl_data"), os.path.join(base, "_tk_data")
+
+
+def _fijar_rutas_tk():
+    """Le dice a Tcl y a Tk donde estan sus .tcl; devuelve True si ya estan los dos.
+
+    PyInstaller las fija al arrancar, pero solo si las carpetas ya existen. Al actualizar con /RELANZAR=1
+    Windows a veces abre la app mientras el instalador todavia esta escribiendo _tk_data: en ese momento Tk
+    no encuentra tk.tcl y truena ('Can't find a usable tk.tcl'). Aqui se espera a que terminen de copiarse.
+    """
+    if not (rutas.CONGELADO and rutas.WINDOWS) or tk is None:
+        return True
+    if getattr(tk, "TkVersion", 8) >= 9:      # Tcl/Tk 9 trae los datos dentro de las DLL: no hay carpetas
+        return True
+    tcl, tkd = _datos_tk()
+    tcl_ok = os.path.isfile(os.path.join(tcl, "init.tcl"))
+    tk_ok = os.path.isfile(os.path.join(tkd, "tk.tcl"))
+    if tcl_ok:
+        os.environ["TCL_LIBRARY"] = tcl
+    if tk_ok:
+        os.environ["TK_LIBRARY"] = tkd
+    return tcl_ok and tk_ok
+
+
+def _crear_raiz():
+    """Crea la ventana de Tk, esperando si la actualizacion va a medio camino."""
+    try:
+        _esperar_tk()
+        return tk.Tk(className="ReadAndWrite")
+    except TclError:
+        if not (rutas.CONGELADO and rutas.WINDOWS):
+            raise
+        # pudo faltar algun .tcl (ttk, images...) que el instalador escribio despues: se reintenta un rato
+        fin = _tiempo.time() + ESPERA_TK
+        while _tiempo.time() < fin:
+            _tiempo.sleep(PAUSA_TK)
+            _fijar_rutas_tk()
+            try:
+                return tk.Tk(className="ReadAndWrite")
+            except TclError:
+                pass
+        raise
+
+
+def _esperar_tk():
+    fin = _tiempo.time() + ESPERA_TK
+    while not _fijar_rutas_tk() and _tiempo.time() < fin:
+        _tiempo.sleep(PAUSA_TK)
 
 
 def _crear_evento():
@@ -82,7 +138,7 @@ class Ventana:
     def __init__(self, config, bot, escala=1.0, raiz=None, con_bandeja=True):
         self.config = config
         self.bot = bot
-        self.root = raiz or tk.Tk(className="ReadAndWrite")
+        self.root = raiz or _crear_raiz()
         self.root.withdraw()
         self.root.title("Read&Write")
         self.root.configure(bg="#000000")

@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (abajo, en *Assets*). ¿Tienes Mac? Bájala en la página: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.17.6 (la ventana ya abre aunque la actualización se instale justo encima)**
+
+- **Se acabó el `Can't find a usable tk.tcl` al abrir NO LIMIT.** Al actualizar con "Actualizar" (o si abres NO LIMIT justo mientras termina de instalarse), Windows a veces abre la app unos milisegundos antes de que el instalador acabe de escribir `_internal/_tk_data`. PyInstaller solo fija `TK_LIBRARY` si esa carpeta ya existe al arrancar, así que Tk buscaba `tk.tcl` en las rutas equivocadas (por ejemplo, `_internal/_tcl_data/tk8.6` o `lib/tk8.6`) y se cerraba con ese error.
+- Ahora, al arrancar en Windows empaquetado, NO LIMIT espera a que existan `_tcl_data/init.tcl` y `_tk_data/tk.tcl` (hasta 30 segundos), fija él mismo `TCL_LIBRARY` y `TK_LIBRARY` a las carpetas de la app y, si todavía faltara algún `.tcl` (ttk, images…), reintenta crear la ventana en vez de cerrarse. En Tcl/Tk 9 (datos dentro de las DLL) no espera nada.
+- Todo lo de 2.17.5 queda igual: Esc y Detener, cancelación a los 3 minutos, OCR, gráficas y Mac.
+- Las pruebas quedan completas (**279/279**), con las de 2.17.5 intactas.
+
 **Nuevo en 2.17.5 (ya no se queda trabada en "Leyendo pantalla")**
 
 - **Esc y Detener ahora sí cancelan aunque la pregunta esté atorada.** Antes, si leer la pantalla o la IA no regresaba, la app se quedaba en "Leyendo pantalla" y decía "Espera, sigo con la anterior" hasta cerrarla. Ahora Esc o Detener la sueltan al instante y puedes hacer otra pregunta luego luego.

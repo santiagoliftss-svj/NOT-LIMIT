@@ -448,3 +448,94 @@ def prueba_escondida_nada_aparece_en_pantalla():
     assert v.root.estado == "withdrawn" and not v.visible
     assert v.cuadros == antes, "no se dibuja nada escondida"
     assert v._alerta is None
+
+
+def prueba_espera_a_que_el_instalador_escriba_tk():
+    """Si Windows abre la app mientras el instalador copia _tk_data, se espera y se fijan TCL_LIBRARY/TK_LIBRARY."""
+    import threading
+    import time
+
+    viejo = (V.rutas.CONGELADO, V.rutas.WINDOWS, V.rutas.CARPETA_RECURSOS, V.tk, V.ESPERA_TK)
+    d = tempfile.mkdtemp()
+    antes = {k: os.environ.get(k) for k in ("TCL_LIBRARY", "TK_LIBRARY")}
+    try:
+        V.rutas.CONGELADO = V.rutas.WINDOWS = True
+        V.rutas.CARPETA_RECURSOS = d
+        V.tk = types.SimpleNamespace(TkVersion=8.6)
+        V.ESPERA_TK = 3.0
+        for k in antes:
+            os.environ.pop(k, None)
+
+        def escribir():
+            time.sleep(0.15)                       # el instalador va a medio camino
+            for carpeta, archivo in (("_tcl_data", "init.tcl"), ("_tk_data", "tk.tcl")):
+                os.makedirs(os.path.join(d, carpeta), exist_ok=True)
+                open(os.path.join(d, carpeta, archivo), "w").close()
+
+        h = threading.Thread(target=escribir)
+        h.start()
+        t0 = time.time()
+        assert V._fijar_rutas_tk() is False        # al principio no estan
+        V._esperar_tk()
+        h.join()
+        assert time.time() - t0 < 2.5, "espero de mas"
+        assert os.environ["TCL_LIBRARY"] == os.path.join(d, "_tcl_data")
+        assert os.environ["TK_LIBRARY"] == os.path.join(d, "_tk_data")
+    finally:
+        V.rutas.CONGELADO, V.rutas.WINDOWS, V.rutas.CARPETA_RECURSOS, V.tk, V.ESPERA_TK = viejo
+        for k, v in antes.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def prueba_reintenta_crear_tk_si_todavia_falta():
+    """Si la primera vez Tk no encuentra sus .tcl, se reintenta sin cerrar la app."""
+    import time
+
+    viejo = (V.rutas.CONGELADO, V.rutas.WINDOWS, V.tk, V.TclError, V.ESPERA_TK, V.PAUSA_TK, V._esperar_tk)
+    clase_error = type("TclErrorPrueba", (Exception,), {})
+
+    class TkFalso:
+        TkVersion = 8.6
+        llamadas = 0
+
+        @classmethod
+        def Tk(cls, className=None):
+            cls.llamadas += 1
+            if cls.llamadas < 3:
+                raise clase_error("Can't find a usable tk.tcl")
+            return "raiz"
+
+    try:
+        V.rutas.CONGELADO = V.rutas.WINDOWS = True
+        V.tk = TkFalso
+        V.TclError = clase_error
+        V.ESPERA_TK, V.PAUSA_TK = 1.0, 0.01
+        V._esperar_tk = lambda: None
+        assert V._crear_raiz() == "raiz" and TkFalso.llamadas == 3
+    finally:
+        V.rutas.CONGELADO, V.rutas.WINDOWS, V.tk, V.TclError, V.ESPERA_TK, V.PAUSA_TK, V._esperar_tk = viejo
+
+    # fuera de la app empaquetada no se reintenta: el error se ve tal cual
+    class TkMalo:
+        TkVersion = 8.6
+
+        @classmethod
+        def Tk(cls, className=None):
+            raise clase_error("otro error")
+
+    viejo = (V.rutas.CONGELADO, V.rutas.WINDOWS, V.tk, V.TclError, V._esperar_tk)
+    try:
+        V.rutas.CONGELADO = False
+        V.rutas.WINDOWS = True
+        V.tk, V.TclError = TkMalo, clase_error
+        V._esperar_tk = lambda: None
+        try:
+            V._crear_raiz()
+            assert False, "debio fallar"
+        except clase_error:
+            pass
+    finally:
+        V.rutas.CONGELADO, V.rutas.WINDOWS, V.tk, V.TclError, V._esperar_tk = viejo
