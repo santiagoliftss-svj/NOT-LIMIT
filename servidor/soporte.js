@@ -16,6 +16,8 @@
 //   Panel del dueno:        GET /panel/resumen | /panel/clientes | /panel/tickets | /panel/tickets/:id
 //                           POST /panel/tickets/:id {texto, imagen, estado} | /panel/avisos {titulo, texto} | /panel/avisos/borrar {id}
 
+import { stripe } from "./pagos.js";
+
 const enc = (t) => new TextEncoder().encode(t);
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 export async function sha(texto) { return hex(await crypto.subtle.digest("SHA-256", enc(texto))); }
@@ -449,6 +451,25 @@ export async function soporte(req, env, ctx, url, d) {
         if (titulo.length < 3) return resp(400, { ok: false, mensaje: "Ponle título." });
         return resp(200, await alCuaderno(env, "/sop/aviso_nuevo", { titulo, texto, ahora }));
       }
+      if (r === "/panel/finanzas" && metodo === "GET") {
+        const mes = /^\d{4}-\d{2}$/.test(url.searchParams.get("mes") || "") ? url.searchParams.get("mes") : hoy.slice(0, 7);
+        return resp(200, await finanzas(env, mes, alCuaderno));
+      }
+      if (r === "/panel/finanzas/mov" && metodo === "POST") {
+        const b = (await leer()) || {};
+        const mes = /^\d{4}-\d{2}$/.test(b.mes || "") ? b.mes : hoy.slice(0, 7);
+        if (b.borrar) return resp(200, await alCuaderno(env, "/sop/mov_borrar", { id: parseInt(b.borrar, 10) || 0 }));
+        const monto = Math.round(Number(b.monto) * 100) / 100;
+        const concepto = limpio(b.concepto, 120);
+        if (!(monto > 0 && monto < 10000000)) return resp(400, { ok: false, mensaje: "Pon un monto mayor a 0." });
+        if (concepto.length < 2) return resp(400, { ok: false, mensaje: "Pon en qué fue (ej. Crédito de Claude)." });
+        return resp(200, await alCuaderno(env, "/sop/mov_nuevo", { mes, tipo: b.tipo === "ingreso" ? "ingreso" : "gasto", concepto, monto, ahora }));
+      }
+      if (r === "/panel/finanzas/examenes" && metodo === "POST") {
+        const b = (await leer()) || {};
+        if (!/^\d{4}-\d{2}$/.test(b.mes || "")) return resp(400, { ok: false });
+        return resp(200, await alCuaderno(env, "/sop/examenes", { mes: b.mes, si: Boolean(b.si) }));
+      }
       if (r === "/panel/avisos/borrar" && metodo === "POST") {
         const b = await leer();
         return resp(200, await alCuaderno(env, "/sop/aviso_borrar", { id: parseInt(b && b.id, 10) || 0 }));
@@ -461,6 +482,68 @@ export async function soporte(req, env, ctx, url, d) {
   return resp(404, { ok: false, mensaje: "No existe." });
 }
 
+// Todo el dinero de un mes: lo de Stripe (real, de su API), las ventas a mano, lo que el dueno anota y lo de cada referido
+async function finanzas(env, mes, alCuaderno) {
+  const d = await alCuaderno(env, "/sop/finanzas", { mes });
+  // Stripe: movimientos reales del saldo en el mes (ventas, comisiones, Radar, reembolsos)
+  let st = null;
+  if (env.STRIPE_SECRET_KEY) {
+    try {
+      const [y, m] = mes.split("-").map(Number);
+      const ini = Math.floor(Date.parse(mes + "-01T06:00:00Z") / 1000);
+      const fin = Math.floor(Date.UTC(y, m, 1, 6) / 1000);
+      st = { cobrado: 0, comisiones: 0, reembolsos: 0, neto: 0, n: 0 };
+      let despues = "";
+      for (let pag = 0; pag < 5; pag++) {
+        const q = { limit: 100, "created[gte]": ini, "created[lt]": fin };
+        if (despues) q.starting_after = despues;
+        const j = await stripe(env, "GET", "/balance_transactions", q);
+        for (const t of j.data || []) {
+          if (t.type === "payout" || t.type === "payout_cancel" || t.type === "payout_failure") continue;
+          st.neto += t.net;
+          st.comisiones += t.fee + (t.type === "stripe_fee" ? -t.amount : 0);
+          if (t.type === "charge" || t.type === "payment") { st.cobrado += t.amount; st.n++; }
+          if (t.type === "refund" || t.type === "payment_refund") st.reembolsos += -t.amount;
+        }
+        if (!j.has_more || !j.data.length) break;
+        despues = j.data[j.data.length - 1].id;
+      }
+      for (const k of ["cobrado", "comisiones", "reembolsos", "neto"]) st[k] = Math.round(st[k]) / 100;
+    } catch (e) {
+      console.log("finanzas stripe:", e && e.message);
+      st = null;
+    }
+  }
+  const ventasStripe = d.ventas.filter((v) => !v.manual);
+  const manuales = d.ventas.filter((v) => v.manual);
+  if (!st) {                                   // sin Stripe: se estima con las ventas guardadas
+    const cobrado = ventasStripe.reduce((a, v) => a + v.monto, 0);
+    const com = ventasStripe.reduce((a, v) => a + comisionStripe(v.monto), 0);
+    st = { cobrado, comisiones: Math.round(com * 100) / 100, reembolsos: 0, neto: Math.round((cobrado - com) * 100) / 100, n: ventasStripe.length, estimado: true };
+  }
+  // referidos
+  const porRef = {};
+  for (const v of d.ventas) if (v.ref) (porRef[v.ref] = porRef[v.ref] || []).push(v);
+  const referidos = Object.entries(porRef).map(([ref, vs]) => {
+    const bases = vs.map((v) => (v.manual ? v.monto : Math.round((v.monto - comisionStripe(v.monto)) * 100) / 100));
+    const c = comisionReferido(bases, d.examenes);
+    return { ref, clientes: vs.length, base: Math.round(bases.reduce((a, b) => a + b, 0) * 100) / 100, pagar: c.total, detalle: c.detalle };
+  });
+  const aMano = manuales.reduce((a, v) => a + v.monto, 0);
+  const ingresos = d.movimientos.filter((x) => x.tipo === "ingreso").reduce((a, x) => a + x.monto, 0);
+  const gastos = d.movimientos.filter((x) => x.tipo === "gasto").reduce((a, x) => a + x.monto, 0);
+  const comisionesRef = referidos.reduce((a, x) => a + x.pagar, 0);
+  const r2 = (n) => Math.round(n * 100) / 100;
+  return {
+    ok: true, mes, examenes: d.examenes, stripe: st,
+    ventasAMano: { n: manuales.length, total: aMano },
+    ingresosAnotados: r2(ingresos), gastos: r2(gastos), referidos, comisionesReferidos: r2(comisionesRef),
+    entro: r2(st.neto + aMano + ingresos),
+    ganancia: r2(st.neto + aMano + ingresos - comisionesRef - gastos),
+    movimientos: d.movimientos,
+  };
+}
+
 function fechaSuma(iso, n) {
   const [y, m, d] = String(iso).split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
@@ -468,7 +551,43 @@ function fechaSuma(iso, n) {
 
 // ---------------------------------------------------------------- el cuaderno (Durable Object): se mezcla en Cuentas
 
+// lo que ya se habia gastado/cobrado a mano en diciembre de 2026 (se agrega una sola vez)
+const MOVIMIENTOS_INICIALES = [
+  { semilla: "ia-2026-12-a", mes: "2026-12", tipo: "gasto", concepto: "Crédito de IA ($5 USD)", monto: 95, fecha: "2026-12-07T18:00:00Z" },
+  { semilla: "ia-2026-12-b", mes: "2026-12", tipo: "gasto", concepto: "Crédito de IA ($5 USD)", monto: 95, fecha: "2026-12-07T18:00:00Z" },
+  { semilla: "andre-14", mes: "2026-12", tipo: "ingreso", concepto: "Andre: su propia app (#14, transferencia)", monto: 399, fecha: "2026-12-07T18:00:00Z" },
+];
+
+// comision de Stripe estimada por venta con tarjeta en MXN: 3.6% + $3, mas IVA, mas Radar ($1.10)
+export function comisionStripe(monto) {
+  return Math.round(((monto * 0.036 + 3) * 1.16 + 1.1) * 100) / 100;
+}
+
+// lo que le toca a un referido en un mes, con las reglas del acuerdo:
+//   mes normal: 25% del cliente 1 al 34 y 40% del 35 en adelante
+//   mes de examenes: 40% de todos si llegan a 35; si no, 30% de todos
+export function comisionReferido(bases, examenes) {
+  const n = bases.length;
+  let total = 0, detalle;
+  if (examenes) {
+    const pct = n >= 35 ? 0.4 : 0.3;
+    total = bases.reduce((a, b) => a + b * pct, 0);
+    detalle = `${Math.round(pct * 100)}% de los ${n} (mes de exámenes${n >= 35 ? ", llegaron a 35" : ", menos de 35"})`;
+  } else {
+    bases.forEach((b, i) => { total += b * (i < 34 ? 0.25 : 0.4); });
+    detalle = n >= 35 ? `25% de los primeros 34 y 40% de ${n - 34}` : `25% de los ${n} (le faltan ${35 - n} para el 40%)`;
+  }
+  return { total: Math.round(total * 100) / 100, detalle };
+}
+
 export function tablasSoporte(sql) {
+  // finanzas del panel: gastos/ingresos que el dueno anota y que meses son de examenes
+  sql.exec("CREATE TABLE IF NOT EXISTS movimientos (id INTEGER PRIMARY KEY AUTOINCREMENT, mes TEXT, tipo TEXT, concepto TEXT, monto REAL, fecha INTEGER, semilla TEXT UNIQUE)");
+  sql.exec("CREATE TABLE IF NOT EXISTS meses (mes TEXT PRIMARY KEY, examenes INTEGER DEFAULT 0)");
+  for (const m of MOVIMIENTOS_INICIALES) {
+    sql.exec("INSERT OR IGNORE INTO movimientos (mes, tipo, concepto, monto, fecha, semilla) VALUES (?, ?, ?, ?, ?, ?)", m.mes, m.tipo, m.concepto, m.monto, Date.parse(m.fecha), m.semilla);
+  }
+  sql.exec("INSERT OR IGNORE INTO meses (mes, examenes) VALUES ('2026-12', 1)");
   sql.exec("CREATE TABLE IF NOT EXISTS sesiones (hash TEXT PRIMARY KEY, quien TEXT, tipo TEXT, correo TEXT, nombre TEXT, foto TEXT, num INTEGER, creado INTEGER, visto INTEGER)");
   sql.exec("CREATE TABLE IF NOT EXISTS perfiles (quien TEXT PRIMARY KEY, correo TEXT, nombre TEXT, foto TEXT, tutorial INTEGER DEFAULT 0, creado INTEGER, visto INTEGER)");
   sql.exec("CREATE TABLE IF NOT EXISTS vinculos (quien TEXT, num INTEGER, creado INTEGER, PRIMARY KEY (quien, num))");
@@ -601,6 +720,27 @@ export const metodosSoporte = {
         return { ok: true };
       case "aviso_borrar":
         this.sql.exec("DELETE FROM avisos WHERE id = ?", b.id);
+        return { ok: true };
+      case "finanzas": {
+        const ini = Date.parse(b.mes + "-01T06:00:00Z");
+        const [y, mm] = b.mes.split("-").map(Number);
+        const fin = Date.parse(new Date(Date.UTC(y, mm, 1)).toISOString().slice(0, 7) + "-01T06:00:00Z");
+        return {
+          ok: true,
+          examenes: Boolean((this.uno("SELECT examenes FROM meses WHERE mes = ?", b.mes) || {}).examenes),
+          movimientos: this.sql.exec("SELECT id, tipo, concepto, monto, fecha FROM movimientos WHERE mes = ? ORDER BY fecha DESC, id DESC", b.mes).toArray(),
+          ventas: this.sql.exec(`SELECT num, plan, monto, ref, renovar, estado, sesion LIKE 'manual-%' AS manual, creado FROM ventas
+                                 WHERE creado >= ? AND creado < ? AND estado = 'activo' ORDER BY creado`, ini, fin).toArray(),
+        };
+      }
+      case "mov_nuevo":
+        this.sql.exec("INSERT INTO movimientos (mes, tipo, concepto, monto, fecha) VALUES (?, ?, ?, ?, ?)", b.mes, b.tipo, b.concepto, b.monto, ahora);
+        return { ok: true };
+      case "mov_borrar":
+        this.sql.exec("DELETE FROM movimientos WHERE id = ?", b.id);
+        return { ok: true };
+      case "examenes":
+        this.sql.exec("INSERT INTO meses (mes, examenes) VALUES (?, ?) ON CONFLICT(mes) DO UPDATE SET examenes = excluded.examenes", b.mes, b.si ? 1 : 0);
         return { ok: true };
       case "resumen": {
         const mesIni = Date.parse(b.mes + "-01T06:00:00Z");

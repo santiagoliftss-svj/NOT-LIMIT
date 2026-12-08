@@ -238,3 +238,14 @@ body.pago-abierto .nx-sop-btn { display: none; }
 
 .ay-tutorial { margin-left: 6px; height: 32px; padding: 0 12px; border-radius: 99px; border: 0; cursor: pointer; background: #fff; color: #000; font: inherit; font-size: 13px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .nx-tour-foco, .nx-tour-caja { transition: none; } }
+
+/* finanzas del panel */
+.nx-fin-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.nx-fin-cab h3 { margin: 0; min-width: 150px; text-align: center; }
+.nx-fin-exam { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.nx-fin-exam input { width: 18px; height: 18px; accent-color: #fff; }
+.nx-tabla .nx-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nx-fin-total td { font-weight: 800; border-top: 1px solid rgba(255,255,255,.25); }
+.nx-fin-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nx-fin-rapidos { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) { .nx-fin-exam { margin-left: 0; width: 100%; } .nx-fin-fila { grid-template-columns: 1fr; } }

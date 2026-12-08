@@ -612,9 +612,9 @@
     if (!panel) {
       panel = el("div.nx-panel", { role: "dialog", "aria-label": "Panel del dueño", hidden: true }, [
         el("div.nx-panel-cab", {}, [el("h2", { texto: "Panel NO LIMIT" }), el("button.nx-btn.sec.peq", { type: "button", texto: "Cerrar", on: { click: cerrarPanel } })]),
-        el("div.nx-panel-tabs", { role: "tablist" }, ["resumen", "tickets", "clientes", "avisos"].map(function (k) {
+        el("div.nx-panel-tabs", { role: "tablist" }, ["resumen", "finanzas", "tickets", "clientes", "avisos"].map(function (k) {
           return el("button", { type: "button", role: "tab", "data-tab": k, on: { click: function () { panelTab(k); } } },
-                    [{ resumen: "Resumen", tickets: "Tickets", clientes: "Clientes", avisos: "Avisos" }[k], k === "tickets" ? el("i.nx-punto", { hidden: true }) : null]);
+                    [{ resumen: "Resumen", finanzas: "Finanzas", tickets: "Tickets", clientes: "Clientes", avisos: "Avisos" }[k], k === "tickets" ? el("i.nx-punto", { hidden: true }) : null]);
         })),
         el("div.nx-panel-cuerpo", {}, [el("div", { id: "nxPanelVista" })]),
       ]);
@@ -639,7 +639,7 @@
     var v = $("#nxPanelVista");
     v.innerHTML = "";
     v.appendChild(el("p.nx-nota", {}, [el("span.nx-cargando"), " Cargando…"]));
-    ({ resumen: panelResumen, tickets: panelTickets, clientes: panelClientes, avisos: panelAvisos })[k]();
+    ({ resumen: panelResumen, finanzas: panelFinanzas, tickets: panelTickets, clientes: panelClientes, avisos: panelAvisos })[k]();
   }
   function kpi(titulo, valor, nota) { return el("div.nx-kpi", {}, [el("span", { texto: titulo }), el("b", { texto: String(valor) }), nota ? el("small", { texto: nota }) : null]); }
   function pesos(n) { return "$" + Number(n || 0).toLocaleString("es-MX"); }
@@ -812,6 +812,94 @@
       el("thead", {}, [el("tr", {}, ["Código", "Plan", "Vence", "Pago", "Correo", "Referido", "Preguntas (mes)", "Compus"].map(function (h) { return el("th", { texto: h }); }))]), tb])]));
     pintar();
   }
+  /* ---------------- finanzas: cuanto entro, cuanto se va y cuanto te queda */
+  function pesos2(n) { return (n < 0 ? "−$" : "$") + Math.abs(Number(n || 0)).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function mesHoy() { var d = new Date(Date.now() - 6 * 3600 * 1000); return d.toISOString().slice(0, 7); }
+  function mesMover(mes, n) { var p = mes.split("-").map(Number); var d = new Date(Date.UTC(p[0], p[1] - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+  function mesNombre(mes) { var p = mes.split("-").map(Number); var t = new Date(Date.UTC(p[0], p[1] - 1, 15)).toLocaleDateString("es-MX", { month: "long", year: "numeric", timeZone: "UTC" }); return t.charAt(0).toUpperCase() + t.slice(1); }
+  async function panelFinanzas() {
+    PANEL.mes = PANEL.mes || mesHoy();
+    var mes = PANEL.mes;
+    var r = await api("/panel/finanzas?mes=" + mes);
+    var v = $("#nxPanelVista");
+    v.innerHTML = "";
+    if (!r.ok) { v.appendChild(el("p.nx-error", { texto: r.j.mensaje || "No se pudo cargar." })); return; }
+    var d = r.j, st = d.stripe || {};
+    function ir(n) { PANEL.mes = mesMover(mes, n); panelFinanzas(); }
+    var exam = el("input", { type: "checkbox" });
+    exam.checked = !!d.examenes;
+    exam.addEventListener("change", async function () {
+      await api("/panel/finanzas/examenes", { cuerpo: { mes: mes, si: exam.checked } });
+      aviso(exam.checked ? "Marcado como mes de exámenes." : "Marcado como mes normal.");
+      panelFinanzas();
+    });
+    v.appendChild(el("div.nx-fin-cab", {}, [
+      el("button.nx-btn.sec.peq", { type: "button", texto: "‹", "aria-label": "Mes anterior", on: { click: function () { ir(-1); } } }),
+      el("h3", { texto: mesNombre(mes) }),
+      el("button.nx-btn.sec.peq", { type: "button", texto: "›", "aria-label": "Mes siguiente", disabled: mes >= mesHoy() ? "" : null, on: { click: function () { ir(1); } } }),
+      el("label.nx-fin-exam", {}, [exam, " Mes de exámenes"]),
+    ]));
+    v.appendChild(el("div.nx-kpis", {}, [
+      kpi("Te queda", pesos2(d.ganancia), "ya libre de todo"),
+      kpi("Entró", pesos2(d.entro), "Stripe + a mano"),
+      kpi("Referidos", pesos2(d.comisionesReferidos), "lo que les pagas"),
+      kpi("Gastos", pesos2(d.gastos), "IA y lo que anotes"),
+    ]));
+    // desglose
+    var filas = [
+      ["Cobrado con tarjeta/OXXO (" + (st.n || 0) + ")", st.cobrado, ""],
+      ["Comisiones de Stripe (y Radar)", -st.comisiones, st.estimado ? "estimado" : "real"],
+    ];
+    if (st.reembolsos) filas.push(["Reembolsos", -st.reembolsos, ""]);
+    filas.push(["Pagos a mano / transferencia (" + d.ventasAMano.n + ")", d.ventasAMano.total, ""]);
+    if (d.ingresosAnotados) filas.push(["Otros ingresos que anotaste", d.ingresosAnotados, ""]);
+    (d.referidos || []).forEach(function (x) { filas.push(["Comisión de " + x.ref + " (" + x.clientes + " clientes)", -x.pagar, x.detalle]); });
+    filas.push(["Gastos (IA y otros)", -d.gastos, ""]);
+    var tb = el("tbody");
+    filas.forEach(function (f) { tb.appendChild(el("tr", {}, [el("td", { texto: f[0] }), el("td.nx-num", { texto: pesos2(f[1] || 0) }), el("td", { texto: f[2] })])); });
+    tb.appendChild(el("tr.nx-fin-total", {}, [el("td", { texto: "Te queda" }), el("td.nx-num", { texto: pesos2(d.ganancia) }), el("td")]));
+    v.appendChild(el("h3", { texto: "Desglose" }));
+    v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [el("thead", {}, [el("tr", {}, [el("th", { texto: "Concepto" }), el("th.nx-num", { texto: "Monto" }), el("th", { texto: "Nota" })])]), tb])]));
+    if (st.estimado) v.appendChild(el("p.nx-nota", { texto: "La comisión de Stripe está estimada (3.6% + $3 + IVA + Radar). Cuando Stripe conteste, sale la real." }));
+    // anotar
+    var tipo = el("select.nx-input", {}, [el("option", { value: "gasto", texto: "Gasto" }), el("option", { value: "ingreso", texto: "Ingreso a mano" })]);
+    var concepto = el("input.nx-input", { maxlength: "120", placeholder: "En qué fue (ej. Crédito de Claude)" });
+    var monto = el("input.nx-input", { type: "number", min: "0", step: "0.01", inputmode: "decimal", placeholder: "Monto en pesos" });
+    var err = el("p.nx-error");
+    async function anotar(t, c, m) {
+      err.textContent = "";
+      var r2 = await api("/panel/finanzas/mov", { cuerpo: { mes: mes, tipo: t, concepto: c, monto: m } });
+      if (!r2.ok) { err.textContent = r2.j.mensaje || "No se pudo anotar."; return; }
+      aviso("Anotado.");
+      panelFinanzas();
+    }
+    v.appendChild(el("h3", { texto: "Anotar" }));
+    v.appendChild(el("div.nx-form", { style: "max-width:560px" }, [
+      el("div.nx-fin-rapidos", {}, [
+        el("button.nx-btn.peq", { type: "button", texto: "+ Recarga de IA $5 USD ($95)", on: { click: function () { anotar("gasto", "Crédito de IA ($5 USD)", 95); } } }),
+      ]),
+      el("div.nx-fin-fila", {}, [tipo, monto]), concepto, err,
+      el("button.nx-btn", { type: "button", texto: "Anotar", on: { click: function () { anotar(tipo.value, concepto.value, monto.value); } } }),
+    ]));
+    // lo anotado
+    v.appendChild(el("h3", { texto: "Lo que anotaste este mes" }));
+    if (!(d.movimientos || []).length) v.appendChild(el("p.nx-nota", { texto: "Nada todavía." }));
+    else {
+      var tm = el("tbody");
+      d.movimientos.forEach(function (x) {
+        tm.appendChild(el("tr", {}, [
+          el("td", { texto: new Date(x.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) }),
+          el("td", { texto: x.concepto }),
+          el("td.nx-num", { texto: (x.tipo === "gasto" ? "−" : "+") + pesos2(x.monto) }),
+          el("td", {}, [el("button.nx-volver", { type: "button", style: "padding:0;color:#ff9a92", texto: "Borrar", on: { click: async function () {
+            await api("/panel/finanzas/mov", { cuerpo: { borrar: x.id } }); panelFinanzas();
+          } } })]),
+        ]));
+      });
+      v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [tm])]));
+    }
+  }
+
   async function panelAvisos() {
     var v = $("#nxPanelVista");
     v.innerHTML = "";

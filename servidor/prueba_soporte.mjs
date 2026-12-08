@@ -184,6 +184,31 @@ ver("las ventas a mano de Oliver (#15) y Balbina (#16) cuentan para ANDRE", ["15
     && x.num === Number(n) && x.monto === 499 && x.manual === 1 && x.estado === "activo")), JSON.stringify(r.j.refDetalle));
 ver("corte del referido: plan, monto, nueva o renovacion y estado", (r.j.refDetalle || []).some((x) => x.ref === "ANDRE-QRO" && x.plan === "exclusive"
     && x.monto === 529 && x.renovar === 0 && x.estado === "activo" && x.auto === 1), JSON.stringify(r.j.refDetalle));
+
+// ---------------------------------------------------------------- finanzas
+{
+  const cerca = (a, b) => Math.abs(a - b) < 0.02;
+  let f = await pedir("/panel/finanzas?mes=2026-12", { token: tDueno });
+  ver("finanzas: mes de examenes, ventas de Stripe estimadas y a mano", f.status === 200 && f.j.examenes === true && f.j.stripe.estimado
+      && f.j.stripe.cobrado === 529 && cerca(f.j.stripe.comisiones, 26.67) && f.j.ventasAMano.total === 998 && f.j.ingresosAnotados === 399 && f.j.gastos === 190, f.t);
+  const andre = (f.j.referidos || []).find((x) => x.ref === "ANDRE");
+  ver("finanzas: Andre en examenes con menos de 35 -> 30%", andre && andre.clientes === 2 && cerca(andre.pagar, 299.4), JSON.stringify(f.j.referidos));
+  ver("finanzas: ganancia = neto + a mano + ingresos - referidos - gastos", cerca(f.j.ganancia, 502.33 + 998 + 399 - 299.4 - 150.7 - 190), String(f.j.ganancia));
+  let r2 = await pedir("/panel/finanzas/mov", { metodo: "POST", token: tDueno, cuerpo: { mes: "2026-12", tipo: "gasto", concepto: "Crédito de Claude", monto: 95 } });
+  f = await pedir("/panel/finanzas?mes=2026-12", { token: tDueno });
+  ver("finanzas: anotar un gasto lo resta", r2.status === 200 && f.j.gastos === 285, f.t);
+  const nuevo = f.j.movimientos.find((x) => x.concepto === "Crédito de Claude");
+  await pedir("/panel/finanzas/mov", { metodo: "POST", token: tDueno, cuerpo: { borrar: nuevo.id } });
+  await pedir("/panel/finanzas/examenes", { metodo: "POST", token: tDueno, cuerpo: { mes: "2026-12", si: false } });
+  f = await pedir("/panel/finanzas?mes=2026-12", { token: tDueno });
+  const andre2 = f.j.referidos.find((x) => x.ref === "ANDRE");
+  ver("finanzas: borrar gasto y mes normal -> 25%", f.j.gastos === 190 && f.j.examenes === false && cerca(andre2.pagar, 249.5), f.t);
+  r2 = await pedir("/panel/finanzas/mov", { metodo: "POST", token: tDueno, cuerpo: { tipo: "gasto", concepto: "x", monto: -5 } });
+  ver("finanzas: monto invalido -> 400", r2.status === 400);
+  r2 = await pedir("/panel/finanzas?mes=2026-12", {});
+  ver("finanzas: sin ser dueno no se ve", r2.status === 401 || r2.status === 403);
+  await pedir("/panel/finanzas/examenes", { metodo: "POST", token: tDueno, cuerpo: { mes: "2026-12", si: true } });
+}
 r = await pedir("/panel/clientes", { token: tDueno });
 const c1001 = r.j.clientes.find((c) => c.num === 1001);
 ver("clientes: con correo, referido y origen", c1001 && c1001.correo === "cliente@gmail.com" && c1001.ref === "ANDRE-QRO" && c1001.origen === "stripe" && c1001.auto
