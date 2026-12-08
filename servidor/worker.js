@@ -991,10 +991,16 @@ export class Cuentas {
           num = Math.max((m && m.n) || 0, POOL_DESDE - 1) + 1;
           if (num >= POOL_DESDE + POOL_N) return { ok: false, status: 503, mensaje: "Se acabaron los códigos automáticos. Escríbenos y te lo activamos." };
         }
+        // una renovacion se queda con quien trajo al cliente la primera vez (la referencia de la venta original)
+        let ref = b.ref || "";
+        if (b.renovar) {
+          const orig = this.uno("SELECT ref FROM ventas WHERE num = ? AND renovar = 0 AND ref != '' ORDER BY id LIMIT 1", b.renovar);
+          if (orig && orig.ref) ref = orig.ref;
+        }
         this.sql.exec(`INSERT INTO ventas (sesion, num, renovar, cliente, sub, pi, correo, ultimos4, oxxo, ficha, plan, periodo, monto, ref, estado, creado, actualizado)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'esperando', ?, ?)`,
                       b.sesion, num, b.renovar ? 1 : 0, b.cliente || "", b.sub || "", b.pi || "", b.correo || "", b.ultimos4 || "",
-                      b.oxxo || "", b.ficha || "", b.plan, b.periodo || 1, b.monto || 0, b.ref || "", ahora, ahora);
+                      b.oxxo || "", b.ficha || "", b.plan, b.periodo || 1, b.monto || 0, ref, ahora, ahora);
         v = this.uno("SELECT * FROM ventas WHERE sesion = ?", b.sesion);
       } else {
         this.sql.exec("UPDATE ventas SET correo = COALESCE(NULLIF(?, ''), correo), ultimos4 = COALESCE(NULLIF(?, ''), ultimos4), oxxo = COALESCE(NULLIF(?, ''), oxxo), ficha = COALESCE(NULLIF(?, ''), ficha), actualizado = ? WHERE id = ?",

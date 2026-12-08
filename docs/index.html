@@ -4087,7 +4087,8 @@
     // ?ref=ANDRE-QRO: el codigo de quien te paso la pagina se guarda 30 dias y va solo al pago
     var q = new URLSearchParams(location.search), limpia = false;
     var ref = String(q.get("ref") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
-    if (ref) { guardado("nolimit_ref", JSON.stringify({ ref: ref, t: Date.now() })); q.delete("ref"); limpia = true; }
+    // el primer link gana: si ya llego por otro link en los ultimos 30 dias, se queda con ese
+    if (ref) { if (!refGuardado()) guardado("nolimit_ref", JSON.stringify({ ref: ref, t: Date.now() })); q.delete("ref"); limpia = true; }
     // de regreso de Stripe: ?pago=cs_...
     var sesion = String(q.get("pago") || "");
     if (/^cs_(test|live)_[A-Za-z0-9]{8,200}$/.test(sesion)) { q.delete("pago"); limpia = true; abrirListo(sesion); }
