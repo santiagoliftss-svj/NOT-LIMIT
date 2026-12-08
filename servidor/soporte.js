@@ -609,9 +609,12 @@ export const metodosSoporte = {
         const auto = this.uno("SELECT COUNT(*) AS n FROM ventas WHERE estado = 'activo' AND sub != ''");
         const refs = this.sql.exec(`SELECT ref, COUNT(*) AS ventas, COALESCE(SUM(monto), 0) AS total FROM ventas
                                     WHERE estado = 'activo' AND ref != '' AND creado >= ? GROUP BY ref ORDER BY total DESC`, mesIni).toArray();
+        // desglose por referido para el corte: cada venta o renovacion del mes, su plan y como va
+        const refDetalle = this.sql.exec(`SELECT ref, num, plan, periodo, monto, renovar, estado, sub != '' AS auto, vence, creado FROM ventas
+                                          WHERE ref != '' AND (creado >= ? OR actualizado >= ?) ORDER BY ref, creado`, mesIni, mesIni).toArray();
         const tk = this.uno("SELECT SUM(CASE WHEN estado = 'abierto' THEN 1 ELSE 0 END) AS abiertos, SUM(nuevo_dueno) AS nuevos FROM tickets");
         const cuentas = this.uno("SELECT COUNT(*) AS n FROM perfiles");
-        return { ventasMes: v.n, ingresosMes: v.total, ventas24h: vh.n, ingresos24h: vh.total, suscripciones: auto.n, referidos: refs,
+        return { ventasMes: v.n, ingresosMes: v.total, ventas24h: vh.n, ingresos24h: vh.total, suscripciones: auto.n, referidos: refs, refDetalle,
                  ticketsAbiertos: tk.abiertos || 0, ticketsNuevos: tk.nuevos || 0, cuentas: cuentas.n };
       }
       case "clientes":

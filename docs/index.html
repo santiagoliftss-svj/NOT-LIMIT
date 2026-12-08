@@ -2111,7 +2111,7 @@
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Preguntas abiertas</span></li>
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Menús, relacionar, ordenar y arrastrar</span></li>
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Modo preciso: piensa más en lo difícil</span></li>
-            <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Soporte directo por WhatsApp</span></li>
+            <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Soporte directo en la página</span></li>
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span><b>Funciona en Mac y Windows 11</b> (1 compu)</span></li>
           </ul>
           <button class="elegir js-plan" type="button" data-plan="exclusive">Elegir EXCLUSIVE</button>
@@ -2128,7 +2128,7 @@
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span><b>Todas las IAs</b>, también las más listas: Claude Opus y Sonnet, GPT-6.1 Terra y Gemini Pro</span></li>
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Todo lo del Pro</span></li>
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Te la instalamos y configuramos por videollamada</span></li>
-            <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Soporte directo por WhatsApp, primero en la fila</span></li>
+            <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Soporte directo en la página, primero en la fila</span></li>
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Úsala en 2 compus (por ejemplo Windows y Mac)</span></li>
             <li><svg aria-hidden="true"><use href="#i-chulo"/></svg><span>Primero en probar lo nuevo</span></li>
           </ul>
@@ -2470,7 +2470,7 @@
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Me va a trabar los juegos?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>No. Escondida no dibuja nada y casi no usa CPU. Con un juego en pantalla completa, el clic sostenido no hace nada.</p></div></div></div>
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Qué pasa con mis capturas?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>Pasan por el servidor de NO LIMIT solo para mandárselas a la IA y regresarte la respuesta. No se guardan: el servidor solo cuenta cuántas preguntas llevas en el mes. Más en el <a href="#privacidad">aviso de privacidad</a>.</p></div></div></div>
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Se puede equivocar?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>Como cualquier IA, sí. Por eso el <b>modo preciso</b> viene prendido y la app revisa que el clic caiga en la opción que eligió. Si el quiz tiene la respuesta mal escrita, elige la más cercana a la real.</p></div></div></div>
-        <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Dónde dejo una queja o una idea?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>En <a href="#contacto">Contacto</a>: escribe tu queja o sugerencia y se abre WhatsApp o tu correo con el mensaje listo. Ahí mismo puedes calificar NO LIMIT. También estamos en Instagram como <a href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">@no.limit.mx77</a>.</p></div></div></div>
+        <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Dónde dejo una queja o una idea?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>En <a href="#contacto">Contacto</a> o en el botón de <b>Soporte</b>: escribe tu queja o sugerencia y nos llega directo, te contestamos ahí mismo en la página. También estamos en Instagram como <a href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">@no.limit.mx77</a>.</p></div></div></div>
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Por qué en las de números tarda un poquito más?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>Porque en Pro y Premium las resuelve <b>dos veces desde cero</b> y, si no dan lo mismo, revisa las dos paso a paso para quedarse con la buena. Además comprueba la cuenta con una calculadora. Todo eso cuenta como <b>una sola pregunta</b>.</p></div></div></div>
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Cómo sé que me funciona antes de usarla en mi tarea?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p>En <a href="#practica">Practica con la app</a> hay preguntas de verdad, como las de ALEKS, Kahoot y los quizzes (varias casillas, menús “Seleccionar”, ordenar con flechas o arrastrando, arrastrar etiquetas, gráficas). Con NO LIMIT prendido mantén el clic 1 segundo en cada una: se ponen en verde cuando quedan bien.</p></div></div></div>
         <div class="faq-item"><button class="faq-q" type="button" aria-expanded="false">¿Cuántas preguntas trae cada plan?<span class="mas" aria-hidden="true"></span></button><div class="faq-r"><div><p><b>Básico 150, Pro 400, EXCLUSIVE 350 y Premium 600 preguntas al mes.</b> Una pregunta es cada clic sostenido; en Premium, las IAs más listas cuentan más (Terra y Gemini Pro x2, Opus x5). Se reinician cada mes y en la app ves cuántas te quedan. Si se te acaban, puedes subir de plan cuando quieras.</p></div></div></div>
@@ -3737,14 +3737,15 @@
     if (!caja) return;
     var nums = {}; $$(".ca-num", caja).forEach(function (e) { nums[e.getAttribute("data-u")] = e; });
     function dos(n) { return (n < 10 ? "0" : "") + n; }
-    setInterval(function () {
+    function pinta() {
       if (FIN - Date.now() <= 0) FIN = finDia();
       var t = Math.floor((FIN - Date.now()) / 1000);
       if (t < 0) t = 0;
       nums.d.textContent = dos(Math.floor(t / 86400)); nums.h.textContent = dos(Math.floor(t % 86400 / 3600));
       nums.m.textContent = dos(Math.floor(t % 3600 / 60)); nums.s.textContent = dos(t % 60);
       caja.classList.toggle("urgente", FIN - Date.now() < 6 * 3600 * 1000);
-    }, 1000);
+    }
+    pinta(); setInterval(pinta, 1000);
   })();
   var NOMBRE_PLAN = { basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" };
   var TERMINOS = "versión del 7 de diciembre de 2026";

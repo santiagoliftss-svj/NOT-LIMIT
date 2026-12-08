@@ -672,6 +672,27 @@
       d.referidos.forEach(function (x) { tb.appendChild(el("tr", {}, [el("td", { texto: x.ref }), el("td", { texto: String(x.ventas) }), el("td", { texto: pesos(x.total) })])); });
       v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [el("thead", {}, [el("tr", {}, [el("th", { texto: "Código" }), el("th", { texto: "Ventas" }), el("th", { texto: "Total" })])]), tb])]));
     }
+    // corte por referido: que plan compro cada quien, renovaciones y cancelaciones
+    var porRef = {};
+    (d.refDetalle || []).forEach(function (x) { (porRef[x.ref] = porRef[x.ref] || []).push(x); });
+    Object.keys(porRef).forEach(function (ref) {
+      var filas = porRef[ref], activos = filas.filter(function (x) { return x.estado === "activo"; });
+      var neto = activos.reduce(function (a, x) { return a + (x.monto || 0); }, 0);
+      v.appendChild(el("h3", { texto: "Corte de " + ref + " · " + activos.length + " activos · " + pesos(neto) }));
+      var t = el("tbody");
+      filas.forEach(function (x) {
+        var est = x.estado === "activo" ? "Activo" : x.estado === "reembolsado" ? "Reembolsado" : x.estado === "esperando" ? "Esperando pago" : x.estado === "cancelado" ? "Cancelado" : x.estado;
+        t.appendChild(el("tr", {}, [
+          el("td", { texto: new Date(x.creado).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) }),
+          el("td", { texto: "#" + x.num }),
+          el("td", { texto: ({ basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" }[x.plan] || x.plan) + (x.periodo === 3 ? " · 3 meses" : "") }),
+          el("td", { texto: pesos(x.monto) }),
+          el("td", { texto: x.renovar ? "Renovación" : "Nueva" }),
+          el("td", { texto: est + (x.auto ? " · automático" : "") }),
+        ]));
+      });
+      v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [el("thead", {}, [el("tr", {}, ["Fecha", "Código", "Plan", "Pagó", "Tipo", "Estado"].map(function (h) { return el("th", { texto: h }); }))]), t])]));
+    });
     if (d.avisosCel) {
       var tema = d.avisosCel.split("/").pop();
       v.appendChild(el("h3", { texto: "Avisos de tickets a tu cel" }));
