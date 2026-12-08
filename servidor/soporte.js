@@ -269,14 +269,6 @@ export async function soporte(req, env, ctx, url, d) {
     }
 
     // ---------------- chat con el asistente
-    if (r === "/soporte/diag-chat" && metodo === "GET") {   // TEMPORAL: ver que contesta cada IA
-      const out = {};
-      for (const ia of ["claude", "gemini", "openai"]) {
-        try { const x = await unaIA(env, ia, [{ role: "user", content: "¿Cómo compro?" }]); out[ia] = { info: x.info, texto: x.texto.slice(0, 120) }; }
-        catch (e) { out[ia] = { error: String(e && e.message) }; }
-      }
-      return resp(200, out);
-    }
     if (r === "/soporte/chat" && metodo === "POST") {
       if (!env.CLAUDE_KEY && !env.GEMINI_KEY && !env.OPENAI_KEY) return resp(503, { ok: false, mensaje: "El asistente no está disponible ahorita. Abre un ticket y te contestamos." });
       const b = await leer(20000);
