@@ -10,12 +10,21 @@ import subprocess
 import sys
 import urllib.request
 
-from .. import actualizar, rutas, version
+from .. import actualizar, rutas, sabor, version
 
 log = logging.getLogger("clw.actualizar_mac")
 
 API = f"https://api.github.com/repos/{version.REPO}/releases/tags/mac-beta"
-NATIVA, INTEL = "NO-LIMIT-Mac.dmg", "NO-LIMIT-Mac-Intel.dmg"
+
+
+def nombres():
+    """Los DMG del sabor de este instalador: el EXCLUSIVE baja los suyos, el general los generales."""
+    if sabor.es_exclusive():
+        return "NO-LIMIT-EXCLUSIVE.dmg", "NO-LIMIT-EXCLUSIVE-Intel.dmg"
+    return "NO-LIMIT.dmg", "NO-LIMIT-Intel.dmg"
+
+
+NATIVA, INTEL = nombres()
 NATIVA_URL = f"https://github.com/{version.REPO}/releases/download/mac-beta/{NATIVA}"
 AVISO_ROSETTA = ("Estás usando la versión de Intel, descarga la versión para chip Apple "
                  "(M1 en adelante y MacBook Neo).")
@@ -66,10 +75,11 @@ def rosetta():
 
 
 def preferidos():
+    nativa, intel = nombres()
     if platform.machine() == "arm64":
-        return [NATIVA]
+        return [nativa]
     # en chip Apple con Rosetta (M1-M5, MacBook Neo): primero la nativa arm64; Intel solo si no existe
-    return [NATIVA, INTEL] if _traducida() else [INTEL]
+    return [nativa, intel] if _traducida() else [intel]
 
 
 def buscar(timeout=8):
@@ -92,7 +102,8 @@ def buscar(timeout=8):
 
 
 def descargar(v, url, tam=0, al_avance=None, cancelar=None):
-    return actualizar.descargar(v, url, tam, al_avance=al_avance, cancelar=cancelar, nombre=f"NO-LIMIT-Mac-{v}.dmg")
+    base = "NO-LIMIT-EXCLUSIVE" if sabor.es_exclusive() else "NO-LIMIT"
+    return actualizar.descargar(v, url, tam, al_avance=al_avance, cancelar=cancelar, nombre=f"{base}-{v}.dmg")
 
 
 def app_actual():

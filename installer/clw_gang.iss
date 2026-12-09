@@ -7,6 +7,12 @@
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
+#ifndef SourceDir
+  #define SourceDir "..\dist"
+#endif
+#ifndef OutputBase
+  #define OutputBase "NO-LIMIT-Setup"
+#endif
 #define AppExe "ReadAndWrite.exe"
 
 [Setup]
@@ -23,7 +29,7 @@ DisableProgramGroupPage=yes
 DisableWelcomePage=no
 PrivilegesRequired=lowest
 OutputDir=..\salida
-OutputBaseFilename=NO-LIMIT-Setup
+OutputBaseFilename={#OutputBase}
 SetupIconFile=..\app\assets\icono.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -56,7 +62,7 @@ es.FinishedLabel=Ya puedes abrir [name] desde el escritorio o el menú Inicio.
 Name: "escritorio"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"
 
 [Files]
-Source: "..\dist\NO LIMIT\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\NO LIMIT\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\Texthelp\{#AppName}"; Filename: "{app}\{#AppExe}"

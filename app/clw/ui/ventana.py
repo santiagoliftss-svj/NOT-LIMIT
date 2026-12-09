@@ -30,7 +30,7 @@ except ImportError:                      # (en Mac la ventana es de AppKit: clw.
     class TclError(Exception):
         pass
 
-from .. import actualizar, entrada, licencia, plataforma, rutas, version
+from .. import actualizar, entrada, licencia, plataforma, rutas, sabor, version
 from ..bandeja import Bandeja
 from ..proveedores import validar_clave
 from .estilo import ALTO
@@ -79,10 +79,14 @@ def _fijar_rutas_tk():
 
 
 def _crear_raiz():
-    """Crea la ventana de Tk, esperando si la actualizacion va a medio camino."""
+    """Crea la ventana de Tk, esperando si la actualizacion va a medio camino.
+
+    La clase de ventana TransparentOCROverlay (el disfraz que LockDown tiene permitido) solo va en el sabor
+    EXCLUSIVE; la version general usa la ventana normal de Tk."""
+    clase = sabor.clase_ventana()
     try:
         _esperar_tk()
-        return tk.Tk(className="ReadAndWrite")
+        return tk.Tk(className=clase) if clase else tk.Tk()
     except TclError:
         if not (rutas.CONGELADO and rutas.WINDOWS):
             raise
@@ -92,7 +96,7 @@ def _crear_raiz():
             _tiempo.sleep(PAUSA_TK)
             _fijar_rutas_tk()
             try:
-                return tk.Tk(className="ReadAndWrite")
+                return tk.Tk(className=clase) if clase else tk.Tk()
             except TclError:
                 pass
         raise
@@ -140,7 +144,7 @@ class Ventana:
         self.bot = bot
         self.root = raiz or _crear_raiz()
         self.root.withdraw()
-        self.root.title("Read&Write")
+        self.root.title(sabor.titulo_ventana())
         self.root.configure(bg="#000000")
         self.root.resizable(False, False)
         self.root.report_callback_exception = self._error_tk
@@ -258,7 +262,8 @@ class Ventana:
         no sale en capturas de pantalla (PrtScr / Win+Shift+S), ni en grabaciones, ni cuando alguien comparte
         pantalla o graba el examen (Zoom, Teams, Meet, Respondus, Honorlock, Proctorio...). En Windows viejo
         (sin WDA_EXCLUDEFROMCAPTURE) se usa WDA_MONITOR: la ventana sale en negro."""
-        if entrada.U32 is None or not self._hwnd:
+        if not sabor.excluir_de_capturas() or entrada.U32 is None or not self._hwnd:
+            self._afinidad = False
             return
         try:
             h = ctypes.c_void_p(self._hwnd)
@@ -271,7 +276,7 @@ class Ventana:
     def _es_toolwindow(self, si):
         """Fantasma mientras esta activa: la ventana ni en la barra de tareas ni en Alt+Tab (WS_EX_TOOLWINDOW).
         Solo se ve en el monitor (y con _excluir_de_capturas, ni en capturas ni grabaciones)."""
-        if entrada.U32 is None or not self._hwnd:
+        if not sabor.fantasma() or entrada.U32 is None or not self._hwnd:
             return
         try:
             h = ctypes.c_void_p(self._hwnd)

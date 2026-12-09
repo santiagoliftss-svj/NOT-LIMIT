@@ -8,7 +8,7 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
-from clw import actualizar, version  # noqa: E402
+from clw import actualizar, sabor, version  # noqa: E402
 
 
 class Respuesta(io.BytesIO):
@@ -70,6 +70,25 @@ def prueba_buscar():
     assert _con_urlopen(actualizar.buscar, release("v0.9.0", [instalador]))[0] is None
     # nueva pero sin instalador todavia: avisa sin link de descarga
     assert _con_urlopen(actualizar.buscar, release("v99.0.0", [otro]))[0] == ("99.0.0", None, 0)
+
+
+def prueba_cada_sabor_baja_su_instalador():
+    """El general y el EXCLUSIVE no se cambian el uno por el otro al actualizarse."""
+    def release(tag, assets):
+        return lambda: Respuesta(json.dumps({"tag_name": tag, "assets": assets}).encode())
+
+    general = {"name": "NO-LIMIT-Setup.exe", "browser_download_url": "https://x/general.exe", "size": 10}
+    exclusive = {"name": "NO-LIMIT-EXCLUSIVE-Setup.exe", "browser_download_url": "https://x/exclusive.exe", "size": 20}
+    viejo = sabor.SABOR
+    try:
+        sabor.SABOR = "general"
+        assert _con_urlopen(actualizar.buscar, release("v99.0.0", [exclusive, general]))[0] == \
+            ("99.0.0", "https://x/general.exe", 10)
+        sabor.SABOR = "exclusive"
+        assert _con_urlopen(actualizar.buscar, release("v99.0.0", [general, exclusive]))[0] == \
+            ("99.0.0", "https://x/exclusive.exe", 20)
+    finally:
+        sabor.SABOR = viejo
 
 
 def prueba_descargar_completo_y_con_avance():

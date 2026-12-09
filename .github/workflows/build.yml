@@ -16,7 +16,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
 
@@ -39,24 +39,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./build/tesseract.ps1
 
-      - name: Pruebas
+      - name: Pruebas (los dos sabores)
         env:
           CLW_TESSERACT: ${{ github.workspace }}\build\tesseract\tesseract.exe
-        run: python tests/correr.py
-
-      - name: Armar el .exe
-        run: pyinstaller build/clw_gang.spec --noconfirm --distpath dist --workpath build/temp
-
-      - name: Meter Tesseract en la app
         shell: pwsh
         run: |
-          Copy-Item build\tesseract "dist\NO LIMIT\tesseract" -Recurse
-          Copy-Item app\assets\fuentes\OFL-Archivo.txt "dist\NO LIMIT\"
-          Copy-Item LICENCIAS.txt "dist\NO LIMIT\"
-          $tam = (Get-ChildItem "dist\NO LIMIT" -Recurse | Measure-Object -Property Length -Sum).Sum / 1MB
-          Write-Host ("App: {0:N1} MB" -f $tam)
+          $env:NL_SABOR = "general"
+          python tests/correr.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:NL_SABOR = "exclusive"
+          python tests/correr.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Autoprueba del .exe (en Windows de verdad)
+      - name: Armar los .exe (general y EXCLUSIVE, del mismo commit)
+        shell: pwsh
+        run: |
+          $env:NL_SABOR = "general"
+          python build/preparar.py
+          pyinstaller build/clw_gang.spec --noconfirm --distpath dist_general --workpath build/temp_general
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:NL_SABOR = "exclusive"
+          python build/preparar.py
+          pyinstaller build/clw_gang.spec --noconfirm --distpath dist_exclusive --workpath build/temp_exclusive
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Meter Tesseract en las dos apps
+        shell: pwsh
+        run: |
+          foreach ($s in @("general", "exclusive")) {
+            $app = "dist_$s\NO LIMIT"
+            Copy-Item build\tesseract "$app\tesseract" -Recurse
+            Copy-Item app\assets\fuentes\OFL-Archivo.txt "$app\"
+            Copy-Item LICENCIAS.txt "$app\"
+            $tam = (Get-ChildItem $app -Recurse | Measure-Object -Property Length -Sum).Sum / 1MB
+            Write-Host ("App {0}: {1:N1} MB" -f $s, $tam)
+          }
+
+      - name: Autoprueba de los dos .exe (en Windows de verdad)
         id: autoprueba
         shell: pwsh
         run: |
@@ -67,41 +86,53 @@ jobs:
                            "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")) {
             if (Test-Path $n) { Write-Host ("navegador: {0} ({1})" -f $n, (Get-Item $n).VersionInfo.ProductVersion) }
           }
-          # (-PassThru + WaitForExit y no -Wait: -Wait tambien espera a los procesos hijos, como los de Chrome)
-          $p = Start-Process -FilePath "dist\NO LIMIT\ReadAndWrite.exe" -ArgumentList "--autoprueba", "`"$PWD\autoprueba`"" -PassThru
-          if (-not $p.WaitForExit(1200000)) {
-            Write-Host "::error title=autoprueba::Se colgo mas de 20 minutos: se corta (lo que alcanzo esta en resultado.json)"
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          foreach ($s in @("general", "exclusive")) {
+            Write-Host "== autoprueba $s =="
+            $out = "autoprueba_$s"
+            # (-PassThru + WaitForExit y no -Wait: -Wait tambien espera a los procesos hijos, como los de Chrome)
+            $p = Start-Process -FilePath "dist_$s\NO LIMIT\ReadAndWrite.exe" -ArgumentList "--autoprueba", "`"$PWD\$out`"" -PassThru
+            if (-not $p.WaitForExit(1200000)) {
+              Write-Host "::error title=autoprueba $s::Se colgo mas de 20 minutos: se corta (lo que alcanzo esta en resultado.json)"
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            }
+            Get-Process chrome, msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            # (si el navegador no abrio la pagina: que dijo cada navegador al arrancar)
+            Get-ChildItem "$out\navegador*.txt" -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Host ("--- " + $_.Name); Get-Content $_.FullName -Tail 40 | Out-Host
+            }
+            python build/resumen.py "$out/resultado.json" *>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\resumen_$s.txt"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
           }
-          Get-Process chrome, msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-          # (si el navegador no abrio la pagina: que dijo cada navegador al arrancar)
-          Get-ChildItem autoprueba\navegador*.txt -ErrorAction SilentlyContinue | ForEach-Object {
-            Write-Host ("--- " + $_.Name); Get-Content $_.FullName -Tail 40 | Out-Host
-          }
-          python build/resumen.py autoprueba/resultado.json *>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\resumen.txt"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Instalador (Inno Setup)
+      - name: Instaladores (Inno Setup)
         shell: pwsh
         run: |
           choco upgrade innosetup -y --no-progress | Out-Host
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = (Get-Command iscc).Source }
-          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" installer\clw_gang.iss
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" "/DSourceDir=$PWD\dist_general" "/DOutputBase=NO-LIMIT-Setup" installer\clw_gang.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Get-Item salida\NO-LIMIT-Setup.exe | Format-List Name, Length
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" "/DSourceDir=$PWD\dist_exclusive" "/DOutputBase=NO-LIMIT-EXCLUSIVE-Setup" installer\clw_gang.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($f in @("NO-LIMIT-Setup.exe", "NO-LIMIT-EXCLUSIVE-Setup.exe")) {
+            Get-Item "salida\$f" | Format-List Name, Length
+            if (-not (Test-Path "salida\$f")) { exit 1 }
+          }
 
-      - name: Probar el instalador
+      - name: Probar los instaladores
         shell: pwsh
         run: |
-          $dir = "$env:RUNNER_TEMP\clw_instalado"
-          Start-Process salida\NO-LIMIT-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$dir`"" -Wait
+          foreach ($inst in @("NO-LIMIT-Setup.exe", "NO-LIMIT-EXCLUSIVE-Setup.exe")) {
+            $dir = "$env:RUNNER_TEMP\clw_$($inst -replace '[^A-Za-z0-9]','_')"
+            Start-Process "salida\$inst" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$dir`"" -Wait
           foreach ($f in @("ReadAndWrite.exe", "tesseract\tesseract.exe", "tesseract\tessdata\spa.traineddata")) {
             if (-not (Test-Path "$dir\$f")) { Write-Host "::error::Falta $f en la instalacion"; exit 1 }
           }
-          Write-Host "Instalacion OK"
+          Write-Host "Instalacion OK: $inst"
+          }
           # actualizacion sola: la app corre el instalador encima con /RELANZAR=1 y debe volver a abrirse
           # (WaitForExit y no -Wait: -Wait tambien esperaria a NO LIMIT, que se queda abierta)
+          $dir = "$env:RUNNER_TEMP\clw_general_update"
           $p = Start-Process salida\NO-LIMIT-Setup.exe -PassThru -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELANZAR=1", "/DIR=`"$dir`""
           $p.WaitForExit()
           $abierta = $null
@@ -150,8 +181,10 @@ jobs:
         run: |
           $dst = "$env:RUNNER_TEMP\ci"
           New-Item -ItemType Directory -Force $dst | Out-Null
-          if (Test-Path autoprueba) { Copy-Item autoprueba\* $dst -Recurse }
-          if (Test-Path "$env:RUNNER_TEMP\resumen.txt") { Copy-Item "$env:RUNNER_TEMP\resumen.txt" $dst }
+          foreach ($d in @("autoprueba_general", "autoprueba_exclusive")) {
+            if (Test-Path $d) { Copy-Item "$d\*" "$dst\$d" -Recurse }
+          }
+          Get-ChildItem "$env:RUNNER_TEMP\resumen_*.txt" -ErrorAction SilentlyContinue | Copy-Item -Destination $dst
           "${{ github.sha }}" | Out-File "$dst\commit.txt"
           Set-Location $dst
           git init -q
@@ -168,8 +201,10 @@ jobs:
         with:
           name: clw-gang-${{ steps.ver.outputs.version }}
           path: |
-            autoprueba
+            autoprueba_general
+            autoprueba_exclusive
             salida/NO-LIMIT-Setup.exe
+            salida/NO-LIMIT-EXCLUSIVE-Setup.exe
           retention-days: 14
           if-no-files-found: ignore
 
@@ -185,4 +220,4 @@ jobs:
             Write-Host "La version $tag ya existe: no se publica de nuevo."
             exit 0
           }
-          gh release create $tag salida\NO-LIMIT-Setup.exe --title "NO LIMIT ${{ steps.ver.outputs.version }}" --notes-file NOTAS.md --latest
+          gh release create $tag salida\NO-LIMIT-Setup.exe salida\NO-LIMIT-EXCLUSIVE-Setup.exe --title "NO LIMIT ${{ steps.ver.outputs.version }}" --notes-file NOTAS.md --latest

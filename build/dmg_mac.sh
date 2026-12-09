@@ -1,14 +1,16 @@
 #!/bin/bash
-# Arma salida/NO-LIMIT-Mac.dmg con la app, un atajo a Aplicaciones y el LEEME.
+# Arma salida/$DMG con la app, un atajo a Aplicaciones y el LEEME.
+# APP_DIR y DMG los pone el workflow (sabor general o EXCLUSIVE).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TMP=build/dmg
 rm -rf "$TMP"
 mkdir -p "$TMP" salida
-ditto "dist/NO LIMIT.app" "$TMP/NO LIMIT.app"
+APP_DIR="${APP_DIR:-dist/NO LIMIT.app}"
+ditto "$APP_DIR" "$TMP/NO LIMIT.app"
 ln -s /Applications "$TMP/Aplicaciones"
 cp build/LEEME_MAC.txt "$TMP/LEEME.txt"
-DMG="${DMG:-NO-LIMIT-Mac.dmg}"
+DMG="${DMG:-NO-LIMIT.dmg}"
 rm -f "salida/$DMG"
 # (en las Mac de GitHub hdiutil a veces falla con "Resource busy" porque el sistema esta revisando los archivos
 # recien hechos: se espera un poco y se vuelve a intentar)

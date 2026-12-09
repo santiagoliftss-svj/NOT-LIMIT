@@ -17,7 +17,7 @@ dest = os.path.join(d, "Aplicaciones", "NO LIMIT.app")
 os.makedirs(os.path.join(dest, "Contents"))
 with open(os.path.join(dest, "Contents", "vieja.txt"), "w") as f:
     f.write("version vieja")
-copia = os.path.join(d, "NO-LIMIT-Mac-nueva.dmg")
+copia = os.path.join(d, "NO-LIMIT-nueva.dmg")
 shutil.copy(dmg, copia)
 script = am.escribir_script(d)
 reg = os.path.join(d, "registro.txt")

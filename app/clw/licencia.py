@@ -272,6 +272,33 @@ def estado_codigo(texto, ahora=None):
     return Estado(True, "ok", num, vence, plan)
 
 
+# ---------------------------------------------------------------- candado por sabor/plan
+# El instalador EXCLUSIVE solo corre con un codigo del plan EXCLUSIVE. El general corre con Básico, Pro y
+# Premium (todo lo que no es EXCLUSIVE). Asi nadie usa el disfraz ni la ruta enfocada con un plan general.
+PLANES_GENERALES = ("basico", "pro", "premium")
+MENSAJE_SABOR_EXCLUSIVE = ("Este instalador es solo para el plan EXCLUSIVE, descarga la versión general "
+                           "desde Mi cuenta.")
+MENSAJE_SABOR_GENERAL = ("Este instalador es la versión general. Descarga la versión EXCLUSIVE desde "
+                         "Mi cuenta.")
+
+
+def plan_compatible(plan):
+    """True si el plan del codigo corresponde al sabor de este instalador."""
+    from . import sabor
+    plan = str(plan or PLAN_NORMAL).strip().lower()
+    if sabor.es_exclusive():
+        return plan == "exclusive"
+    return plan in PLANES_GENERALES
+
+
+def aviso_sabor(plan):
+    """Mensaje claro para la interfaz si el plan no corresponde al instalador ('' si si corresponde)."""
+    if plan_compatible(plan):
+        return ""
+    from . import sabor
+    return MENSAJE_SABOR_EXCLUSIVE if sabor.es_exclusive() else MENSAJE_SABOR_GENERAL
+
+
 # tipos que de seguro son del Pro (si la vista ya lo dice, el Basico ni gasta la pregunta en resolverla)
 TIPOS_SOLO_PRO = {"graficar", "desplegable", "ordenar", "arrastrar", "relacionar", "matriz", "matematica", "estadistica",
                   "simulacion", "zona_clic"}
@@ -302,7 +329,10 @@ def permite_plan(plan, pregunta, tipo=None):
 
 def estado(config):
     if PRUEBA:
-        return Estado(True, "ok")
+        # (solo las pruebas automaticas): el codigo de mentiras es del sabor que se esta probando, para que
+        # el candado por plan no tumbe las demas pruebas.
+        from . import sabor
+        return Estado(True, "ok", plan="exclusive" if sabor.es_exclusive() else PLAN_NORMAL)
     try:
         return estado_codigo(config.get("licencia") or "")
     except Exception as e:

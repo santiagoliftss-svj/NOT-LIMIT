@@ -10,7 +10,7 @@ import traceback
 import uuid
 from datetime import datetime
 
-from . import cerebro, entrada, licencia, motor, plataforma, rutas
+from . import cerebro, entrada, licencia, motor, plataforma, rutas, sabor
 from .escucha import EscuchaCtrlClic
 from .ocr import OCR
 from .proveedores import ClienteIA, ErrorIA, PROVEEDORES, buscar_modelo
@@ -43,6 +43,11 @@ def _corto(texto, n=60):
 
 
 TIEMPO_MAX = 180          # segundos: una pregunta que tarda mas que esto se da por trabada y se suelta
+
+# Ruta enfocada de EXCLUSIVE: lo que se contesta directo, sin la deteccion pesada del flujo general. Lo demas
+# cae al respaldo controlado (prompt general y plano, pero sobre la MISMA captura).
+TIPOS_SIMPLES_EXCLUSIVE = {"opcion_unica", "opcion_multiple", "verdadero_falso", "abierta", "completar",
+                           "numerica", "matematica", "zona_clic", "otra", ""}
 
 
 class _Turno:
@@ -139,6 +144,15 @@ class Bot:
         m, _ = self.modelo()
         if not self.config.tiene_clave(m.proveedor):
             self._emitir("falta_clave", m.proveedor)
+            return False
+        # Candado por plan: el instalador EXCLUSIVE solo arranca con un codigo EXCLUSIVE; el general, con
+        # Básico/Pro/Premium. Si no cuadra, se avisa claro y no se prende (ni ruta enfocada ni disfraz activo).
+        est = licencia.estado(self.config)
+        aviso = licencia.aviso_sabor(est.plan)
+        if aviso:
+            log.info("sabor %s: plan %s no corresponde; no arranca", sabor.SABOR, est.plan)
+            self._emitir("actividad", aviso, "error")
+            self._emitir("estado", "apagado")
             return False
         self._cancelar.clear()
         if self.escucha.iniciar() is False:      # Mac sin permiso de Accesibilidad
@@ -289,23 +303,25 @@ class Bot:
                                   fill=(0, 0, 0))
 
     # ------------------------------------------------ NO LIMIT 2.0: ubicar, leer de cerca, contestar y revisar
-    def _preguntador(self):
+    def _preguntador(self, exclusive=False):
         m, id_real = self.modelo()
         clave = self._clave(m)
-        # el modo preciso es del plan Pro y Premium
-        preciso = bool(self.config["modo_preciso"]) and licencia.estado(self.config).plan != "basico"
+        # el modo preciso es del plan Pro y Premium; la ruta EXCLUSIVE nunca piensa: va contra reloj
+        preciso = (bool(self.config["modo_preciso"]) and licencia.estado(self.config).plan != "basico"
+                   and not exclusive)
         # ubicar y revisar van con el modelo ligero del mismo proveedor: es rapido y (en Gemini gratis) usa
         # otro cupo, asi el del modelo que contesta alcanza para mas preguntas
         ligero = self.config["modelos_propios"].get(LIGEROS.get(m.proveedor, ""), LIGEROS.get(m.proveedor)) or id_real
         if licencia.servidor():
             ligero = LIGEROS.get(m.proveedor) or id_real
+        sistemas = cerebro.SISTEMAS_EXCLUSIVE if exclusive else cerebro.SISTEMAS
 
         def preguntar(b64, mime, texto, fase="contestar", esfuerzo=None):
             p = False
             if fase == "contestar" and preciso:
                 p = "alto" if esfuerzo == "alto" else True
             modelo = id_real if fase == "contestar" else ligero
-            return self.cliente.preguntar(m.proveedor, modelo, clave, cerebro.SISTEMAS[fase], b64, mime, texto, p)
+            return self.cliente.preguntar(m.proveedor, modelo, clave, sistemas[fase], b64, mime, texto, p)
         return preguntar, id_real
 
     def _foto(self, left, top, region):
@@ -324,7 +340,112 @@ class Bot:
             raise entrada.Cancelado()
 
     def contestar(self, img, left, top, px, py, zoom=1.0):
-        """Las tres fases. Devuelve (plan, ejecutor) o None."""
+        """Contesta segun el sabor. Devuelve (plan, ejecutor) o None."""
+        lic = licencia.estado(self.config)
+        if sabor.es_exclusive():
+            # el candado tambien se revisa al contestar, por si el plan cambio con la app prendida
+            aviso = licencia.aviso_sabor(lic.plan)
+            if aviso:
+                self._emitir("actividad", aviso, "error")
+                return None
+            return self._contestar_exclusive(img, left, top, px, py, zoom)
+        return self._contestar_general(img, left, top, px, py, zoom)
+
+    # ------------------------------------------------ sabor EXCLUSIVE: ruta enfocada y rapida
+    def _contestar_exclusive(self, img, left, top, px, py, zoom=1.0):
+        """Una sola captura, dos llamadas a la IA (ubicar y contestar), prompts cortos y sin revision.
+
+        No hace capturas extra de la ventana del examen: reutiliza la imagen inicial. Si el tipo no es de
+        opcion multiple o abierta simple, usa el prompt general y el plano como respaldo controlado, pero
+        sobre la MISMA captura."""
+        preguntar, id_real = self._preguntador(exclusive=True)
+        t0 = time.time()
+        self._accesibilidad("preparar_accesibilidad", left + px, top + py)
+        ub = cerebro.ubicar(img, px, py, preguntar, zoom, lado=1280, tokens=1280)
+        self._cancelado()
+        if not ub.hay:
+            log.info("exclusive ubicar: sin pregunta | %s", ub.salida[:200])
+            oculta = motor.casi_negra(img) and bool(self._accesibilidad("examen_en_lockdown"))
+            if oculta and plataforma.MAC:
+                aviso = ("LockDown oculta la pantalla y no pude leerla. Da a NO LIMIT los permisos de "
+                         "Accesibilidad y de Grabación de pantalla.")
+            else:
+                aviso = ("LockDown oculta la pantalla y no pude leerla. Abre NO LIMIT como administrador."
+                         if oculta else "No vi ninguna pregunta ahí")
+            self._emitir("actividad", aviso, "error" if oculta else "info")
+            return None
+        lic = licencia.estado(self.config)
+        aviso = licencia.aviso_sabor(lic.plan)
+        if aviso:
+            self._emitir("actividad", aviso, "error")
+            return None
+        region = ub.region
+        recorte = img.crop(region)
+        cpx, cpy = px - region[0], py - region[1]
+        controles = self._controles(left, top, region, (left + px, top + py))
+        cajas, campos = cerebro.leer(recorte, cpx, cpy, zoom, self.ocr, controles)
+        tipo = cerebro.tipo_canonico(ub.tipo)
+        complejo = self._complejo_exclusive(ub)
+        plano = cerebro.plano_de(recorte, cajas, zoom, self.ocr) if complejo else None
+        t_ubicar = time.time() - t0
+        self._cancelado()
+
+        self._emitir("estado", "pensando")
+        t1 = time.time()
+        b64, mime, s, tam = cerebro.preparar_imagen(recorte, campos, puntero=(cpx, cpy), cajas=cajas,
+                                                     controles=controles, lado=1280, tokens=1280)
+        if complejo:
+            # respaldo controlado: aunque el tipo sea raro, se contesta con el prompt completo (ALEKS,
+            # graficas, menus...), sin pedir otra captura ni una segunda opinion.
+            preguntar, id_real = self._preguntador(exclusive=False)
+            pista = (f"Tipo probable: {ub.tipo or 'no se sabe'}. Se contesta con: {ub.controles or 'no se sabe'}.\n")
+            exacta = cerebro.instruccion_de_tipo(ub.tipo)
+            if exacta:
+                pista += f"INSTRUCCION EXACTA PARA ESTE TIPO ({tipo}): {exacta}\n"
+        else:
+            pista = f"Tipo: {ub.tipo or 'opcion_unica'}. Se contesta con: {ub.controles or 'clic o escribir'}.\n"
+        texto = "FASE: CONTESTAR\n" + pista + cerebro.texto_cajas(cajas, campos, s, tam, (cpx, cpy), controles)
+        if plano and motor.describir_plano(plano, s):
+            texto += "\n" + motor.describir_plano(plano, s)
+        texto += self._texto_pagina(left, top, region, (left + px, top + py), s)
+        esfuerzo = "alto" if tipo in cerebro.TIPOS_CALCULO else None
+        salida, cortado = cerebro.llamar(preguntar, b64, mime, texto, "contestar", esfuerzo)
+        t_ia = time.time() - t1
+        if not salida and cortado:
+            self._emitir("actividad", "La IA se quedó sin espacio. Prueba otra vez.", "error")
+            return None
+        datos = motor.interpretar(salida)
+        plan = cerebro.planear(datos, cajas, campos, s, recorte, zoom, controles, self.ocr, plano)
+        if not licencia.permite_plan(lic.plan, plan, plan.tipo or ub.tipo):
+            self._emitir("actividad", licencia.MENSAJE_PRO, "info")
+            return None
+        log.info("EXCLUSIVE modelo=%s ubicar=%.1fs ia=%.1fs region=%s tipo=%s/%s complejo=%s cajas=%d "
+                 "campos=%d controles=%d pasos=%d salida=%s", id_real, t_ubicar, t_ia, region, ub.tipo, plan.tipo,
+                 complejo, len(cajas), len(campos), len(controles), len(plan.pasos), salida[:500])
+        if self.config["guardar_capturas"]:
+            cerebro.guardar_revision(os.path.join(rutas.carpeta_datos(), "revision"), img, region, cajas, campos,
+                                     plan.pasos)
+        self._cancelado()
+        # Sin fotos extra: el ejecutor no vuelve a capturar la ventana del examen. La imagen inicial y el
+        # estado real de los controles (accesibilidad) bastan para la ruta enfocada.
+        ej = cerebro.Ejecutor(self.acciones, left, top, region, cancelar=self._cancelar_mio().is_set,
+                              foto=lambda: None, foto_todo=lambda: None, ocr=self.ocr, zoom=zoom)
+        if plan.pasos:
+            self._emitir("estado", "escribiendo")
+            ej.correr(plan.pasos)
+        log.info("EXCLUSIVE hecho=%s fallas=%s total=%.1fs", ej.hecho, [m for _, m in ej.fallas][:4], time.time() - t0)
+        self._reportar_plan(plan, ej)
+        return plan, ej
+
+    @staticmethod
+    def _complejo_exclusive(ub):
+        """True si la pregunta no es de las simples de Canvas y toca el respaldo controlado (prompt general
+        y plano, sobre la misma captura)."""
+        return bool(ub.respaldo) or cerebro.tipo_canonico(ub.tipo) not in TIPOS_SIMPLES_EXCLUSIVE
+
+    # ------------------------------------------------ sabor general: el flujo amplio de siempre
+    def _contestar_general(self, img, left, top, px, py, zoom=1.0):
+        """Las tres fases del flujo general. Devuelve (plan, ejecutor) o None."""
         preguntar, id_real = self._preguntador()
         t0 = time.time()
         # (Mac) que la app de enfrente prenda su accesibilidad web mientras la IA ubica la pregunta

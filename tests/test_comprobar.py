@@ -7,7 +7,9 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, "..", "app"))
 
-from clw import cerebro  # noqa: E402
+from clw import cerebro, sabor  # noqa: E402
+# la segunda opinion y el desempate son del flujo GENERAL
+sabor.SABOR = "general"
 
 
 def _escribe(*valores, calculo=None):

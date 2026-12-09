@@ -295,6 +295,39 @@ con SOLO las acciones para corregir, en el mismo formato (clic, escribir, elegir
 
 SISTEMAS = {"ubicar": SISTEMA_UBICAR, "contestar": SISTEMA_CONTESTAR, "revisar": SISTEMA_REVISAR}
 
+# ================================================================ sabor EXCLUSIVE: prompts cortos
+# Canvas LMS dentro de Respondus LockDown Browser casi siempre es opcion multiple, verdadero/falso o una
+# respuesta abierta. La ruta enfocada usa estos prompts cortos (menos tokens = menos latencia) y no arrastra
+# la lista larga de tipos generales (ALEKS, Kahoots, quizzes variados, analisis profundo). Si llega algo
+# complejo, el bot usa el prompt general como respaldo controlado, sin capturas extra.
+
+SISTEMA_UBICAR_EXCLUSIVE = """Eres la vista rapida de NO LIMIT en Canvas LMS dentro de Respondus LockDown Browser.
+Recibes una captura con un circulo rojo en el puntero. Encuentra la pregunta bajo el puntero (o la mas cercana)
+y di donde esta y de que tipo es. NO la contestes.
+Responde SOLO un JSON en una linea:
+{"hay_pregunta": true, "caja": [x0, y0, x1, y1], "tipo": "<tipo>", "controles": "<como se contesta>"}
+- "caja" encierra el enunciado y TODOS sus controles (opciones, casillas, campo para escribir).
+- "tipo": opcion_unica, opcion_multiple, verdadero_falso, abierta, completar, numerica, matematica, zona_clic,
+  graficar, desplegable, relacionar, ordenar, arrastrar, o otra.
+- Si no hay pregunta cerca del puntero: {"hay_pregunta": false}"""
+
+SISTEMA_EXCLUSIVE = """Eres el motor rapido de NO LIMIT en Canvas LMS dentro de Respondus LockDown Browser.
+Recibes la pregunta recortada y la lista de textos y campos. Resuelvela y di exactamente que hacer.
+Responde SOLO un JSON en una linea:
+{"tipo":"...","respuesta":"...","acciones":[...],"seguro":"alto"}
+Acciones: {"hacer":"clic","en":<id o {"x","y}>,"texto":"texto de la opcion"} |
+{"hacer":"escribir","en":"C0" o <id>,"texto":"..."} |
+{"hacer":"elegir","en":<id>,"opcion":"texto exacto"} |
+{"hacer":"arrastrar","desde":<id>,"hasta":{"x","y"},"texto":"..."} |
+{"hacer":"ordenar","orden":["..."]}.
+Canvas: Multiple Choice / True-False = UN clic en la opcion correcta; Multiple Answers = un clic por cada
+casilla correcta; Fill in the Blank = escribir solo el dato; Essay = un parrafo de 3 a 6 oraciones; Numerical
+Answer = el numero exacto. Nunca piques Siguiente, Enviar, Entregar, Comprobar ni un enlace. Si no ves donde
+contestar, deja "acciones": [] y pon la respuesta en "respuesta".
+Si el tipo no es opcion multiple ni abierta simple, contesta igual con el control real que se vea."""
+
+SISTEMAS_EXCLUSIVE = {"ubicar": SISTEMA_UBICAR_EXCLUSIVE, "contestar": SISTEMA_EXCLUSIVE, "revisar": SISTEMA_REVISAR}
+
 # botones que NUNCA se pican (los toca el usuario): avanzar, mandar, cerrar
 _NAVEGACION = {
     "siguiente", "siguiente pregunta", "anterior", "pregunta anterior", "enviar", "enviar respuesta", "enviar todo",
@@ -573,9 +606,9 @@ class Ubicacion:
         self.respaldo = respaldo        # True si la IA no dio caja y se usa toda la captura
 
 
-def ubicar(img, px, py, preguntar, zoom=1.0):
-    """Fase 1: donde esta la pregunta y de que tipo es."""
-    b64, mime, s, tam = preparar_imagen(img, puntero=(px, py), lado=1568, tokens=1560)
+def ubicar(img, px, py, preguntar, zoom=1.0, lado=1568, tokens=1560):
+    """Fase 1: donde esta la pregunta y de que tipo es. (En EXCLUSIVE se pide una imagen mas chica.)"""
+    b64, mime, s, tam = preparar_imagen(img, puntero=(px, py), lado=lado, tokens=tokens)
     texto = (f"FASE: UBICAR\nCaptura de {tam[0]}x{tam[1]} px (sin contar las reglas). "
              f"El puntero (circulo rojo) esta en ({int(px * s)},{int(py * s)}).")
     todo = (0, 0, img.width, img.height)

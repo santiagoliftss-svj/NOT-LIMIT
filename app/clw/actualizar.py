@@ -10,7 +10,7 @@ import os
 import subprocess
 import urllib.request
 
-from . import rutas, version
+from . import rutas, sabor, version
 
 log = logging.getLogger("clw")
 API = f"https://api.github.com/repos/{version.REPO}/releases/latest"
@@ -24,6 +24,11 @@ def numero(texto):
     return tuple(partes + [0] * (3 - len(partes)))
 
 
+def instalador_del_sabor():
+    """El nombre exacto del instalador de este sabor (el general no debe bajar el de EXCLUSIVE)."""
+    return "NO-LIMIT-EXCLUSIVE-Setup.exe" if sabor.es_exclusive() else "NO-LIMIT-Setup.exe"
+
+
 def buscar(timeout=8):
     """(version, url_del_instalador, tamano) si hay una version mas nueva que esta; si no, None."""
     req = urllib.request.Request(API, headers={"accept": "application/vnd.github+json", "user-agent": "no-limit"})
@@ -32,9 +37,17 @@ def buscar(timeout=8):
     tag = str(datos.get("tag_name") or "")
     if not tag or numero(tag) <= numero(version.VERSION):
         return None
-    for a in datos.get("assets") or []:
-        if str(a.get("name", "")).lower().endswith("setup.exe"):
-            return tag.lstrip("vV"), a.get("browser_download_url"), int(a.get("size") or 0)
+    assets = {str(a.get("name", "")).lower(): a for a in datos.get("assets") or []}
+    # primero el de SU sabor; si esa version vieja todavia no lo trae, cualquiera (para no dejar sin
+    # actualizacion a quien ya tiene el EXCLUSIVE instalado).
+    elegido = assets.get(instalador_del_sabor().lower())
+    if elegido is None:
+        for nombre, a in assets.items():
+            if nombre.endswith("setup.exe"):
+                elegido = a
+                break
+    if elegido is not None:
+        return tag.lstrip("vV"), elegido.get("browser_download_url"), int(elegido.get("size") or 0)
     return tag.lstrip("vV"), None, 0
 
 
@@ -75,7 +88,8 @@ def descargar(v, url, tam=0, al_avance=None, cancelar=None, nombre=None):
         log.warning("actualizacion incompleta (%s de %s bytes)", hecho, tam)
         return None
     os.replace(parcial, destino)
-    for viejo in glob.glob(os.path.join(carpeta(), "NO-LIMIT-Mac-*" if nombre else "NO-LIMIT-Setup-*")):
+    patron = "NO-LIMIT*.dmg" if nombre and nombre.lower().endswith(".dmg") else "NO-LIMIT-Setup-*"
+    for viejo in glob.glob(os.path.join(carpeta(), patron)):
         if os.path.abspath(viejo) != os.path.abspath(destino):
             _borrar(viejo)
     return destino

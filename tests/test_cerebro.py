@@ -10,9 +10,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from clw import cerebro, config, motor  # noqa: E402
+from clw import cerebro, config, motor, sabor  # noqa: E402
 from clw.bot import Bot  # noqa: E402
 
+# estas pruebas son del flujo GENERAL (ALEKS, revision, segunda opinion, plano): se fija ese sabor aunque
+# la suite corra con NL_SABOR=exclusive.
+sabor.SABOR = "general"
 cerebro.PAUSA = 0.0
 
 

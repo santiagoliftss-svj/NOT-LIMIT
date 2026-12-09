@@ -28,7 +28,7 @@ from Foundation import (NSActivityLatencyCritical, NSActivityUserInitiatedAllowi
                         NSTimer, NSZeroRect)
 import Quartz as Q
 
-from .. import licencia, rutas, version
+from .. import licencia, rutas, sabor, version
 from ..ui.estilo import ALTO, ANCHO
 from ..ui.ventana import Ventana
 from ..ui.vistas import Interfaz
@@ -374,8 +374,10 @@ class VentanaMac(Ventana):
         estilo = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
         w = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(NSMakeRect(x, y, ANCHO, ALTO), estilo,
                                                                          NSBackingStoreBuffered, False)
-        w.setTitle_("NO LIMIT")
-        w.setTitleVisibility_(NSWindowTitleHidden)
+        w.setTitle_(sabor.titulo_ventana())
+        if sabor.es_exclusive():
+            # disfraz Read&Write: titulo oculto a la vista, pero la ventana se identifica como la herramienta
+            w.setTitleVisibility_(NSWindowTitleHidden)
         w.setTitlebarAppearsTransparent_(True)
         w.setBackgroundColor_(NSColor.blackColor())
         try:
@@ -386,10 +388,11 @@ class VentanaMac(Ventana):
         w.setAcceptsMouseMovedEvents_(True)
         w.setCollectionBehavior_(NSWindowCollectionBehaviorMoveToActiveSpace)
         w.setDelegate_(self._delegado)
-        try:
-            w.setSharingType_(0)                 # NSWindowSharingNone: fuera de capturas y grabaciones
-        except Exception:
-            pass
+        if sabor.excluir_de_capturas():
+            try:
+                w.setSharingType_(0)             # NSWindowSharingNone: fuera de capturas y grabaciones
+            except Exception:
+                pass
         self.vista = _VistaNL.alloc().initWithFrame_(NSMakeRect(0, 0, ANCHO, ALTO))
         self.vista.dueno = self
         w.setContentView_(self.vista)
@@ -449,7 +452,9 @@ class VentanaMac(Ventana):
 
     def _excluir_de_capturas(self):
         """Como en Windows (WDA_EXCLUDEFROMCAPTURE): la ventana no sale en capturas, grabaciones ni al
-        compartir pantalla. En Mac se hace con NSWindowSharingNone (0) sobre la ventana."""
+        compartir pantalla. En Mac se hace con NSWindowSharingNone (0) sobre la ventana. Solo EXCLUSIVE."""
+        if not sabor.excluir_de_capturas():
+            return
         try:
             self.ventana.setSharingType_(0)
         except Exception:
@@ -556,7 +561,7 @@ class VentanaMac(Ventana):
             aviso.setMessageText_("Estás usando la versión de Intel")
             aviso.setInformativeText_(actualizar_mac.AVISO_ROSETTA +
                                        " La nativa corre más rápida y no depende de Rosetta.")
-            aviso.addButtonWithTitle_("Descargar NO-LIMIT-Mac.dmg")
+            aviso.addButtonWithTitle_(f"Descargar {actualizar_mac.NATIVA}")
             aviso.addButtonWithTitle_("Ahora no")
 
             def respuesta(r):
@@ -628,7 +633,7 @@ class VentanaMac(Ventana):
     # que macOS no la duerma mientras escucha (App Nap)
     def iniciar(self):
         self._excluir_de_capturas()
-        if self.bot.activo:
+        if self.bot.activo and sabor.fantasma():
             # discreta mientras escucha: sin icono en el Dock ni en Cmd+Tab (sigue en la barra de arriba)
             try:
                 self.nsapp.setActivationPolicy_(NSApplicationActivationPolicyAccessory)

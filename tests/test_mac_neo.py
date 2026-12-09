@@ -178,7 +178,8 @@ def prueba_actualizacion_baja_e_instala_la_nativa_arm64():
         assert (v, tam) == ("99.0.0", 100) and url.endswith(A.NATIVA), (v, url, tam)
         os.environ["CLW_DATOS"] = carpeta
         ruta = A.descargar(v, url, len(datos))
-        assert ruta and ruta.endswith("NO-LIMIT-Mac-99.0.0.dmg") and open(ruta, "rb").read() == datos
+        base = "NO-LIMIT-EXCLUSIVE" if A.sabor.es_exclusive() else "NO-LIMIT"
+        assert ruta and ruta.endswith(f"{base}-99.0.0.dmg") and open(ruta, "rb").read() == datos
         A.subprocess.Popen = lambda args, **k: llamadas.append(args)
         destino = os.path.join(carpeta, "NO LIMIT.app")
         assert A.instalar(ruta, relanzar=True, destino=destino)
@@ -197,6 +198,15 @@ def prueba_pagina_detecta_chip_apple_y_si_no_esta_segura_muestra_las_dos():
     assert "/Apple/i" in pagina and "Apple GPU" in pagina          # (Safari dice "Apple GPU")
     assert "Descargar para Mac con chip Apple" in pagina and "Descargar para Mac con Intel" in pagina
     assert "astc" in pagina                                          # chip Apple confirmado por ASTC
-    assert 'if (a && !ES_MAC)' in pagina                              # en Mac nunca se pone el .exe
     assert 'html.es-mac .js-bajar-win { display: none; }' in pagina
-    assert "NO-LIMIT-Mac.dmg" in pagina and "NO-LIMIT-Mac-Intel.dmg" in pagina
+    # los cuatro instaladores: general y EXCLUSIVE, y cada uno con su chip
+    for nombre in ("NO-LIMIT-Setup.exe", "NO-LIMIT-EXCLUSIVE-Setup.exe",
+                   "NO-LIMIT.dmg", "NO-LIMIT-Intel.dmg",
+                   "NO-LIMIT-EXCLUSIVE.dmg", "NO-LIMIT-EXCLUSIVE-Intel.dmg"):
+        assert nombre in pagina, nombre
+    assert "function aplicarDescargas" in pagina and "j.plan" in pagina
+    assert "saborDePlan" in pagina
+    # el plan comprado elige el instalador: /pago/codigo y "Mi cuenta" (licencias.json)
+    assert "aplicarDescargas(j.plan || j.nombre)" in pagina
+    assert "aplicarDescargas(e.plan)" in pagina
+    assert "var plan = (datos.planes || {})[String(num)]" in pagina
