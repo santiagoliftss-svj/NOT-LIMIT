@@ -21,7 +21,8 @@ def prueba_sabor_por_defecto_y_por_entorno():
     try:
         os.environ.pop("NL_SABOR", None)
         mod = importlib.reload(sabor)
-        assert mod.SABOR == "general", mod.SABOR
+        # sin variable manda lo horneado (general en el repo, exclusive si el CI acaba de hornear ese sabor)
+        assert mod.SABOR == (mod._horneado() or "general"), mod.SABOR
         os.environ["NL_SABOR"] = "exclusive"
         mod = importlib.reload(sabor)
         assert mod.es_exclusive() and not mod.es_general(), mod.SABOR

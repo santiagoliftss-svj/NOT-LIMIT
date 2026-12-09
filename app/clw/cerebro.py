@@ -2183,8 +2183,10 @@ class Ejecutor:
                     continue
             else:
                 visto = self._cambio_en(base, tras, caja, p)
+                # (en la ruta enfocada no hay foto que comparar: si el campo se detecto por su forma o la
+                # pagina lo dijo, se da por confirmado y se limpia el texto de ayuda antes de escribir)
                 confirmado = foco is True or (info is not None and info.get("campo") is True) or (
-                    foco is None and bool(visto))
+                    foco is None and (bool(visto) or bool(paso.get("seguro_campo"))))
                 if not confirmado and n < len(intentos) - 1:
                     motivo = "no se vio que el cursor entrara a la casilla"
                     continue                     # (antes de teclear a ciegas, otro clic mas lento)

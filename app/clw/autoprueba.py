@@ -14,12 +14,21 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler
 
+from . import sabor
+
 RESULTADOS = {}
 OBLIGATORIAS = ("ocr", "motor", "proveedores", "cifrado", "interfaz", "ventana",
                 "navegador")    # preguntas como ALEKS, Kahoot y quizzes en Chrome de verdad: si no, no se publica
 if sys.platform == "darwin":
     OBLIGATORIAS += ("red",)       # en Mac los certificados de internet vienen dentro de la app
     OBLIGATORIAS += ("e2e",)       # la Mac es lo mas importante: si no contesta de punta a punta, no se publica
+if sabor.es_exclusive():
+    # el sabor enfocado es para Canvas LMS: el e2e general (ALEKS, graficas, juegos) se corre y se reporta,
+    # pero no tumba el instalador EXCLUSIVE. En el navegador si corren las pruebas de Canvas.
+    OBLIGATORIAS = tuple(n for n in OBLIGATORIAS if n != "e2e")
+
+# Canvas LMS: casillas (varias respuestas), completar y menus desplegables
+NAVEGADOR_EXCLUSIVE = ("casillas", "completar", "menus")
 # se reportan aparte (dependen de la barra de tareas y del escritorio de la maquina de pruebas):
 # bandeja, juego, reabrir, e2e, cpu, rendimiento
 
@@ -1085,7 +1094,8 @@ def main(salida):
         # preguntas como las de ALEKS, Kahoot, juegos y quizzes, en Chrome / Edge de verdad
         try:
             from . import prueba_navegador
-            prueba_navegador.correr(salida, _IAFalsa, RESULTADOS, guardar=lambda: _escribir(salida))
+            solo = NAVEGADOR_EXCLUSIVE if sabor.es_exclusive() else None
+            prueba_navegador.correr(salida, _IAFalsa, RESULTADOS, guardar=lambda: _escribir(salida), solo=solo)
         except Exception as e:
             RESULTADOS["navegador"] = {"ok": False, "error": repr(e), "traza": traceback.format_exc()[-1500:]}
     srv.shutdown()

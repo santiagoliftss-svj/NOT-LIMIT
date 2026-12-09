@@ -426,10 +426,16 @@ class Bot:
             cerebro.guardar_revision(os.path.join(rutas.carpeta_datos(), "revision"), img, region, cajas, campos,
                                      plan.pasos)
         self._cancelado()
-        # Sin fotos extra: el ejecutor no vuelve a capturar la ventana del examen. La imagen inicial y el
-        # estado real de los controles (accesibilidad) bastan para la ruta enfocada.
+        # Opcion multiple / abierta simple: el ejecutor NO vuelve a capturar la ventana del examen (la
+        # imagen inicial y los controles reales bastan). En el respaldo complejo (menus, graficas, arrastrar)
+        # si hace falta ver como queda el menu o la grafica, y ahi se permite la foto.
+        if complejo:
+            foto = lambda: self._foto(left, top, region)
+            foto_todo = lambda: self._foto(left, top, (0, 0, img.width, img.height))
+        else:
+            foto = foto_todo = lambda: None
         ej = cerebro.Ejecutor(self.acciones, left, top, region, cancelar=self._cancelar_mio().is_set,
-                              foto=lambda: None, foto_todo=lambda: None, ocr=self.ocr, zoom=zoom)
+                              foto=foto, foto_todo=foto_todo, ocr=self.ocr, zoom=zoom)
         if plan.pasos:
             self._emitir("estado", "escribiendo")
             ej.correr(plan.pasos)
