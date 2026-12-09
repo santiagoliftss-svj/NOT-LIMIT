@@ -1,13 +1,18 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
-**Nuevo en 2.18.0 (dos sabores: EXCLUSIVE enfocado y general)**
+**Nuevo en 2.18.1 (dos sabores: EXCLUSIVE enfocado y general)**
+
+- **Misma lectura de la IA en los dos sabores:** `llamar()` siempre entrega `(texto, cortado)`, aunque un cliente viejo devuelva solo el texto. La ruta enfocada ya no depende de la forma de la respuesta.
+- **Autoprueba por sabor:** en EXCLUSIVE el navegador corre solo las pruebas de Canvas (casillas, completar y menús); ALEKS, juegos y el e2e general se reportan pero no tumban el instalador. El e2e de ventana sigue obligatorio en el general.
+- **Campos con texto de ayuda:** sin foto, un campo detectado se da por confirmado y se limpia antes de escribir, para que no quede “Escriba su respuesta” pegado a la respuesta.
+- Lo de 2.18.0 queda igual.
 
 - **Un solo código, dos instaladores.** `NO-LIMIT-EXCLUSIVE-Setup.exe` es la variante enfocada y rápida para **Canvas LMS dentro de Respondus LockDown Browser**: salta la detección pesada de tipos generales (ALEKS, gráficas, quizzes variados, análisis profundo), usa prompts cortos, una sola captura de pantalla, sin segunda opinión ni revisión extra, y timeouts de IA más cortos (18 s en vez de 40 s). `NO-LIMIT-Setup.exe` conserva el flujo general completo.
 - **El mecanismo de la v2.12.0 queda solo en EXCLUSIVE.** La ventana `ReadAndWrite` / `TransparentOCROverlay`, su exclusión de capturas (`WDA_EXCLUDEFROMCAPTURE` en Windows y `NSWindowSharingNone` en macOS) y el modo fantasma (sin Alt+Tab/Dock) se activan nada más en el sabor EXCLUSIVE. Básico, Pro y Premium usan una ventana normal `NO LIMIT`.
 - **Candado por plan.** El instalador EXCLUSIVE solo arranca con un código del plan EXCLUSIVE; si no, avisa “Este instalador es solo para el plan EXCLUSIVE, descarga la versión general desde Mi cuenta” y no prende la ruta enfocada. El general corre con Básico, Pro y Premium.
 - **Descarga según lo comprado.** En la página, después de pagar y en **Mi cuenta**, el botón de Windows y los DMG de Mac se eligen con el plan que devuelve el servidor (`/pago/codigo`) y con el chip de la Mac: `NO-LIMIT.dmg` / `NO-LIMIT-Intel.dmg` para el general y `NO-LIMIT-EXCLUSIVE.dmg` / `NO-LIMIT-EXCLUSIVE-Intel.dmg` para EXCLUSIVE. La actualización automática también baja el instalador de su propio sabor.
 - **Medición de la ruta (IA simulada, 3 corridas):** EXCLUSIVE 1.8 a 2.6 s con 2 llamadas y 1 captura; el general 4.0 a 6.0 s con 3 a 4 llamadas y 5 a 11 capturas. La latencia real depende de la red; el objetivo de EXCLUSIVE en Canvas es 2 a 4 s.
-- **Pruebas:** 295/295 con `NL_SABOR=general` y 295/295 con `NL_SABOR=exclusive`, incluidas las nuevas de ruta enfocada, exclusividad del disfraz/capturas y candado por plan.
+- **Pruebas:** 296/296 con `NL_SABOR=general` y 296/296 con `NL_SABOR=exclusive`, incluidas las nuevas de ruta enfocada, exclusividad del disfraz/capturas, candado por plan y la lectura uniforme de `llamar()`.
 
 **Nuevo en 2.17.6 (la ventana ya abre aunque la actualización se instale justo encima)**
 

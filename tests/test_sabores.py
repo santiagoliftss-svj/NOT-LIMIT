@@ -28,7 +28,7 @@ def prueba_sabor_por_defecto_y_por_entorno():
         assert mod.es_exclusive() and not mod.es_general(), mod.SABOR
         os.environ["NL_SABOR"] = "lo-que-sea"
         mod = importlib.reload(sabor)
-        assert mod.SABOR == "general", mod.SABOR
+        assert mod.SABOR == (mod._horneado() or "general"), mod.SABOR
     finally:
         if viejo is None:
             os.environ.pop("NL_SABOR", None)
@@ -54,6 +54,22 @@ def prueba_empaquetada_ignora_la_variable_de_entorno():
             os.environ.pop("NL_SABOR", None)
         else:
             os.environ["NL_SABOR"] = viejo_env
+
+
+def prueba_llamar_siempre_devuelve_texto_y_cortado():
+    """Un cliente viejo que regresa solo el texto no rompe ubicar/contestar/revisar (mismo contrato en los dos sabores)."""
+    from PIL import Image
+    from clw import cerebro
+    assert cerebro.llamar(lambda b, m, t: "texto", "", "", "", "ubicar") == ("texto", False)
+    assert cerebro.llamar(lambda b, m, t, fase=None, esfuerzo=None: ("x", True), "", "", "", "ubicar") == ("x", True)
+    viejo = _sabor("exclusive")
+    try:
+        img = Image.new("RGB", (800, 600), "white")
+        ub = cerebro.ubicar(img, 400, 300,
+                            lambda b, m, t: '{"hay_pregunta": true, "caja": [100, 100, 500, 300], "tipo": "opcion_unica"}')
+        assert ub.hay and ub.tipo == "opcion_unica"
+    finally:
+        sabor.SABOR = viejo
 
 
 def prueba_el_disfraz_es_solo_de_exclusive():

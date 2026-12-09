@@ -528,15 +528,20 @@ def zona_cambiada(a, b, umbral=10):
 # ================================================================ hablar con la IA
 
 def llamar(preguntar, b64, mime, texto, fase, esfuerzo=None):
-    """Llama a 'preguntar' con la fase si la acepta (las pruebas viejas mandan solo 3 argumentos)."""
+    """Llama a 'preguntar' con la fase si la acepta (las pruebas viejas mandan solo 3 argumentos).
+
+    Siempre devuelve (texto, cortado), venga de un cliente que ya regresa el par o de uno viejo que regresa
+    solo el texto. Asi ubicar/contestar/revisar leen igual en el flujo general y en el enfocado."""
     try:
         params = inspect.signature(preguntar).parameters
         acepta = "fase" in params or any(p.kind == p.VAR_KEYWORD for p in params.values())
     except (TypeError, ValueError):
         acepta = False
     if acepta:
-        return preguntar(b64, mime, texto, fase=fase, esfuerzo=esfuerzo)
-    return preguntar(b64, mime, texto)
+        r = preguntar(b64, mime, texto, fase=fase, esfuerzo=esfuerzo)
+    else:
+        r = preguntar(b64, mime, texto)
+    return r if isinstance(r, tuple) else (r, False)
 
 
 def _caja_de(valor):
