@@ -22,7 +22,9 @@
   "16": "2027-01-07",
   "300": "2099-12-31",
   "1001": "2026-12-06",
-  "1002": "2027-01-08"
+  "1002": "2027-01-08",
+  "301": "2099-12-31",
+  "302": "2099-12-31"
  },
  "vencen_hora": {},
  "planes": {
@@ -42,7 +44,9 @@
   "16": "exclusive",
   "300": "premium",
   "1001": "basico",
-  "1002": "exclusive"
+  "1002": "exclusive",
+  "301": "exclusive",
+  "302": "exclusive"
  },
  "limites": {
   "basico": 150,
@@ -361,10 +365,14 @@
   "cc1b3b54dcd0d09b9e28d1212539023ffb8fbb9a19fdd314163e678f7db91ff0": 301,
   "a4578cb8e57f65d5602f0a0fb98433d5cd2ea9e6228f027eb754091b4682ca70": 302,
   "2690bdc80bd6efd6fbe47d68fde123842a5b70297f7f29dd0c521581b07867b7": 1001,
-  "d060b2e5ca02119fcb5110fc67a566780969077e263ae9617c68cfeb8d61134b": 1002
+  "d060b2e5ca02119fcb5110fc67a566780969077e263ae9617c68cfeb8d61134b": 1002,
+  "2a166cead38de2df5a0cca5e0ad3a03b6c6f8477716f0846b26a6e506a56ba6a": 301,
+  "d25c4ac86332650006e1ce2f42338f8062aeb43e9548376c245060ed2be4ec23": 302
  },
  "duenos": [
-  300
+  300,
+  301,
+  302
  ],
  "servidor": "https://no-limit.santiago-liftss.workers.dev"
 }
