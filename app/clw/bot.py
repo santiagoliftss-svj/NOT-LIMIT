@@ -432,8 +432,10 @@ class Bot:
         self._cancelado()
         # Opcion multiple / abierta simple: el ejecutor NO vuelve a capturar la ventana del examen (la
         # imagen inicial y los controles reales bastan). En el respaldo complejo (menus, graficas, arrastrar)
-        # si hace falta ver como queda el menu o la grafica, y ahi se permite la foto.
-        if complejo:
+        # si hace falta ver como queda el menu o la grafica, y ahi se permite la foto. En Mac los menus
+        # van por la ruta corta pero conservan la foto de respaldo: si la accesibilidad no enumera las
+        # opciones, la vista de siempre los puede abrir y leer (sin capturar nada si la AX si responde).
+        if complejo or tipo in ("desplegable", "relacionar"):
             foto = lambda: self._foto(left, top, region)
             foto_todo = lambda: self._foto(left, top, (0, 0, img.width, img.height))
         else:

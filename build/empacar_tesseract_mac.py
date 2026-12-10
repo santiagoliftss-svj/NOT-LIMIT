@@ -19,9 +19,17 @@ DEST = os.path.join(AQUI, "tesseract_mac")
 TESSDATA = "https://github.com/tesseract-ocr/tessdata/raw/main/{}.traineddata"   # los mismos que en Windows
 
 
-def correr(*args, **k):
+def correr(*args, timeout=None, **k):
     print("+", " ".join(args), flush=True)
-    return subprocess.run(args, check=True, capture_output=True, text=True, **k).stdout
+    try:
+        r = subprocess.run(args, check=True, capture_output=True, text=True, timeout=timeout, **k)
+    except subprocess.TimeoutExpired:
+        print("  (se quedo sin responder)", flush=True)
+        raise
+    except subprocess.CalledProcessError as e:
+        print((e.stderr or "")[-1500:], flush=True)
+        raise
+    return r.stdout
 
 
 def brew_prefijo(formula):
@@ -68,9 +76,21 @@ def resolver(ref, desde, programa):
 
 
 def preparar():
+    # (por si se corre a mano: que Homebrew no se ponga a actualizarse antes de instalar)
+    os.environ.setdefault("HOMEBREW_NO_AUTO_UPDATE", "1")
     for formula in ("tesseract",):
         if subprocess.run(["brew", "list", formula], capture_output=True).returncode != 0:
-            correr("brew", "install", formula)
+            # El bottle baja en segundos. En el runner Intel de macOS 15 se quedo 12 minutos esperando
+            # (red/lock de Homebrew): si no contesta en 3 minutos, se corta y se reintenta, en vez de
+            # comerse el timeout del job.
+            for intento in (1, 2):
+                try:
+                    correr("brew", "install", "--force-bottle", formula, timeout=180)
+                    break
+                except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+                    if intento == 2:
+                        raise
+                    print("+ brew install no contesto; se reintenta", flush=True)
     origen = os.path.join(brew_prefijo("tesseract"), "bin", "tesseract")
     programa_original = os.path.realpath(origen)
     if os.path.isdir(DEST):

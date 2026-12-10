@@ -277,6 +277,10 @@ def tecla(nombre, veces=1):
     """Presiona una tecla especial (derecha, izquierda, arriba, abajo, retroceso, escape, enter)."""
     codigo = TECLAS[nombre]
     for _ in range(max(1, int(veces))):
+        if codigo == K_ESC:
+            # Se marca ANTES de mandar el Escape: el event tap avisa al instante y el vigilante de Esc
+            # podria confundirlo con un Esc de la persona (y cancelar el menu que se esta cerrando).
+            _propia_esc["t"] = time.time()
         _tecla(codigo)
         if codigo == K_ESC:
             _propia_esc["t"] = time.time()   # (para cerrar un menu sin que parezca que cancelaron)

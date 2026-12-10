@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.18.5 (arreglo de la autoprueba EXCLUSIVE en Mac y de Tesseract en Intel)**
+
+- **Autoprueba EXCLUSIVE en Mac otra vez en verde:** las ventanas de prueba del E2E (opción, escribir, casillas, menú, arrastrar, candado, juego) no son Respondus + Canvas, así que durante la autoprueba el clic sostenido dispara como siempre; en uso real sigue respondiendo solo en la franja del encabezado de Canvas dentro de Respondus.
+- **Menús desplegables/matching en EXCLUSIVE Mac:** siguen por la ruta rápida, pero conservan la foto de respaldo; si la accesibilidad no enumera las opciones, la vista de siempre los abre y elige. Además, el Escape con el que NO LIMIT cierra un menú se marca antes de mandarlo, para que no se confunda con un Esc del usuario y cancele la pregunta.
+- **Tesseract en el runner Intel de macOS 15:** si `brew install tesseract` se queda esperando red o un candado, se corta a los 3 minutos y se reintenta con `--force-bottle`, en vez de comerse el timeout del job (12 min). Normalmente el bottle instala en segundos.
+- El sabor **general** (Básico, Pro y Premium) queda **idéntico**. Pruebas: **302/302** con `NL_SABOR=general` y **302/302** con `NL_SABOR=exclusive`.
+
 **Nuevo en 2.18.4 (EXCLUSIVE en Mac: el clic sostenido va en la franja de la pregunta)**
 
 - En **EXCLUSIVE para Mac** (chip Apple y Intel), el clic sostenido solo responde si se mantiene presionado en la **franja gris del encabezado** de la pregunta de **Canvas LMS dentro de Respondus LockDown Browser** ("Question N ... pts" o "Pregunta N"), en cualquier punto horizontal o vertical de esa franja. Se lee por accesibilidad (AX) y en ALEKS, en un navegador normal o fuera de esa franja ya no dispara ni cae al flujo general.

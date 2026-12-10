@@ -363,6 +363,9 @@ def ventana_y_e2e(salida, RESULTADOS, IA, buscar, ESPERADO, fases=None, id_de=No
     c = config.Config(os.path.join(d, "ajustes.json"))
     c.poner_clave("claude", "sk-ant-prueba")
     bot = Bot(c, queue.Queue())
+    # La autoprueba usa ventanas de prueba (no Respondus + Canvas): el clic sostenido debe disparar
+    # igual. Sin esto, en EXCLUSIVE el filtro de la franja del encabezado dejaria mudos todos los E2E.
+    bot.escucha.al_validar = None
     v = VentanaMac(c, bot)
     root = v.root
     estado = {"fin": False}
