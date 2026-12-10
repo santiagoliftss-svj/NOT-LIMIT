@@ -1,5 +1,9 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.18.2**
+
+- Botón **"Cambiar código"** en Ajustes: ya puedes cambiar tu código desde la app (al subir de plan, cambiar de compu o si te equivocaste), sin borrar archivos. Pide confirmación y el servidor suelta el código viejo de esa compu.
+
 **Nuevo en 2.18.1 (dos sabores: EXCLUSIVE enfocado y general)**
 
 - **Misma lectura de la IA en los dos sabores:** `llamar()` siempre entrega `(texto, cortado)`, aunque un cliente viejo devuelva solo el texto. La ruta enfocada ya no depende de la forma de la respuesta.
