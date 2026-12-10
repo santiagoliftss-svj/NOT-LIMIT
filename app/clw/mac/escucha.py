@@ -34,6 +34,7 @@ class EscuchaCtrlClic:
         self.es_propia = es_propia or (lambda x, y: False)
         self.al_ignorar = al_ignorar or (lambda motivo: None)
         self.mantener = mantener          # None = solo Option + clic, sin el modo de mantener presionado
+        self.al_validar = None            # funcion(x, y) -> True si ahi SI vale disparar (EXCLUSIVE)
         self._hilo = None
         self._tap = None
         self._bucle = None
@@ -156,6 +157,11 @@ class EscuchaCtrlClic:
                         _, escala = entrada.pantalla_en(x, y)
                         entrada.poner_escala(escala)
                         sx, sy = x * escala, y * escala
+                        if self.al_validar is not None and not self.al_validar(sx, sy):
+                            # EXCLUSIVE: fuera de la franja del encabezado de Canvas (o fuera de
+                            # Respondus) no responde y no cae al flujo general.
+                            self.al_ignorar("fuera_de_canvas")
+                            continue
                         if not self.es_propia(sx, sy):
                             threading.Thread(target=self._disparar, args=(sx, sy), name="disparo",
                                             daemon=True).start()

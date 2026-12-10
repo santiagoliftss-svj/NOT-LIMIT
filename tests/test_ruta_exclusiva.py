@@ -145,9 +145,9 @@ def prueba_lo_complejo_cae_al_respaldo_y_lo_simple_no():
                      "juego"):
             assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), tipo)), tipo
         assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), "opcion_unica", respaldo=True))
-        entrada.menus_por_accesibilidad = lambda: True           # (LockDown Windows: accesibilidad)
+        entrada.menus_por_accesibilidad = lambda: True           # (dentro de LockDown: accesibilidad)
         for tipo in ("desplegable", "relacionar"):
-            esperado = plataforma.MAC                            # en Mac queda igual que siempre
+            esperado = False                                    # Windows y Mac, por la ruta corta
             assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), tipo)) is esperado, tipo
     finally:
         entrada.menus_por_accesibilidad = viejo
@@ -166,7 +166,7 @@ def prueba_solo_el_encabezado_de_canvas_dispara():
 
 
 def prueba_escucha_exclusive_filtra_y_general_no():
-    """El filtro de la franja solo se activa en EXCLUSIVE de Windows; el general (y Mac) no cambia."""
+    """El filtro de la franja solo se activa en EXCLUSIVE (Windows y Mac); el general no cambia."""
     viejo_sabor = sabor.SABOR
     try:
         sabor.SABOR = "exclusive"
@@ -176,7 +176,7 @@ def prueba_escucha_exclusive_filtra_y_general_no():
         c.poner_clave("claude", "sk-ant-x")
         real = Bot(c, queue.Queue(), ocr=OCR(), cliente=Cliente(_ia), acciones=Acciones())
         tiene = getattr(real.escucha, "al_validar", None)
-        assert (tiene is not None) is (not plataforma.MAC), tiene
+        assert tiene is not None, "EXCLUSIVE filtra el clic sostenido en Windows y en Mac"
         sabor.SABOR = "general"
         general = Bot(c, queue.Queue(), ocr=OCR(), cliente=Cliente(_ia), acciones=Acciones())
         assert getattr(general.escucha, "al_validar", None) is None

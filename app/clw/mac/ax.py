@@ -465,6 +465,55 @@ def pagina(zona, punto=None, limite_nodos=6000, limite_seg=2.0):
     return {"lineas": lineas, "controles": controles[:80], "imagenes": imagenes[:40]}
 
 
+# ---------------------------------------------------------------- encabezado de la pregunta de Canvas
+
+_PREGUNTA_CANVAS = re.compile(r"\b(?:question|pregunta)\s*\d+\b", re.I)
+_PUNTOS_CANVAS = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:pts?|ptos?|points?|puntos?)\b", re.I)
+MARGEN_ENCABEZADO = 24        # la franja gris es corta; este margen cubre su relleno (arriba y abajo)
+
+
+def _en_la_franja(caja, y):
+    return caja[1] - MARGEN_ENCABEZADO <= y <= caja[3] + MARGEN_ENCABEZADO
+
+
+def _es_encabezado(lineas, y, izquierda, derecha):
+    """True si en esos renglones hay un encabezado de pregunta de Canvas ('Question N' + 'N pts'),
+    con la misma regla que en Windows (uia._es_encabezado)."""
+    preguntas = [l for l in lineas if _PREGUNTA_CANVAS.search(l["texto"])]
+    puntos = [l for l in lineas if _PUNTOS_CANVAS.search(l["texto"])]
+    for a in preguntas:
+        for b in puntos:
+            # misma franja (la etiqueta a la izquierda y los puntos a la derecha, o todo en un renglon)
+            if (_en_la_franja(a["caja"], y) and _en_la_franja(b["caja"], y)
+                    and min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1]) > 0):
+                return True
+    # New Quizzes: el encabezado puede traer solo los puntos, a la derecha de la pregunta
+    mitad = (izquierda + derecha) / 2.0
+    return any(_en_la_franja(p["caja"], y) and p["caja"][0] >= mitad for p in puntos)
+
+
+def encabezado_pregunta_canvas(x, y):
+    """True si (x, y) en puntos cae en la franja gris del encabezado de una pregunta de Canvas LMS.
+    Se lee por accesibilidad: dentro de LockDown Browser la captura sale negra. La franja se busca a lo
+    ancho de toda la ventana para que valga cualquier punto horizontal (de izquierda a derecha)."""
+    if AX is None:
+        return False
+    el = elemento_en(x, y)
+    if el is None:
+        return False
+    marco = _marco(_ventana_de(el))
+    if marco is None:
+        return False
+    izquierda, _arriba, ancho, _alto = marco
+    if ancho <= 0:
+        return False
+    datos = pagina((izquierda, y - 40, ancho, 80), (x, y), limite_nodos=3000, limite_seg=1.2)
+    if not datos:
+        return False
+    lineas = datos.get("lineas") or []
+    return bool(lineas) and _es_encabezado(lineas, y, izquierda, izquierda + ancho)
+
+
 def _foco_crudo():
     try:
         return _attr(AX.AXUIElementCreateSystemWide(), "AXFocusedUIElement")

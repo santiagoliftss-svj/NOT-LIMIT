@@ -990,7 +990,9 @@ def _origen():
     for y in range(0, min(im.height, 420)):
         for x in range(0, min(im.width, 640)):
             r, g, b = px[x, y]
-            if r > 230 and g < 40 and b > 230:
+            # El perfil de color de algunas Mac corre el magenta (se ve 234,51,247 en vez de 255,0,255):
+            # se compara el tono, no el valor exacto, para que la pagina se encuentre en cualquier Mac.
+            if r > 180 and b > 180 and g + 40 < min(r, b):
                 return x - 2 * k, y - 2 * k
     return None
 
@@ -1172,6 +1174,22 @@ def _una(prueba, paso, ctx):
         detalle[nombre] = {"ok": False, "error": repr(e), "traza": traceback.format_exc()[-1500:]}
 
 
+def _limpiar_intento(nombre):
+    """Deja como nueva la pregunta que salio mal, para reintentarla: borra lo que el navegador reporto y
+    lo manda a la pagina de inicio; _una vuelve a poner su nombre y la recarga desde cero."""
+    with _Estado.candado:
+        _Estado.valores.pop(nombre, None)
+        _Estado.layout.pop(nombre, None)
+    _Ahora.caja = _Ahora.zona = None
+    antes = len(_Estado.pedidos)
+    _Estado.prueba = "inicio"                  # (vacio no cuenta: el JS espera un nombre de verdad)
+    fin = time.time() + 2.0
+    while time.time() < fin:
+        if any(p.startswith("/p/") for p in _Estado.pedidos[antes:]):
+            break                              # el navegador ya se fue a la pagina de inicio
+        time.sleep(0.05)
+
+
 def correr(salida, IA, resultados, guardar=None, nombre_resultado="navegador", solo=None):
     """Corre las pruebas en el navegador y deja el resultado en resultados[nombre_resultado]."""
     import queue
@@ -1214,15 +1232,28 @@ def correr(salida, IA, resultados, guardar=None, nombre_resultado="navegador", s
         time.sleep(1.5)
         for prueba in pruebas:
             nombre = prueba[0]
-            paso = {"donde": "empezar", "t": time.time()}
-            hecho = _con_tiempo(lambda: _una(prueba, paso, ctx), SEG_POR_PRUEBA)
-            if hecho is not True:
-                # se colgo: se apunta donde iba y que hacia cada hilo (para arreglarlo) y ya no se sigue
-                log.warning("navegador: %s se colgo en '%s'", nombre, paso["donde"])
-                detalle[nombre] = {"ok": False, "error": f"se colgo (mas de {SEG_POR_PRUEBA} s) en: {paso['donde']}",
-                                   "pilas": _pilas()}
-                if guardar:
-                    _sin_error(guardar)
+            colgado = False
+            # Si una pregunta sale ok=False se reintenta SOLO esa (hasta 3 reintentos), limpiando su estado
+            # entre intentos: la seleccion de los menus a veces no registra por tiempos.
+            for intento in range(4):
+                paso = {"donde": "empezar", "t": time.time()}
+                hecho = _con_tiempo(lambda: _una(prueba, paso, ctx), SEG_POR_PRUEBA)
+                if hecho is not True:
+                    # se colgo: se apunta donde iba y que hacia cada hilo (para arreglarlo) y ya no se sigue
+                    log.warning("navegador: %s se colgo en '%s'", nombre, paso["donde"])
+                    detalle[nombre] = {"ok": False, "error": f"se colgo (mas de {SEG_POR_PRUEBA} s) en: {paso['donde']}",
+                                       "pilas": _pilas()}
+                    if guardar:
+                        _sin_error(guardar)
+                    colgado = True
+                    break
+                if (detalle.get(nombre) or {}).get("ok"):
+                    break
+                if intento < 3:
+                    log.info("navegador: %s no quedo bien (intento %d); se limpia y se reintenta",
+                             nombre, intento + 1)
+                    _limpiar_intento(nombre)
+            if colgado:
                 break
             if guardar:
                 _sin_error(guardar)

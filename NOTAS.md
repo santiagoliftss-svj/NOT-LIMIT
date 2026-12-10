@@ -1,5 +1,12 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.18.4 (EXCLUSIVE en Mac: el clic sostenido va en la franja de la pregunta)**
+
+- En **EXCLUSIVE para Mac** (chip Apple y Intel), el clic sostenido solo responde si se mantiene presionado en la **franja gris del encabezado** de la pregunta de **Canvas LMS dentro de Respondus LockDown Browser** ("Question N ... pts" o "Pregunta N"), en cualquier punto horizontal o vertical de esa franja. Se lee por accesibilidad (AX) y en ALEKS, en un navegador normal o fuera de esa franja ya no dispara ni cae al flujo general.
+- En **EXCLUSIVE para Mac**, los **menús desplegables y el matching** de Canvas ("[ Select ]" / "Elige...") van por la ruta rápida con la accesibilidad, sin capturas extra, igual que en Windows. Se conservan opción múltiple, verdadero/falso, abierta/ensayo, grammar, listening y preguntas con imágenes PNG.
+- **Autoprueba del navegador más estable:** si una pregunta E2E sale mal (por ejemplo, el desplegable de "Antigua Grecia" que a veces no registra por tiempos), se reintenta solo esa pregunta hasta 3 veces, limpiando su estado entre intentos, antes de marcarla como fallida. Es cambio solo del arnés de pruebas: la app y el sabor general no cambian.
+- El sabor **general** (Básico, Pro y Premium) queda **idéntico**. Pruebas: **302/302** con `NL_SABOR=general` y **302/302** con `NL_SABOR=exclusive`.
+
 **Nuevo en 2.18.3 (EXCLUSIVE en Windows: el clic sostenido va en la franja de la pregunta)**
 
 - En **EXCLUSIVE para Windows**, el clic sostenido solo responde si se mantiene presionado en la **franja gris del encabezado** de la pregunta de **Canvas LMS dentro de Respondus LockDown Browser** ("Question N ... pts" o "Pregunta N"); en ALEKS, en un navegador normal o fuera de esa franja ya no dispara. La ruta rápida conserva opción múltiple, verdadero/falso, abierta/ensayo, menús desplegables y matching ("[ Select ]"), grammar, listening y preguntas con imágenes PNG.

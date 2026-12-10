@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
 from clw import motor, uia  # noqa: E402
+from clw.mac import ax  # noqa: E402
 
 
 def prueba_encabezado_de_canvas_reconoce_la_franja():
@@ -24,6 +25,11 @@ def prueba_encabezado_de_canvas_reconoce_la_franja():
     # New Quizzes: solo los puntos, a la derecha
     assert uia._es_encabezado([{"texto": "1 pt", "caja": (900, 300, 960, 320)}], 310, 0, 1000)
     assert not uia._es_encabezado([{"texto": "10 puntos", "caja": (10, 300, 90, 320)}], 310, 0, 1000)
+    # Mac: la misma regla por accesibilidad
+    assert ax._es_encabezado(encabezado, 310, 0, 1000)
+    assert not ax._es_encabezado(encabezado, 370, 0, 1000)
+    assert ax._es_encabezado([{"texto": "1 pt", "caja": (900, 300, 960, 320)}], 310, 0, 1000)
+    assert not ax._es_encabezado([{"texto": "10 puntos", "caja": (10, 300, 90, 320)}], 310, 0, 1000)
 
 
 def prueba_agrupar_renglones():

@@ -476,6 +476,19 @@ def texto_pagina(left, top, w, h, punto=None):
     return lineas
 
 
+def encabezado_pregunta_canvas(x, y):
+    """True si (x, y) (pixeles) esta en la franja gris del encabezado de una pregunta de Canvas LMS
+    ('Question N ... pts' / 'Pregunta N') DENTRO de Respondus LockDown Browser. Fuera de Respondus o de
+    Canvas es False (y no se cae al flujo general)."""
+    try:
+        if not examen_en_lockdown():
+            return False
+        from . import ax
+        return ax.encabezado_pregunta_canvas(x / _escala, y / _escala)
+    except Exception:
+        return False
+
+
 def valor_en(x, y):
     """Lo que muestra el menu o campo que esta en ese punto (pixeles), o None."""
     try:
@@ -527,7 +540,7 @@ def forma_cursor():
 __all__ = ["Cancelado", "tecla_abajo", "boton_izquierdo", "posicion_mouse", "ventana_raiz_en", "clic", "tecla",
            "arrastrar", "mover", "TECLAS", "preparar_accesibilidad", "foco_editable", "controles_en", "que_hay_en",
            "deshacer", "foco_caja", "valor_en", "opciones_en", "menus_por_accesibilidad", "escribir_en",
-           "pagina", "texto_pagina", "forma_cursor",
+           "pagina", "texto_pagina", "forma_cursor", "encabezado_pregunta_canvas",
            "eventos_texto", "seleccionar_todo", "escribir", "soltar_ctrl_si_hace_falta", "juego_en_pantalla_completa",
            "bajar_prioridad_hilo", "rect_ventana", "clase_ventana", "ventana_al_frente", "proceso_al_frente",
            "examen_en_lockdown", "U32", "VK_LBUTTON", "VK_RBUTTON", "VK_CONTROL", "VK_ESCAPE", "VK_MENU", "VK_ATAJO"]

@@ -104,8 +104,8 @@ class Bot:
         self._hilo = threading.local()             # en el hilo de cada pregunta: su id y su propio "cancelar"
         self.hwnd_propio = None
         self.escucha = EscuchaCtrlClic(self._disparo, es_propia=self._es_propia, al_ignorar=self._ignorado)
-        if sabor.es_exclusive() and not plataforma.MAC:
-            # EXCLUSIVE (solo Windows): el clic sostenido solo dispara en la franja gris del encabezado de
+        if sabor.es_exclusive():
+            # EXCLUSIVE (Windows y Mac): el clic sostenido solo dispara en la franja gris del encabezado de
             # una pregunta de Canvas dentro de Respondus LockDown Browser.
             self.escucha.al_validar = self._solo_encabezado_canvas
         self.ignorados = {"ctrl_sostenido": 0, "pantalla_completa": 0}
@@ -450,14 +450,14 @@ class Bot:
     @staticmethod
     def _complejo_exclusive(ub):
         """True si la pregunta no es de las simples de Canvas y toca el respaldo controlado (prompt general
-        y plano, sobre la misma captura). Los menus desplegables y el matching de Canvas (Windows) van por
-        la ruta corta: dentro de LockDown se eligen con la accesibilidad, sin capturas extra."""
+        y plano, sobre la misma captura). Los menus desplegables y el matching de Canvas (Windows y Mac) van
+        por la ruta corta: dentro de LockDown se eligen con la accesibilidad, sin capturas extra."""
         tipo = cerebro.tipo_canonico(ub.tipo)
         if bool(ub.respaldo):
             return True
         if tipo in TIPOS_SIMPLES_EXCLUSIVE:
             return False
-        if tipo in ("desplegable", "relacionar") and not plataforma.MAC:
+        if tipo in ("desplegable", "relacionar"):
             try:
                 return not entrada.menus_por_accesibilidad()
             except Exception:
@@ -465,8 +465,8 @@ class Bot:
         return True
 
     def _solo_encabezado_canvas(self, x, y):
-        """EXCLUSIVE en Windows: True solo si se mantiene presionado en la franja gris del encabezado de
-        una pregunta de Canvas dentro de Respondus LockDown Browser. Fuera de ahi no responde (ni cae al
+        """EXCLUSIVE (Windows y Mac): True solo si se mantiene presionado en la franja gris del encabezado
+        de una pregunta de Canvas dentro de Respondus LockDown Browser. Fuera de ahi no responde (ni cae al
         flujo general)."""
         return entrada.encabezado_pregunta_canvas(x, y)
 
