@@ -489,14 +489,19 @@ def uso():
         return dict(_uso)
 
 
-def consultar_servidor(codigo, timeout=10):
-    """Pregunta al servidor como va el codigo (y registra esta compu). Devuelve (True, datos) o (False, mensaje)."""
+def consultar_servidor(codigo, timeout=10, anterior=""):
+    """Pregunta al servidor como va el codigo (y registra esta compu). Devuelve (True, datos) o (False, mensaje).
+
+    Al cambiar de codigo se manda 'anterior': el servidor lo suelta de esta compu (solo si estaba aqui)."""
     url = servidor()
     if not url:
         return True, {}
-    req = urllib.request.Request(url + "/estado", headers={
+    cabeceras = {
         "user-agent": "no-limit", "x-nl-codigo": formatear(codigo), "x-nl-equipo": equipo(),
-        "x-nl-version": version.VERSION})
+        "x-nl-version": version.VERSION}
+    if anterior and formatear(anterior) != formatear(codigo):
+        cabeceras["x-nl-codigo-anterior"] = formatear(anterior)
+    req = urllib.request.Request(url + "/estado", headers=cabeceras)
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=_ssl()) as r:
             datos = json.loads(r.read().decode("utf-8"))

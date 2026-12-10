@@ -28,13 +28,14 @@ const ctx = { waitUntil: (p) => pendientes.push(p) };
 
 // codigos de prueba (no son de clientes)
 const C = { pro: "NL-TEST-PRO0-0001", bas: "NL-TEST-BAS0-0002", pre: "NL-TEST-PRE0-0003", ven: "NL-TEST-VEN0-0004",
-            nue: "NL-TEST-NUE0-0005", blo: "NL-TEST-BL00-0006", due: "NL-TEST-DUE0-0007", exc: "NL-TEST-EXC0-0008" };
-const NUM = { pro: 901, bas: 902, pre: 903, ven: 904, nue: 905, blo: 906, due: 907, exc: 908 };
+            nue: "NL-TEST-NUE0-0005", blo: "NL-TEST-BL00-0006", due: "NL-TEST-DUE0-0007", exc: "NL-TEST-EXC0-0008",
+            cam: "NL-TEST-CAM0-0009", cam2: "NL-TEST-CAM2-0010" };
+const NUM = { pro: 901, bas: 902, pre: 903, ven: 904, nue: 905, blo: 906, due: 907, exc: 908, cam: 909, cam2: 910 };
 const prueba = {};
 for (const k of Object.keys(C)) prueba[await rapida(normalizar(C[k]))] = [NUM[k], `huella${NUM[k]}`];
 
 let lista = {
-  vencen: { 901: "2026-12-31", 902: "2026-12-31", 903: "2026-12-31", 904: "2026-11-01", 906: "2026-12-31", 907: "2099-12-31", 908: "2026-12-31" },
+  vencen: { 901: "2026-12-31", 902: "2026-12-31", 903: "2026-12-31", 904: "2026-11-01", 906: "2026-12-31", 907: "2099-12-31", 908: "2026-12-31", 909: "2026-12-31", 910: "2026-12-31" },
   planes: { 902: "basico", 903: "premium", 907: "premium", 908: "exclusive" },
   limite_codigo: { 908: 700 },
   bloqueadas: ["huella906"],
@@ -74,8 +75,9 @@ const env = {
   CUENTAS: { idFromName: () => "todas", get: () => ({ fetch: (u, i) => cuaderno.fetch(new Request(u, i)) }) },
 };
 
-async function pedir(ruta, { codigo, equipo = "compu-A", pid = "p1", modelo = "gemini-flash-latest", metodo, peso, cuerpo: enviar } = {}) {
+async function pedir(ruta, { codigo, equipo = "compu-A", pid = "p1", modelo = "gemini-flash-latest", metodo, peso, anterior, cuerpo: enviar } = {}) {
   const h = { "x-nl-codigo": codigo || "", "x-nl-equipo": equipo, "x-nl-pregunta": pid };
+  if (anterior) h["x-nl-codigo-anterior"] = anterior;
   if (peso) h["x-nl-peso"] = String(peso);
   const esIA = ruta === "ia";
   let url = `https://srv${ruta}`, cuerpo;
@@ -200,6 +202,16 @@ r = await pedir("/estado", { codigo: C.bas, equipo: "compu-A" });
 ver("reiniciar_equipos libera el codigo", r.status === 200, r.t);
 r = await pedir("/estado", { codigo: C.bas, equipo: "compu-B" });
 ver("(y solo una vez: luego vuelve el limite)", r.status === 403, r.t);
+
+// --- cambiar de codigo en la misma compu: se suelta el anterior y el nuevo entra
+r = await pedir("/estado", { codigo: C.cam, equipo: "compu-C" });
+ver("el codigo A se activa en la compu", r.status === 200, r.t);
+r = await pedir("/estado", { codigo: C.cam2, equipo: "compu-C", anterior: C.cam });
+ver("cambiar al codigo B en la misma compu funciona", r.status === 200, r.t);
+r = await pedir("/estado", { codigo: C.cam, equipo: "compu-D" });
+ver("el codigo A quedo libre para otra compu", r.status === 200, r.t);
+r = await pedir("/estado", { codigo: C.cam2, equipo: "compu-C" });
+ver("el codigo B sigue en su compu", r.status === 200, r.t);
 
 // --- limite por dia
 lista = { ...lista, por_dia: { premium: 2 } };

@@ -189,6 +189,46 @@ def prueba_sin_codigo_no_arranca_y_con_codigo_pagado_si():
         assert any("activa hasta" in a[1] for a in ui.actividad), list(ui.actividad)
 
 
+def prueba_cambiar_codigo_activo_por_otro():
+    """Con un codigo activo, Ajustes deja cambiarlo: confirma, pide el nuevo y lo guarda."""
+    nuevo = "NL-AAAA-BBBB-CCCC"
+    otro_sabor = "NL-DDDD-EEEE-FFFF"
+    with _Sin(vence=_dia(30)):
+        plan = "pro" if licencia.plan_compatible("pro") else "exclusive"
+        plan_malo = "exclusive" if plan == "pro" else "pro"
+        licencia._aplicar({
+            "codigos": {licencia.huella(nuevo): 8, licencia.huella(otro_sabor): 9},
+            "vencen": {str(NUM): _dia(30), "8": _dia(30), "9": _dia(30)},
+            "planes": {str(NUM): plan, "8": plan, "9": plan_malo},
+        })
+        ui, app, c = _ui()
+        c["licencia"] = CODIGO
+        ui._ir("ajustes")
+        ui.render()
+        assert "cambiar_codigo" in [z[0] for z in ui.zonas], [z[0] for z in ui.zonas]
+        ui._accion("licencia")                              # el renglon del codigo tambien lleva a confirmar
+        assert ui.pantalla == "confirmar_codigo"
+        ui._accion("cambiar_codigo_no")
+        assert ui.pantalla == "ajustes"
+        ui._accion("cambiar_codigo")
+        assert ui.pantalla == "confirmar_codigo"
+        ui._accion("cambiar_codigo_si")
+        assert ui.pantalla == "clave" and ui.clave["prov"] == "licencia" and ui.clave.get("cambiar")
+        app.portapapeles = nuevo
+        ui._accion("pegar")
+        ui.guardar_clave()
+        assert c.get("licencia") == licencia.formatear(nuevo), c.get("licencia")
+        assert ui.pantalla == "ajustes" and licencia.estado(c).activa
+        # un codigo de otro sabor avisa y no reemplaza al que ya sirve
+        ui._accion("cambiar_codigo")
+        ui._accion("cambiar_codigo_si")
+        app.portapapeles = otro_sabor
+        ui._accion("pegar")
+        ui.guardar_clave()
+        assert ui.pantalla == "clave" and licencia.aviso_sabor(plan_malo) in ui.clave["msg"]
+        assert c.get("licencia") == licencia.formatear(nuevo)
+
+
 def prueba_codigo_vencido_no_entra_aunque_lo_vuelva_a_poner():
     with _Sin(vence=_dia(-3)):
         ui, app, c = _ui()

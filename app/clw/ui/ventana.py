@@ -606,14 +606,20 @@ class Ventana:
 
     def verificar_licencia(self, texto):
         """Revisa en la pagina si el codigo esta pagado (en otro hilo) y avisa a la interfaz."""
+        cambiar = bool(getattr(getattr(self, "ui", None), "clave", {}).get("cambiar"))
+        anterior = str(self.config.get("licencia") or "") if cambiar else ""
         def trabajo():
             try:
                 licencia.refrescar()
             except Exception as ex:
                 log.info("no se pudo revisar la lista de licencias: %s", ex)
             est = licencia.estado_codigo(texto)
+            # Si el codigo nuevo es de otro sabor, ni siquiera se registra en el servidor.
+            if cambiar and est.motivo not in ("codigo", "sin_codigo") and licencia.aviso_sabor(est.plan):
+                self.cola.put(lambda: self.ui.licencia_verificada(texto, est))
+                return
             if est.activa and licencia.servidor():
-                ok, datos = licencia.consultar_servidor(texto)     # (registra esta compu)
+                ok, datos = licencia.consultar_servidor(texto, anterior=anterior)
                 if not ok:
                     est = licencia.Estado(False, "servidor", est.numero, est.vence, est.plan)
                     est.propio = datos

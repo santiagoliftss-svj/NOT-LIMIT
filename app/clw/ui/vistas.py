@@ -302,8 +302,16 @@ class Interfaz:
                     self.abrir_clave(prov, iniciar=True, msg="Agrega tu clave para empezar.", tipo="info")
         elif zid == "licencia":
             if licencia.activa(c) and c.get("licencia"):
-                return                             # ya activo: se queda guardado en esta compu, no se cambia
+                self._ir("confirmar_codigo", 1)   # ya activo: puede cambiar el codigo si quiere
+                return
             self.abrir_clave("licencia", volver="ajustes")
+        elif zid == "cambiar_codigo":
+            self._ir("confirmar_codigo", 1)
+        elif zid == "cambiar_codigo_si":
+            self.abrir_clave("licencia", volver="ajustes")
+            self.clave["cambiar"] = True
+        elif zid == "cambiar_codigo_no":
+            self._ir("ajustes", -1)
         elif zid == "modelo":
             self.capa = "modelos"
             self._capa_t0 = self.reloj()
@@ -444,7 +452,13 @@ class Interfaz:
         if self.pantalla != "clave" or k.get("prov") != "licencia":
             return
         k["verificando"] = False
-        if est.motivo != "codigo":
+        aviso = ""
+        if k.get("cambiar") and est.motivo != "codigo":
+            aviso = licencia.aviso_sabor(est.plan)    # el codigo nuevo tiene que ser del sabor del instalador
+        if aviso:
+            k["msg"], k["tipo"] = aviso, "error"
+            return
+        if est.motivo != "codigo" and (est.activa or not k.get("cambiar")):
             self.config["licencia"] = licencia.formatear(texto)
         if not est.activa:
             k["msg"], k["tipo"] = est.mensaje, "error"
@@ -552,6 +566,9 @@ class Interfaz:
             else:
                 return False
             return True
+        if self.pantalla == "confirmar_codigo" and keysym == "Escape":
+            self._ir("ajustes", -1)
+            return True
         if self.pantalla in ("ajustes", "permisos") and keysym == "Escape":
             self._ir("principal", -1)
             return True
@@ -642,6 +659,8 @@ class Interfaz:
                 self._principal(l, t)
             elif self.pantalla == "ajustes":
                 self._ajustes(l)
+            elif self.pantalla == "confirmar_codigo":
+                self._confirmar_codigo(l)
             elif self.pantalla == "clave":
                 self._pantalla_clave(l, t)
             elif self.pantalla == "permisos":
@@ -1200,6 +1219,8 @@ class Interfaz:
         ancho = l.texto(26, 452, txt, "chico", TEXTO if hov else SUAVE)
         l.linea_h(26, 467, ancho, (255, 255, 255, 150 if hov else 50))
         l.zona("licencia", 22, 444, ancho + 8, 28)
+        if est.activa and cod:
+            self._boton_vidrio(l, "cambiar_codigo", 24, 484, 156, 30, "CAMBIAR CÓDIGO")
 
         hov = self.hover == "pagina"
         ancho = l.texto_centrado_v(24, PIE_Y, "Página", "chico", TEXTO if hov else SUAVE)
@@ -1214,6 +1235,16 @@ class Interfaz:
         ancho = l.texto_centrado_v(x, PIE_Y, "Carpeta", "chico", TEXTO if hov else SUAVE)
         l.zona("carpeta", x - 6, PIE_Y - 14, ancho + 12, 28)
         self._chip_version(l)
+
+    # ---------------------------------------------------------------- confirmar cambio de codigo
+    def _confirmar_codigo(self, l):
+        l.texto_plata(24, 56, "¿Cambiar tu código?", "titulo")
+        for j, linea in enumerate(E.partir(
+                "Vas a tener que pegar uno nuevo. El código actual se reemplaza por el nuevo.",
+                "cuerpo", self.e, 330 * self.e)):
+            l.texto(24, 104 + j * 19, linea, "cuerpo", SUAVE)
+        self._boton_blanco(l, "cambiar_codigo_si", 24, 190, 160, 54, "SÍ, CAMBIAR")
+        self._boton_vidrio(l, "cambiar_codigo_no", 196, 190, 160, 54, "CANCELAR")
 
     # ---------------------------------------------------------------- bienvenida (mini tutorial + terminos)
     def _bienvenida(self, l):

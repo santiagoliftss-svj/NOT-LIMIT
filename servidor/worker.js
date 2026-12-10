@@ -661,7 +661,16 @@ export default {
     const hoy = fechaMx();
     const estado = estadoDe(num, huella, lista, hoy);
     const equipo = String(req.headers.get("x-nl-equipo") || "").slice(0, 80);
-    const base = { num, equipo, mes: hoy.slice(0, 7), dia: hoy, ahora: Date.now(),
+    // Al cambiar de codigo en la misma compu, la app manda el anterior para que el servidor lo suelte.
+    const anterior = normalizar(req.headers.get("x-nl-codigo-anterior"));
+    let numAntes = null;
+    if (anterior.length === 12 && anterior !== normal) {
+      try {
+        const fa = filaDe(await rapida(anterior), env);
+        if (fa) numAntes = fa[0];
+      } catch {}
+    }
+    const base = { num, equipo, anterior: numAntes, mes: hoy.slice(0, 7), dia: hoy, ahora: Date.now(),
                    limite: estado.limite, porDia: estado.porDia, maxEquipos: estado.equipos,
                    reinicio: estado.reinicio, sinLimite: estado.sinLimite };
 
@@ -870,8 +879,18 @@ export class Cuentas {
     return { ok: false, status: 404, mensaje: "No existe." };
   }
 
+  suelta(b) {
+    // Solo suelta el codigo anterior si de verdad estaba en ESTA compu: no toca el de otra maquina.
+    if (b.anterior && b.anterior !== b.num && b.equipo) {
+      this.sql.exec("DELETE FROM equipos WHERE num = ? AND equipo = ?", b.anterior, b.equipo);
+    }
+  }
+
   equipo(b) {
-    if (b.sinLimite) return null;
+    if (b.sinLimite) {
+      this.suelta(b);
+      return null;
+    }
     if (b.reinicio) {
       const r = this.uno("SELECT marca FROM reinicios WHERE num = ?", b.num);
       if (!r || r.marca < b.reinicio) {
@@ -883,6 +902,7 @@ export class Cuentas {
     const ya = this.uno("SELECT ultimo FROM equipos WHERE num = ? AND equipo = ?", b.num, b.equipo);
     if (ya) {
       this.sql.exec("UPDATE equipos SET ultimo = ? WHERE num = ? AND equipo = ?", b.ahora, b.num, b.equipo);
+      this.suelta(b);
       return null;
     }
     const otros = this.sql.exec("SELECT equipo, ultimo FROM equipos WHERE num = ? ORDER BY ultimo ASC", b.num).toArray();
@@ -892,6 +912,7 @@ export class Cuentas {
                mensaje: `Este código ya se activó en ${n}. Es de un solo uso: solo funciona donde se puso primero. Si cambiaste de compu, pídele a tu vendedor que la libere.` };
     }
     this.sql.exec("INSERT INTO equipos (num, equipo, primero, ultimo) VALUES (?, ?, ?, ?)", b.num, b.equipo, b.ahora, b.ahora);
+    this.suelta(b);
     return null;
   }
 
