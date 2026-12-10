@@ -10,6 +10,7 @@ Si algo no cuadra (Windows viejo, una app sin accesibilidad), todo regresa None 
 
 import ctypes
 import logging
+import re
 import threading
 import time
 
@@ -677,3 +678,60 @@ def texto_en(hwnd, left, top, w, h, punto=None):
     """Renglones reales de la pagina dentro de un rectangulo (para no depender de la captura)."""
     datos = pagina(hwnd, (left, top, left + w, top + h), punto)
     return datos["lineas"] if datos else []
+
+
+# ---------------------------------------------------------------- encabezado de la pregunta de Canvas
+
+_PREGUNTA_CANVAS = re.compile(r"\b(?:question|pregunta)\s*\d+\b", re.I)
+_PUNTOS_CANVAS = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:pts?|ptos?|points?|puntos?)\b", re.I)
+MARGEN_ENCABEZADO = 18        # el texto queda centrado en la franja; este margen cubre su relleno
+
+
+def _rect_ventana(hwnd):
+    """(x0, y0, x1, y1) de la ventana en pixeles de pantalla, o None."""
+    r = _RECTL()
+    try:
+        if not ctypes.windll.user32.GetWindowRect(ctypes.c_void_p(hwnd), ctypes.byref(r)):
+            return None
+    except Exception:
+        return None
+    if r.der <= r.izq or r.abajo <= r.arriba:
+        return None
+    return r.izq, r.arriba, r.der, r.abajo
+
+
+def _en_la_franja(caja, y):
+    return caja[1] - MARGEN_ENCABEZADO <= y <= caja[3] + MARGEN_ENCABEZADO
+
+
+def _es_encabezado(lineas, y, izquierda, derecha):
+    """True si en esos renglones hay un encabezado de pregunta de Canvas ('Question N' + 'N pts')."""
+    preguntas = [l for l in lineas if _PREGUNTA_CANVAS.search(l["texto"])]
+    puntos = [l for l in lineas if _PUNTOS_CANVAS.search(l["texto"])]
+    for a in preguntas:
+        for b in puntos:
+            # misma franja (la etiqueta a la izquierda y los puntos a la derecha, o todo en un renglon)
+            if (_en_la_franja(a["caja"], y) and _en_la_franja(b["caja"], y)
+                    and min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1]) > 0):
+                return True
+    # New Quizzes: el encabezado puede traer solo los puntos, a la derecha de la pregunta
+    mitad = (izquierda + derecha) / 2.0
+    return any(_en_la_franja(p["caja"], y) and p["caja"][0] >= mitad for p in puntos)
+
+
+def encabezado_pregunta_canvas(hwnd, x, y):
+    """True si (x, y) cae en la franja gris del encabezado de una pregunta de Canvas LMS.
+    Se lee por accesibilidad porque dentro de LockDown Browser la captura sale negra."""
+    uia = _uia()
+    rect = _rect_ventana(hwnd) if hwnd else None
+    if not uia or not rect:
+        return False
+    try:
+        izquierda, _arriba, derecha, _abajo = rect
+        # se buscan los renglones de TODA la franja horizontal a la altura del clic (el texto del
+        # encabezado esta a la izquierda o a la derecha, y el clic puede caer en medio de la franja)
+        lineas = texto_en(hwnd, izquierda, int(y) - 40, derecha - izquierda, 80, punto=(x, y))
+        return bool(lineas) and _es_encabezado(lineas, y, izquierda, derecha)
+    except Exception as e:
+        log.info("uia encabezado: %s", e)
+        return False

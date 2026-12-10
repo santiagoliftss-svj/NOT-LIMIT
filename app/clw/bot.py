@@ -47,7 +47,7 @@ TIEMPO_MAX = 180          # segundos: una pregunta que tarda mas que esto se da 
 # Ruta enfocada de EXCLUSIVE: lo que se contesta directo, sin la deteccion pesada del flujo general. Lo demas
 # cae al respaldo controlado (prompt general y plano, pero sobre la MISMA captura).
 TIPOS_SIMPLES_EXCLUSIVE = {"opcion_unica", "opcion_multiple", "verdadero_falso", "abierta", "completar",
-                           "numerica", "matematica", "zona_clic", "otra", ""}
+                           "numerica", "matematica", "zona_clic", "audio_video", "otra", ""}
 
 
 class _Turno:
@@ -104,6 +104,10 @@ class Bot:
         self._hilo = threading.local()             # en el hilo de cada pregunta: su id y su propio "cancelar"
         self.hwnd_propio = None
         self.escucha = EscuchaCtrlClic(self._disparo, es_propia=self._es_propia, al_ignorar=self._ignorado)
+        if sabor.es_exclusive() and not plataforma.MAC:
+            # EXCLUSIVE (solo Windows): el clic sostenido solo dispara en la franja gris del encabezado de
+            # una pregunta de Canvas dentro de Respondus LockDown Browser.
+            self.escucha.al_validar = self._solo_encabezado_canvas
         self.ignorados = {"ctrl_sostenido": 0, "pantalla_completa": 0}
         self._pregunta = uuid.uuid4().hex          # id de la pregunta en curso (el servidor cuenta preguntas, no llamadas)
 
@@ -446,8 +450,25 @@ class Bot:
     @staticmethod
     def _complejo_exclusive(ub):
         """True si la pregunta no es de las simples de Canvas y toca el respaldo controlado (prompt general
-        y plano, sobre la misma captura)."""
-        return bool(ub.respaldo) or cerebro.tipo_canonico(ub.tipo) not in TIPOS_SIMPLES_EXCLUSIVE
+        y plano, sobre la misma captura). Los menus desplegables y el matching de Canvas (Windows) van por
+        la ruta corta: dentro de LockDown se eligen con la accesibilidad, sin capturas extra."""
+        tipo = cerebro.tipo_canonico(ub.tipo)
+        if bool(ub.respaldo):
+            return True
+        if tipo in TIPOS_SIMPLES_EXCLUSIVE:
+            return False
+        if tipo in ("desplegable", "relacionar") and not plataforma.MAC:
+            try:
+                return not entrada.menus_por_accesibilidad()
+            except Exception:
+                return True
+        return True
+
+    def _solo_encabezado_canvas(self, x, y):
+        """EXCLUSIVE en Windows: True solo si se mantiene presionado en la franja gris del encabezado de
+        una pregunta de Canvas dentro de Respondus LockDown Browser. Fuera de ahi no responde (ni cae al
+        flujo general)."""
+        return entrada.encabezado_pregunta_canvas(x, y)
 
     # ------------------------------------------------ sabor general: el flujo amplio de siempre
     def _contestar_general(self, img, left, top, px, py, zoom=1.0):

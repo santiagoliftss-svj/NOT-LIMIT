@@ -447,6 +447,18 @@ def texto_pagina(left, top, w, h, punto=None):
         return []
 
 
+def encabezado_pregunta_canvas(x, y):
+    """True si (x, y) esta en la franja gris del encabezado de una pregunta de Canvas LMS ('Question N ...
+    N pts' / 'Pregunta N') DENTRO de Respondus LockDown Browser. Fuera de Respondus o de Canvas es False."""
+    try:
+        if not examen_en_lockdown():
+            return False
+        from . import uia
+        return uia.encabezado_pregunta_canvas(ventana_al_frente(), x, y)
+    except Exception:
+        return False
+
+
 def que_hay_en(x, y):
     """Que hay en ese punto: {'rol', 'campo': True/False/None, 'enlace': bool, 'caja'} o None si no se sabe."""
     try:

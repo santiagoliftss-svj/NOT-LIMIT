@@ -1,5 +1,9 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.18.3 (EXCLUSIVE en Windows: el clic sostenido va en la franja de la pregunta)**
+
+- En **EXCLUSIVE para Windows**, el clic sostenido solo responde si se mantiene presionado en la **franja gris del encabezado** de la pregunta de **Canvas LMS dentro de Respondus LockDown Browser** ("Question N ... pts" o "Pregunta N"); en ALEKS, en un navegador normal o fuera de esa franja ya no dispara. La ruta rápida conserva opción múltiple, verdadero/falso, abierta/ensayo, menús desplegables y matching ("[ Select ]"), grammar, listening y preguntas con imágenes PNG.
+
 **Nuevo en 2.18.2**
 
 - Botón **"Cambiar código"** en Ajustes: ya puedes cambiar tu código desde la app (al subir de plan, cambiar de compu o si te equivocaste), sin borrar archivos. Pide confirmación y el servidor suelta el código viejo de esa compu.

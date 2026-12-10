@@ -26,6 +26,7 @@ class EscuchaCtrlClic:
         self.al_ignorar = al_ignorar or (lambda motivo: None)
         self.intervalo = intervalo
         self.mantener = mantener                # None = no escuchar (solo para pruebas)
+        self.al_validar = None                  # funcion(x, y) -> True si ahi SI vale disparar (EXCLUSIVE)
         self._parar = threading.Event()
         self._hilo = None
 
@@ -69,6 +70,11 @@ class EscuchaCtrlClic:
                             pres_desde = None           # arrastro el mouse (o leyo con movimiento): no cuenta
                         elif entrada.juego_en_pantalla_completa():
                             self.al_ignorar("pantalla_completa")
+                            pres_desde = None
+                        elif self.al_validar is not None and not self.al_validar(x, y):
+                            # EXCLUSIVE en Windows: fuera de la franja del encabezado de Canvas (o fuera de
+                            # Respondus) no responde. Se espera a que suelten para no repetir la consulta.
+                            self.al_ignorar("fuera_de_canvas")
                             pres_desde = None
                         elif not self.es_propia(x, y):
                             ya_disparado = True

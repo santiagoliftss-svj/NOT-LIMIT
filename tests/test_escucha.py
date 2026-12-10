@@ -56,10 +56,11 @@ class EntradaFalsa:
         pass
 
 
-def _escucha(disparos):
+def _escucha(disparos, al_validar=None):
     ent = EntradaFalsa()
     antes, E.entrada = E.entrada, ent
     es = E.EscuchaCtrlClic(lambda x, y: disparos.append((x, y)), intervalo=0.004)
+    es.al_validar = al_validar
     return es, ent, antes
 
 
@@ -81,6 +82,43 @@ def prueba_mantener_presionado_1_segundo_dispara():
         ent.teclas[VK_LBUTTON] = False               # suelta
         time.sleep(0.05)
         assert disparos == [(100, 200)], disparos
+    finally:
+        _terminar(es, antes)
+
+
+def prueba_mantener_fuera_del_encabezado_no_dispara():
+    """EXCLUSIVE (Windows): si el validador dice que el punto no es la franja del encabezado de Canvas,
+    mantener presionado no dispara nada (y no cae al flujo general)."""
+    disparos = []
+    es, ent, antes = _escucha(disparos, al_validar=lambda x, y: False)
+    try:
+        es.iniciar()
+        time.sleep(0.05)
+        ent.teclas[VK_LBUTTON] = True
+        time.sleep(1.4)
+        ent.teclas[VK_LBUTTON] = False
+        time.sleep(0.25)
+        assert disparos == [], disparos
+    finally:
+        _terminar(es, antes)
+
+
+def prueba_mantener_en_el_encabezado_si_dispara():
+    """En la franja valida (Canvas dentro de Respondus) el clic sostenido dispara igual que siempre."""
+    disparos = []
+    visto = []
+    es, ent, antes = _escucha(disparos, al_validar=lambda x, y: visto.append((x, y)) or True)
+    try:
+        es.iniciar()
+        time.sleep(0.05)
+        ent.teclas[VK_LBUTTON] = True
+        t0 = time.time()
+        while time.time() - t0 < 1.5 and not disparos:
+            time.sleep(0.01)
+        ent.teclas[VK_LBUTTON] = False
+        time.sleep(0.05)
+        assert disparos == [(100, 200)], disparos
+        assert visto and visto[-1] == (100, 200), visto
     finally:
         _terminar(es, antes)
 

@@ -330,6 +330,10 @@ def _ventana_y_e2e(salida):
     c = config.Config(os.path.join(d, "ajustes.json"))
     c.poner_clave("claude", "sk-ant-prueba")
     bot = Bot(c, queue.Queue())
+    if sabor.es_exclusive() and sys.platform == "win32":
+        # Esta prueba usa ventanas de Tk (no Canvas dentro de LockDown): se quita el filtro de la franja
+        # del encabezado para que el clic sostenido de verdad siga probando el resto del recorrido.
+        bot.escucha.al_validar = None
     v = Ventana(c, bot, motor.factor_zoom())
     root = v.root
     estado = {"fase": "ventana", "fin": False}

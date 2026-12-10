@@ -9,7 +9,7 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
-from clw import config, cerebro, licencia, motor, muestras, sabor  # noqa: E402
+from clw import config, cerebro, entrada, licencia, motor, muestras, plataforma, sabor  # noqa: E402
 from clw.bot import Bot  # noqa: E402
 from clw.ocr import OCR  # noqa: E402
 
@@ -132,13 +132,56 @@ def prueba_general_si_usa_revision_segunda_opinion_y_plano():
 
 
 def prueba_lo_complejo_cae_al_respaldo_y_lo_simple_no():
-    """Canvas de opción múltiple/abierta va por la ruta corta; ALEKS, gráficas, menús, etc. al respaldo."""
+    """Canvas de opción múltiple/abierta va por la ruta corta; ALEKS, gráficas, etc. al respaldo. Los
+    menús y el matching de Canvas (Windows, dentro de LockDown) también van por la ruta corta."""
     b = object.__new__(Bot)
-    for tipo in ("opcion_unica", "opcion_multiple", "verdadero_falso", "abierta", "completar", "numerica", "otra"):
-        assert not b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), tipo)), tipo
-    for tipo in ("graficar", "estadistica", "desplegable", "relacionar", "arrastrar", "ordenar", "matriz", "juego"):
-        assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), tipo)), tipo
-    assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), "opcion_unica", respaldo=True))
+    viejo = entrada.menus_por_accesibilidad
+    try:
+        entrada.menus_por_accesibilidad = lambda: False          # (navegador normal: hace falta la vista)
+        for tipo in ("opcion_unica", "opcion_multiple", "verdadero_falso", "abierta", "completar", "numerica",
+                     "audio_video", "otra"):
+            assert not b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), tipo)), tipo
+        for tipo in ("graficar", "estadistica", "desplegable", "relacionar", "arrastrar", "ordenar", "matriz",
+                     "juego"):
+            assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), tipo)), tipo
+        assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), "opcion_unica", respaldo=True))
+        entrada.menus_por_accesibilidad = lambda: True           # (LockDown Windows: accesibilidad)
+        for tipo in ("desplegable", "relacionar"):
+            esperado = plataforma.MAC                            # en Mac queda igual que siempre
+            assert b._complejo_exclusive(cerebro.Ubicacion((0, 0, 10, 10), tipo)) is esperado, tipo
+    finally:
+        entrada.menus_por_accesibilidad = viejo
+
+
+def prueba_solo_el_encabezado_de_canvas_dispara():
+    """EXCLUSIVE Windows: el filtro del clic sostenido solo acepta la franja del encabezado de Canvas."""
+    viejo = entrada.encabezado_pregunta_canvas
+    try:
+        entrada.encabezado_pregunta_canvas = lambda x, y: (x, y) == (111, 222)
+        b = object.__new__(Bot)
+        assert b._solo_encabezado_canvas(111, 222)
+        assert not b._solo_encabezado_canvas(5, 6)
+    finally:
+        entrada.encabezado_pregunta_canvas = viejo
+
+
+def prueba_escucha_exclusive_filtra_y_general_no():
+    """El filtro de la franja solo se activa en EXCLUSIVE de Windows; el general (y Mac) no cambia."""
+    viejo_sabor = sabor.SABOR
+    try:
+        sabor.SABOR = "exclusive"
+        d = tempfile.mkdtemp()
+        os.environ["CLW_DATOS"] = d
+        c = config.Config(os.path.join(d, "b.json"))
+        c.poner_clave("claude", "sk-ant-x")
+        real = Bot(c, queue.Queue(), ocr=OCR(), cliente=Cliente(_ia), acciones=Acciones())
+        tiene = getattr(real.escucha, "al_validar", None)
+        assert (tiene is not None) is (not plataforma.MAC), tiene
+        sabor.SABOR = "general"
+        general = Bot(c, queue.Queue(), ocr=OCR(), cliente=Cliente(_ia), acciones=Acciones())
+        assert getattr(general.escucha, "al_validar", None) is None
+    finally:
+        sabor.SABOR = viejo_sabor
 
 
 def _eventos(b):

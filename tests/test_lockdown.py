@@ -10,6 +10,22 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from clw import motor, uia  # noqa: E402
 
 
+def prueba_encabezado_de_canvas_reconoce_la_franja():
+    """Solo la franja del encabezado de Canvas (Question/Pregunta N y sus pts) vale para disparar."""
+    encabezado = [{"texto": "Question 3", "caja": (100, 300, 180, 320)},
+                  {"texto": "2 pts", "caja": (800, 300, 850, 320)}]
+    assert uia._es_encabezado(encabezado, 310, 0, 1000)
+    assert not uia._es_encabezado(encabezado, 360, 0, 1000)          # fuera de la franja
+    # una barra lateral que solo dice "Question 3" (sin puntos) no es el encabezado
+    assert not uia._es_encabezado([encabezado[0]], 310, 0, 1000)
+    # en español
+    assert uia._es_encabezado([{"texto": "Pregunta 4", "caja": (100, 300, 250, 320)},
+                                {"texto": "4 puntos", "caja": (900, 300, 980, 320)}], 312, 0, 1000)
+    # New Quizzes: solo los puntos, a la derecha
+    assert uia._es_encabezado([{"texto": "1 pt", "caja": (900, 300, 960, 320)}], 310, 0, 1000)
+    assert not uia._es_encabezado([{"texto": "10 puntos", "caja": (10, 300, 90, 320)}], 310, 0, 1000)
+
+
 def prueba_agrupar_renglones():
     """Los pedacitos de una misma linea se juntan; dos columnas y dos renglones no."""
     elementos = [

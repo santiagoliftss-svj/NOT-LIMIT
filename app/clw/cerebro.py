@@ -308,7 +308,7 @@ Responde SOLO un JSON en una linea:
 {"hay_pregunta": true, "caja": [x0, y0, x1, y1], "tipo": "<tipo>", "controles": "<como se contesta>"}
 - "caja" encierra el enunciado y TODOS sus controles (opciones, casillas, campo para escribir).
 - "tipo": opcion_unica, opcion_multiple, verdadero_falso, abierta, completar, numerica, matematica, zona_clic,
-  graficar, desplegable, relacionar, ordenar, arrastrar, o otra.
+  graficar, desplegable, relacionar, ordenar, arrastrar, audio_video, o otra.
 - Si no hay pregunta cerca del puntero: {"hay_pregunta": false}"""
 
 SISTEMA_EXCLUSIVE = """Eres el motor rapido de NO LIMIT en Canvas LMS dentro de Respondus LockDown Browser.
@@ -320,10 +320,14 @@ Acciones: {"hacer":"clic","en":<id o {"x","y}>,"texto":"texto de la opcion"} |
 {"hacer":"elegir","en":<id>,"opcion":"texto exacto"} |
 {"hacer":"arrastrar","desde":<id>,"hasta":{"x","y"},"texto":"..."} |
 {"hacer":"ordenar","orden":["..."]}.
-Canvas: Multiple Choice / True-False = UN clic en la opcion correcta; Multiple Answers = un clic por cada
-casilla correcta; Fill in the Blank = escribir solo el dato; Essay = un parrafo de 3 a 6 oraciones; Numerical
-Answer = el numero exacto. Nunca piques Siguiente, Enviar, Entregar, Comprobar ni un enlace. Si no ves donde
-contestar, deja "acciones": [] y pon la respuesta en "respuesta".
+Canvas: Multiple Choice / True-False = UN clic en la opcion correcta (si las opciones son imagenes PNG, el
+centro de la imagen correcta); Multiple Answers = un clic por cada casilla correcta; Fill in the Blank =
+escribir solo el dato; Essay / pregunta abierta = un parrafo de 3 a 6 oraciones; Numerical Answer = el numero
+exacto; Multiple Dropdowns ("[ Select ]", "Elige...") y Matching = un "elegir" por CADA menu, en orden de
+arriba a abajo, con la opcion exacta (ids o puntos DISTINTOS). Grammar: la opcion o el texto correcto.
+Listening: resuelve con lo que se vea (transcript, opciones, imagen); si el audio no se puede oir y no se sabe,
+deja "acciones": [] y la mejor respuesta en "respuesta". Nunca piques Siguiente, Enviar, Entregar, Comprobar
+ni un enlace. Si no ves donde contestar, deja "acciones": [] y pon la respuesta en "respuesta".
 Si el tipo no es opcion multiple ni abierta simple, contesta igual con el control real que se vea."""
 
 SISTEMAS_EXCLUSIVE = {"ubicar": SISTEMA_UBICAR_EXCLUSIVE, "contestar": SISTEMA_EXCLUSIVE, "revisar": SISTEMA_REVISAR}
