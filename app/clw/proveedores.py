@@ -4,13 +4,16 @@ Cada modelo acepta parametros distintos para "pensar poco". Se prueban variantes
 y se recuerda la que funciono para cada modelo.
 """
 
+import http.client
 import json
 import os
 import socket
 import ssl
+import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
@@ -159,11 +162,61 @@ def _contexto_ssl():
 
 _CTX = _contexto_ssl()
 
+# (Mac EXCLUSIVE) reusar la conexion TLS entre la llamada de ubicar y la de contestar. En Mac no esta
+# curl_cffi y urllib abre una conexion nueva cada vez (handshake de ~50-100 ms por llamada).
+_REUSO_MAC = {}
+_REUSO_CANDADO = threading.Lock()
+
+
+def _reuso_mac():
+    return sabor.es_exclusive() and sys.platform == "darwin"
+
+
+def _http_reuso(url, cabeceras, datos, timeout, respuesta):
+    """Igual que urllib, pero con una conexion HTTPS persistente por host (solo Mac EXCLUSIVE)."""
+    p = urllib.parse.urlsplit(url)
+    llave = (p.hostname, p.port or 443)
+    with _REUSO_CANDADO:
+        conn = _REUSO_MAC.get(llave)
+        for intento in range(2):
+            try:
+                if conn is None or conn.sock is None:
+                    conn = http.client.HTTPSConnection(llave[0], llave[1], timeout=timeout, context=_CTX)
+                    _REUSO_MAC[llave] = conn
+                else:
+                    conn.sock.settimeout(timeout)
+                cab = dict(cabeceras or {})
+                if datos is not None:
+                    cab.setdefault("content-type", "application/json")
+                cab.setdefault("user-agent", "clw-gang")
+                cab.setdefault("connection", "keep-alive")
+                conn.request("POST", p.path + (("?" + p.query) if p.query else ""), body=datos, headers=cab)
+                r = conn.getresponse()
+                texto = r.read().decode("utf-8", errors="replace")
+                if respuesta is not None:
+                    respuesta.update({str(k).lower(): v for k, v in r.getheaders()})
+                if r.will_close or conn.sock is None:
+                    conn.close()
+                    _REUSO_MAC.pop(llave, None)
+                return r.status, texto
+            except (http.client.HTTPException, OSError) as e:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                conn = None
+                _REUSO_MAC.pop(llave, None)
+                if intento:
+                    raise ErrorIA("No hay conexión a internet (o tardó demasiado).", "red", str(e))
+    raise ErrorIA("No hay conexión a internet (o tardó demasiado).", "red", "sin conexion")
+
 
 def _http(metodo, url, cabeceras, cuerpo=None, timeout=60, respuesta=None):
     """(estado, texto). Si 'respuesta' es un dict, ahi deja las cabeceras de la respuesta.
     Con curl_cffi instalada, sale con la huella de Chrome (evasión de detección); si algo falla, urllib."""
     datos = json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None
+    if metodo == "POST" and _CURL is None and _reuso_mac() and str(url).startswith("https://"):
+        return _http_reuso(url, cabeceras, datos, timeout, respuesta)
     if _CURL is not None:
         try:
             cab = dict(cabeceras)

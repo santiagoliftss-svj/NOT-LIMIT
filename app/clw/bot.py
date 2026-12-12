@@ -22,6 +22,23 @@ log = logging.getLogger("clw")
 # modelo ligero de cada proveedor (para ubicar la pregunta y revisar como quedo)
 LIGEROS = {"gemini": "gemini-flash-lite-latest", "claude": "claude-haiku-5-5", "openai": "gpt-6-luna"}
 
+# (Mac EXCLUSIVE) la captura Retina trae el doble de pixeles; el OCR lee igual de bien una copia
+# reducida a este lado maximo y el resto del flujo sigue trabajando en pixeles reales.
+LADO_OCR_MAC = 1600
+
+
+def _escalar_cajas(lista, factor):
+    """Copia las cajas/campos/controles escalando 'caja', 'cx' y 'cy' (para OCR en una copia reducida)."""
+    salida = []
+    for c in lista:
+        d = dict(c)
+        x0, y0, x1, y1 = d["caja"]
+        d["caja"] = (x0 * factor, y0 * factor, x1 * factor, y1 * factor)
+        d["cx"] = d["cx"] * factor
+        d["cy"] = d["cy"] * factor
+        salida.append(d)
+    return salida
+
 
 def configurar_registro():
     try:
@@ -387,7 +404,23 @@ class Bot:
         recorte = img.crop(region)
         cpx, cpy = px - region[0], py - region[1]
         controles = self._controles(left, top, region, (left + px, top + py))
-        cajas, campos = cerebro.leer(recorte, cpx, cpy, zoom, self.ocr, controles)
+        # (Mac EXCLUSIVE) el OCR sobre la captura Retina completa es la etapa local mas lenta. Se lee una
+        # copia reducida (misma precision: el texto ya viene a 2x) y las cajas se devuelven a pixeles
+        # reales, asi el recorte, la imagen para la IA y el plan no cambian.
+        escala_ocr = 1.0
+        recorte_ocr, cpx_ocr, cpy_ocr, zoom_ocr, controles_ocr = recorte, cpx, cpy, zoom, controles
+        if plataforma.MAC and sabor.es_exclusive():
+            lado = max(recorte.width, recorte.height)
+            if lado > LADO_OCR_MAC:
+                from PIL import Image
+                escala_ocr = LADO_OCR_MAC / lado
+                recorte_ocr = recorte.resize((max(1, int(recorte.width * escala_ocr)),
+                                              max(1, int(recorte.height * escala_ocr))), Image.LANCZOS)
+                cpx_ocr, cpy_ocr, zoom_ocr = cpx * escala_ocr, cpy * escala_ocr, zoom * escala_ocr
+                controles_ocr = _escalar_cajas(controles, escala_ocr)
+        cajas, campos = cerebro.leer(recorte_ocr, cpx_ocr, cpy_ocr, zoom_ocr, self.ocr, controles_ocr)
+        if escala_ocr != 1.0:
+            cajas, campos = _escalar_cajas(cajas, 1.0 / escala_ocr), _escalar_cajas(campos, 1.0 / escala_ocr)
         tipo = cerebro.tipo_canonico(ub.tipo)
         complejo = self._complejo_exclusive(ub)
         plano = cerebro.plano_de(recorte, cajas, zoom, self.ocr) if complejo else None

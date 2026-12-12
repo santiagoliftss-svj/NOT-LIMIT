@@ -1,5 +1,18 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.18.6 (Mac: se acabó el bucle de actualización y EXCLUSIVE lee la pantalla más rápido)**
+
+- **El bucle de actualización de Mac quedó arreglado.** El actualizador saca la versión del texto del release `mac-beta`; antes, cualquier trabajo del CI cambiaba ese texto aunque otro DMG (por ejemplo el de chip Apple) hubiera fallado, así que la app ofrecía actualizar, instalaba el DMG viejo y volvía a ofrecer. Ahora la nota solo se cambia en el trabajo `publicar`, y solo después de comprobar que los **cuatro** DMG (`NO-LIMIT.dmg`, `NO-LIMIT-Intel.dmg`, `NO-LIMIT-EXCLUSIVE.dmg`, `NO-LIMIT-EXCLUSIVE-Intel.dmg`) están subidos y que el `Info.plist` de cada uno trae **esa misma versión**. Si falta cualquiera, la nota se queda con la versión anterior.
+- **Reintentos automáticos de chip Apple (arm64).** Si un trabajo de arm64 falla por **capacidad o cancelación de GitHub** (runner perdido, sin runner, apagado), se reintenta solo, máximo **2 veces**; el reintento revisa el registro y no repite un fallo de código. Los trabajos de Intel y los nombres de los DMG/release no cambian.
+- **EXCLUSIVE en Mac más rápido en Canvas LMS dentro de Respondus LockDown Browser.** La captura en Mac sale en píxeles Retina (2×) y el OCR leía la región completa; ahora, **solo en EXCLUSIVE + Mac**, el OCR lee una copia reducida a **1600 px de lado mayor** y las cajas se devuelven a píxeles reales, así el recorte, la imagen para la IA, el plan y los clics quedan igual. Medido en esta Mac (OCR nativo de Vision, 5 corridas, **sin IA válida configurada**: solo lo local):
+  - Opción múltiple: OCR **0.40 s → 0.24 s**; total local **0.96 s → 0.80 s**.
+  - Abierta: OCR **0.30 s → 0.18 s**; total local **1.25 s → 1.14 s**.
+  - Numérica: OCR **0.30 s → 0.18 s**; total local **1.19 s → 1.10 s**.
+  - El total local incluye captura, OCR, preparar imagen, planear y mostrar la respuesta (los clics/teclas con sus esperas reales). Queda **debajo de 1.2 s** en los tres escenarios; las dos llamadas de IA se suman aparte (no se pudieron medir aquí sin una IA válida).
+- **Se reusa la conexión a la IA en Mac EXCLUSIVE.** La conexión TLS queda abierta entre la llamada de ubicar y la de contestar; el handshake medido en esta Mac cuesta **50–110 ms**, que antes se pagaba en cada llamada (urllib abría una conexión nueva). En Mac no hay `curl_cffi`, así que este camino es el que usa la ruta enfocada.
+- El sabor **general** (Básico, Pro y Premium) y **Windows** quedan **idénticos**: todos los cambios de velocidad están detrás de `sabor.es_exclusive()` y `sys.platform == "darwin"`.
+- Pruebas: **302/302** con `NL_SABOR=general` y **302/302** con `NL_SABOR=exclusive`.
+
 **Nuevo en 2.18.5 (arreglo de la autoprueba EXCLUSIVE en Mac y de Tesseract en Intel)**
 
 - **Autoprueba EXCLUSIVE en Mac otra vez en verde:** las ventanas de prueba del E2E (opción, escribir, casillas, menú, arrastrar, candado, juego) no son Respondus + Canvas, así que durante la autoprueba el clic sostenido dispara como siempre; en uso real sigue respondiendo solo en la franja del encabezado de Canvas dentro de Respondus.

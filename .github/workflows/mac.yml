@@ -16,6 +16,7 @@ concurrency:
 jobs:
   mac:
     # Cuatro instaladores del MISMO commit/version: general y EXCLUSIVE, en chip Apple (arm64) e Intel.
+    # 'intento' 0 = el trabajo normal; los reintentos de arm64 usan 1 y 2.
     strategy:
       fail-fast: false
       matrix:
@@ -25,19 +26,23 @@ jobs:
             arch: arm64
             sabor: general
             dmg: NO-LIMIT.dmg
+            intento: 0
           - runner: macos-15
             arch: arm64
             sabor: exclusive
             dmg: NO-LIMIT-EXCLUSIVE.dmg
+            intento: 0
           - runner: macos-15-intel
             arch: x86_64
             sabor: general
             dmg: NO-LIMIT-Intel.dmg
+            intento: 0
           # (solo macos-15-intel: la de Intel corre en M1 con Rosetta)
           - runner: macos-15-intel
             arch: x86_64
             sabor: exclusive
             dmg: NO-LIMIT-EXCLUSIVE-Intel.dmg
+            intento: 0
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
@@ -51,14 +56,69 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
-    steps:
+    steps: &pasos_mac
+      - name: Decidir si toca reintentar (solo en los reintentos de arm64)
+        id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # El trabajo normal sigue de una. Un reintento revisa si el fallo anterior fue de infraestructura
+          # (capacidad/cancelacion de GitHub) y no un error de codigo.
+          if [ "${{ matrix.intento }}" = "0" ]; then
+            echo "debe=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          debe="$(python3 - "${{ matrix.arch }}" "${{ matrix.sabor }}" <<'PY'
+          import json, os, subprocess, sys
+
+          arch, sabor = sys.argv[1], sys.argv[2]
+          repo, run = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
+
+          def gh(*args):
+              return subprocess.run(["gh", "api", *args], capture_output=True).stdout
+
+          # si ya hay otro run mas nuevo de la misma rama, este reintento no sirve
+          runs = json.loads(gh(f"repos/{repo}/actions/workflows/mac.yml/runs"
+                               f"?branch={os.environ.get('GITHUB_REF_NAME', 'main')}&per_page=5"))
+          if any(r.get("id") != int(run) and r.get("id", 0) > int(run)
+                 and r.get("status") in ("queued", "in_progress")
+                 for r in runs.get("workflow_runs", [])):
+              print("0")
+              raise SystemExit
+
+          jobs = json.loads(gh(f"repos/{repo}/actions/runs/{run}/jobs?per_page=100"))
+          previos = [j for j in jobs.get("jobs", [])
+                     if arch in (j.get("name") or "") and sabor in (j.get("name") or "")
+                     and j.get("conclusion") in ("failure", "cancelled")]
+          if not previos:
+              print("0")
+              raise SystemExit
+          ultimo = sorted(previos, key=lambda j: j.get("completed_at") or "")[-1]
+
+          try:
+              texto = subprocess.run(["gh", "run", "view", "--job", str(ultimo["id"]), "--log"],
+                                     capture_output=True, text=True, env=os.environ).stdout
+          except Exception:
+              texto = ""
+          firmas = ("capacity", "no runner", "not acquired", "could not be acquired", "lost communication",
+                    "shutdown signal", "runner has received", "runner lost", "timed out waiting for a runner")
+          infra = ultimo.get("conclusion") == "cancelled" or any(f in texto.lower() for f in firmas)
+          print("1" if infra else "0")
+          PY
+          )"
+          echo "debe=$debe" >> "$GITHUB_OUTPUT"
+          echo "reintento de ${{ matrix.arch }}/${{ matrix.sabor }}: debe=$debe"
+
       - uses: actions/checkout@v4
+        if: steps.decidir.outputs.debe != '0'
 
       - uses: actions/setup-python@v5
+        if: steps.decidir.outputs.debe != '0'
         with:
           python-version: "3.12"
 
       - name: Dependencias
+        if: steps.decidir.outputs.debe != '0'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-mac.txt "pyinstaller>=6.10,<7"
@@ -67,18 +127,22 @@ jobs:
 
       - name: Version y sabor
         id: ver
+        if: steps.decidir.outputs.debe != '0'
         run: python build/preparar.py
 
       - name: Tesseract (OCR) sin Homebrew
+        if: steps.decidir.outputs.debe != '0'
         timeout-minutes: 12          # si Homebrew se vuelve a colgar, corta rapido en vez de comerse 90 min
         run: python build/empacar_tesseract_mac.py preparar
 
       - name: Pruebas
+        if: steps.decidir.outputs.debe != '0'
         env:
           CLW_TESSERACT: ${{ github.workspace }}/build/tesseract_mac/tesseract
         run: python tests/correr.py
 
       - name: Armar NO LIMIT.app (${{ matrix.sabor }})
+        if: steps.decidir.outputs.debe != '0'
         env:
           MAC_FIRMA_P12: ${{ secrets.MAC_FIRMA_P12 }}
           MAC_FIRMA_CLAVE: ${{ secrets.MAC_FIRMA_CLAVE }}
@@ -94,6 +158,7 @@ jobs:
           du -sh "$DIST/NO LIMIT.app"
 
       - name: Autoprueba de la app (${{ matrix.sabor }}, en una Mac de verdad)
+        if: steps.decidir.outputs.debe != '0'
         run: |
           mkdir -p autoprueba
           set +e
@@ -105,13 +170,15 @@ jobs:
           exit ${PIPESTATUS[0]}
 
       - name: DMG (${{ matrix.dmg }})
+        if: steps.decidir.outputs.debe != '0'
         run: APP_DIR="$DIST/NO LIMIT.app" bash build/dmg_mac.sh
 
       - name: Probar la actualizacion sola (cambia una app vieja por la del DMG)
+        if: steps.decidir.outputs.debe != '0'
         run: python build/probar_actualizar_mac.py "salida/$DMG"
 
       - name: Subir autoprueba a la rama ci-autoprueba-(runner)-(sabor) (para revisarla)
-        if: always()
+        if: always() && steps.decidir.outputs.debe != '0'
         continue-on-error: true
         run: |
           dst="$RUNNER_TEMP/ci"
@@ -122,30 +189,154 @@ jobs:
           git init -q
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git checkout -q -b "ci-autoprueba-${{ matrix.runner }}-${{ matrix.sabor }}"
+          git checkout -q -b "ci-autoprueba-${{ matrix.runner }}-${{ matrix.sabor }}-i${{ matrix.intento }}"
           git add -A
           git commit -q -m "autoprueba ${{ matrix.runner }} ${{ matrix.sabor }} ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-autoprueba-${{ matrix.runner }}-${{ matrix.sabor }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-autoprueba-${{ matrix.runner }}-${{ matrix.sabor }}-i${{ matrix.intento }}"
 
       - name: Guardar resultados
-        if: always()
+        if: always() && steps.decidir.outputs.debe != '0'
         uses: actions/upload-artifact@v4
         with:
-          name: no-limit-${{ matrix.runner }}-${{ matrix.sabor }}-${{ steps.ver.outputs.version }}
+          name: no-limit-${{ matrix.runner }}-${{ matrix.sabor }}-${{ steps.ver.outputs.version }}-i${{ matrix.intento }}
           path: |
             autoprueba
             salida/${{ matrix.dmg }}
           retention-days: 14
           if-no-files-found: ignore
 
-      - name: Publicar beta de Mac (link fijo para probarla)
-        if: github.ref == 'refs/heads/main'
+      - name: Subir el DMG a la beta de Mac (la nota la cambia 'publicar')
+        if: github.ref == 'refs/heads/main' && steps.decidir.outputs.debe != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if ! gh release view mac-beta >/dev/null 2>&1; then
+            # (cuatro trabajos llegan a la vez: si otro ya la creo, se reintenta)
+            for i in 1 2 3 4 5; do
+              gh release create mac-beta --prerelease --title "NO LIMIT para Mac (beta)" \
+                --notes "Instaladores de NO LIMIT para Mac subiendo." --target "$GITHUB_SHA" && break
+              sleep 5
+            done
+          fi
+          subido=0
+          for i in 1 2 3 4 5; do
+            gh release upload mac-beta "salida/$DMG" --clobber && subido=1 && break
+            sleep 5
+          done
+          [ "$subido" = 1 ]
+
+  # Reintentos de los trabajos de arm64. Corren solo si el trabajo normal fallo y el registro dice que fue
+  # la infraestructura de GitHub (capacidad/cancelacion), no un error de codigo. Maximo dos.
+  reintentar1:
+    needs: mac
+    if: always() && (needs.mac.result == 'failure' || needs.mac.result == 'cancelled')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            sabor: general
+            dmg: NO-LIMIT.dmg
+            intento: 1
+          - runner: macos-15
+            arch: arm64
+            sabor: exclusive
+            dmg: NO-LIMIT-EXCLUSIVE.dmg
+            intento: 1
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      MAC_ARCH: ${{ matrix.arch }}
+      DMG: ${{ matrix.dmg }}
+      NL_SABOR: ${{ matrix.sabor }}
+      DIST: dist_${{ matrix.sabor }}
+      WORK: build/temp_${{ matrix.sabor }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+    steps: *pasos_mac
+
+  reintentar2:
+    needs: reintentar1
+    if: always() && (needs.reintentar1.result == 'failure' || needs.reintentar1.result == 'cancelled')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            sabor: general
+            dmg: NO-LIMIT.dmg
+            intento: 2
+          - runner: macos-15
+            arch: arm64
+            sabor: exclusive
+            dmg: NO-LIMIT-EXCLUSIVE.dmg
+            intento: 2
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      MAC_ARCH: ${{ matrix.arch }}
+      DMG: ${{ matrix.dmg }}
+      NL_SABOR: ${{ matrix.sabor }}
+      DIST: dist_${{ matrix.sabor }}
+      WORK: build/temp_${{ matrix.sabor }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+    steps: *pasos_mac
+
+  # La nota de la beta (que es de donde el actualizador de Mac saca la version) solo se cambia cuando los
+  # CUATRO DMG de esta version estan en el release. Si falta o no es la version esperada, se queda la anterior.
+  publicar:
+    needs: [mac, reintentar1, reintentar2]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        id: ver
+        run: python build/preparar.py
+
+      - name: Verificar los cuatro DMG y cambiar la nota
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.ver.outputs.version }}"
+          dmgs="NO-LIMIT.dmg NO-LIMIT-Intel.dmg NO-LIMIT-EXCLUSIVE.dmg NO-LIMIT-EXCLUSIVE-Intel.dmg"
+          assets="$(gh release view mac-beta --json assets -q '.assets[].name' 2>/dev/null || true)"
+          for dmg in $dmgs; do
+            if ! printf '%s\n' "$assets" | grep -qxF "$dmg"; then
+              echo "Falta $dmg: la nota se queda con la version anterior."
+              exit 0
+            fi
+          done
+          carpeta="$(mktemp -d)"
+          for dmg in $dmgs; do
+            gh release download mac-beta --pattern "$dmg" --dir "$carpeta" --clobber
+            mnt="$(mktemp -d)"
+            if ! hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$carpeta/$dmg" >/dev/null; then
+              echo "No abrio $dmg: la nota se queda con la version anterior."
+              exit 0
+            fi
+            app="$(find "$mnt" -maxdepth 1 -name '*.app' -print -quit)"
+            adentro="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || true)"
+            hdiutil detach "$mnt" -force >/dev/null 2>&1 || true
+            if [ "$adentro" != "$version" ]; then
+              echo "$dmg trae '$adentro', no '$version': la nota se queda con la version anterior."
+              exit 0
+            fi
+          done
           notas="$RUNNER_TEMP/notas.md"
           {
-            echo "**NO LIMIT ${{ steps.ver.outputs.version }} para Mac (beta)**"
+            echo "**NO LIMIT $version para Mac (beta)**"
             echo
             echo "Descarga según tu chip. Versión **general** (Básico, Pro, Premium): \`NO-LIMIT.dmg\` (chip Apple) o \`NO-LIMIT-Intel.dmg\` (Intel). Versión **EXCLUSIVE**: \`NO-LIMIT-EXCLUSIVE.dmg\` (chip Apple) o \`NO-LIMIT-EXCLUSIVE-Intel.dmg\` (Intel)."
             echo
@@ -155,15 +346,7 @@ jobs:
             echo
             echo "Armada desde ${GITHUB_SHA::7} el $(date -u '+%Y-%m-%d %H:%M') UTC."
           } > "$notas"
-          if ! gh release view mac-beta >/dev/null 2>&1; then
-            # (cuatro trabajos llegan a la vez: si otro ya la creo, se reintenta)
-            for i in 1 2 3 4 5; do
-              gh release create mac-beta --prerelease --title "NO LIMIT para Mac (beta)" --notes-file "$notas" --target "$GITHUB_SHA" && break
-              sleep 5
-            done
-          fi
           for i in 1 2 3 4 5; do
-            gh release upload mac-beta "salida/$DMG" --clobber && break
+            gh release edit mac-beta --prerelease --notes-file "$notas" && break
             sleep 5
           done
-          gh release edit mac-beta --prerelease --notes-file "$notas"
