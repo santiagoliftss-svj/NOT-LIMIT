@@ -1,0 +1,61 @@
+2026-12-12 04:45:23,441 INFO activado con claude-haiku-5-5
+2026-12-12 04:45:24,641 INFO ventana escondida
+2026-12-12 04:45:31,754 INFO ax: 0 controles en 2 nodos (0.00s)
+2026-12-12 04:45:35,979 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=4.3s ia=0.0s region=(0, 0, 1024, 768) tipo=opcion/otra complejo=True cajas=16 campos=12 controles=0 pasos=1 salida={"tipo": "opcion", "ids": [6]}
+2026-12-12 04:45:37,005 INFO EXCLUSIVE hecho={'clic': 1, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=5.4s
+2026-12-12 04:45:40,042 INFO ax: 1 controles en 4 nodos (0.00s)
+2026-12-12 04:45:44,583 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=4.5s ia=0.0s region=(0, 0, 1024, 768) tipo=abierta/abierta complejo=True cajas=6 campos=6 controles=1 pasos=1 salida={"tipo": "abierta", "respuestas": [{"campo": "C0", "texto": "Cuatro, se\u00f1or \u00bfs\u00ed?"}]}
+2026-12-12 04:45:48,080 INFO EXCLUSIVE hecho={'clic': 0, 'escribir': 1, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=8.1s
+2026-12-12 04:45:50,834 INFO ax: 4 controles en 7 nodos (0.00s)
+2026-12-12 04:45:51,995 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=1.2s ia=0.0s region=(0, 0, 1024, 614) tipo=opcion_multiple/opcion_multiple complejo=False cajas=9 campos=1 controles=4 pasos=2 salida={"tipo": "opcion_multiple", "respuesta": "Rojo | Azul", "acciones": [{"hacer": "clic", "en": 5, "texto": "Rojo"}, {"hacer": "clic", "en": 7, "texto": "Azul"}]}
+2026-12-12 04:45:53,390 INFO EXCLUSIVE hecho={'clic': 2, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=2.6s
+2026-12-12 04:45:56,039 INFO ax: 1 controles en 4 nodos (0.00s)
+2026-12-12 04:45:57,385 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=1.4s ia=0.0s region=(0, 0, 1024, 614) tipo=desplegable/desplegable complejo=False cajas=5 campos=2 controles=1 pasos=1 salida={"tipo": "desplegable", "respuesta": "Mitocondria", "acciones": [{"hacer": "elegir", "en": 4, "opcion": "Mitocondria"}]}
+2026-12-12 04:46:03,113 INFO EXCLUSIVE hecho={'clic': 0, 'escribir': 0, 'elegir': 1, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=7.1s
+2026-12-12 04:46:06,083 INFO ax: 0 controles en 2 nodos (0.00s)
+2026-12-12 04:46:09,390 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=3.3s ia=0.0s region=(0, 0, 1024, 612) tipo=arrastrar/arrastrar complejo=True cajas=6 campos=3 controles=0 pasos=1 salida={"tipo": "arrastrar", "acciones": [{"hacer": "arrastrar", "desde": 4, "hasta": 5}]}
+2026-12-12 04:46:14,375 INFO EXCLUSIVE hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 1, 'ordenar': 0} fallas=[] total=8.3s
+2026-12-12 04:46:17,169 INFO ax: 0 controles en 3 nodos (0.00s)
+2026-12-12 04:46:18,406 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=1.2s ia=0.0s region=(0, 0, 1024, 614) tipo=abierta/abierta complejo=False cajas=6 campos=2 controles=0 pasos=1 salida={"tipo": "abierta", "respuesta": "Cervantes", "acciones": [{"hacer": "clic", "en": 5}, {"hacer": "escribir", "en": {"x": 210, "y": 226}, "texto": "zzz"}]}
+2026-12-12 04:46:20,397 INFO EXCLUSIVE hecho={'clic': 0, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=['no se confirmo que ahi haya un campo: no escribi nada'] total=3.3s
+2026-12-12 04:46:23,346 INFO ax: 1 controles en 4 nodos (0.00s)
+2026-12-12 04:46:25,077 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=1.8s ia=0.0s region=(0, 0, 1024, 614) tipo=abierta/abierta complejo=False cajas=4 campos=2 controles=1 pasos=1 salida={"tipo": "abierta", "respuesta": "Roma", "acciones": [{"hacer": "escribir", "en": "A0", "texto": "Roma"}]}
+2026-12-12 04:46:26,448 INFO EXCLUSIVE hecho={'clic': 0, 'escribir': 1, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=3.1s
+2026-12-12 04:46:30,647 INFO ax: 0 controles en 3 nodos (0.00s)
+2026-12-12 04:46:34,394 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=3.8s ia=0.0s region=(0, 0, 1024, 748) tipo=graficar/graficar complejo=True cajas=25 campos=4 controles=0 pasos=2 salida={"tipo": "graficar", "respuesta": "y = 2x + 2", "acciones": [{"hacer": "clic", "en": {"gx": 0, "gy": 2}}, {"hacer": "clic", "en": {"gx": -1, "gy": 0}}]}
+2026-12-12 04:46:36,234 INFO EXCLUSIVE hecho={'clic': 2, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=5.6s
+2026-12-12 04:46:37,754 INFO ax: 3 controles en 6 nodos (0.00s)
+2026-12-12 04:46:41,127 INFO detenido
+2026-12-12 04:46:46,632 INFO navegador: menus: abrir la pagina
+2026-12-12 04:46:48,222 INFO navegador: menus: buscar la pagina en la pantalla
+2026-12-12 04:46:48,316 INFO navegador: menus: traer el navegador al frente
+2026-12-12 04:46:48,956 INFO navegador: menus: Ctrl / Option + clic
+2026-12-12 04:46:49,603 INFO ax: 3 controles en 15 nodos (0.02s)
+2026-12-12 04:46:50,390 INFO navegador: menus: NO LIMIT contestando
+2026-12-12 04:46:50,886 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=1.3s ia=0.0s region=(0, 2, 994, 326) tipo=desplegable/desplegable complejo=False cajas=18 campos=3 controles=3 pasos=3 salida={"tipo": "desplegable", "respuesta": "Democracia ateniense y filosof\u00eda cl\u00e1sica | Sistema de caminos Qhapaq \u00d1an en los Andes | Construcci\u00f3n de acueductos y derecho romano", "acciones": [{"hacer": "elegir", "en": 16, "opcion": "Democracia ateniense y filosof\u00eda cl\u00e1sica"}, {"hacer": "elegir", "en": 17, "opcion": "Sistema de caminos Qhapaq \u00d1an en los Andes"}, {"hacer": "elegir", "en": 15, "opcion": "Construcci\u00f3n de acueductos y derecho romano"}]}
+2026-12-12 04:47:05,127 INFO EXCLUSIVE hecho={'clic': 0, 'escribir': 0, 'elegir': 3, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=15.6s
+2026-12-12 04:47:06,621 INFO navegador: menus: ver que quedo
+2026-12-12 04:47:06,622 INFO navegador: menus: guardar las fotos
+2026-12-12 04:47:06,719 INFO navegador: menus: listo
+2026-12-12 04:47:06,725 INFO navegador: casillas: abrir la pagina
+2026-12-12 04:47:08,304 INFO navegador: casillas: buscar la pagina en la pantalla
+2026-12-12 04:47:08,368 INFO navegador: casillas: traer el navegador al frente
+2026-12-12 04:47:08,990 INFO navegador: casillas: Ctrl / Option + clic
+2026-12-12 04:47:09,596 INFO ax: 3 controles en 37 nodos (0.03s)
+2026-12-12 04:47:10,379 INFO navegador: casillas: NO LIMIT contestando
+2026-12-12 04:47:11,948 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=2.4s ia=0.0s region=(0, 2, 994, 446) tipo=opcion_multiple/opcion_multiple complejo=False cajas=13 campos=4 controles=3 pasos=3 salida={"tipo": "opcion_multiple", "respuesta": "1, 3 y 4", "acciones": [{"hacer": "clic", "en": 9, "texto": "Sus ra\u00edces o ceros son x = 1 y x = 3."}, {"hacer": "clic", "en": 11, "texto": "Su v\u00e9rtice se encuentra en x = 2."}, {"hacer": "clic", "en": 12, "texto": "Interseca al eje y en el punto (0, 3)."}]}
+2026-12-12 04:47:14,305 INFO EXCLUSIVE hecho={'clic': 3, 'escribir': 0, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=4.8s
+2026-12-12 04:47:15,790 INFO navegador: casillas: ver que quedo
+2026-12-12 04:47:15,790 INFO navegador: casillas: guardar las fotos
+2026-12-12 04:47:15,865 INFO navegador: casillas: listo
+2026-12-12 04:47:15,866 INFO navegador: completar: abrir la pagina
+2026-12-12 04:47:17,268 INFO navegador: completar: buscar la pagina en la pantalla
+2026-12-12 04:47:17,339 INFO navegador: completar: traer el navegador al frente
+2026-12-12 04:47:17,962 INFO navegador: completar: Ctrl / Option + clic
+2026-12-12 04:47:18,603 INFO ax: 4 controles en 24 nodos (0.01s)
+2026-12-12 04:47:19,383 INFO navegador: completar: NO LIMIT contestando
+2026-12-12 04:47:20,882 INFO EXCLUSIVE modelo=claude-haiku-5-5 ubicar=2.3s ia=0.0s region=(0, 2, 994, 320) tipo=completar/completar complejo=False cajas=15 campos=1 controles=4 pasos=1 salida={"tipo": "completar", "respuesta": "imprenta de tipos m\u00f3viles", "acciones": [{"hacer": "escribir", "en": "A0", "texto": "imprenta de tipos m\u00f3viles"}]}
+2026-12-12 04:47:23,459 INFO EXCLUSIVE hecho={'clic': 0, 'escribir': 1, 'elegir': 0, 'arrastrar': 0, 'ordenar': 0} fallas=[] total=4.9s
+2026-12-12 04:47:24,894 INFO navegador: completar: ver que quedo
+2026-12-12 04:47:24,895 INFO navegador: completar: guardar las fotos
+2026-12-12 04:47:25,014 INFO navegador: completar: listo
