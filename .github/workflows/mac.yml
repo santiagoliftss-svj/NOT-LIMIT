@@ -133,6 +133,8 @@ jobs:
       - name: Tesseract (OCR) sin Homebrew
         if: steps.decidir.outputs.debe != '0'
         timeout-minutes: 12          # si Homebrew se vuelve a colgar, corta rapido en vez de comerse 90 min
+        env:
+          GH_TOKEN: ${{ github.token }}   # Intel: baja el tesseract ya empacado del DMG de mac-beta
         run: python build/empacar_tesseract_mac.py preparar
 
       - name: Pruebas

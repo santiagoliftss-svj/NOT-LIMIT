@@ -75,9 +75,47 @@ def resolver(ref, desde, programa):
     return os.path.realpath(ref)
 
 
+def desde_dmg_publicado():
+    """Copia Contents/Resources/tesseract del DMG Intel de mac-beta a DEST. True si funciono."""
+    import tempfile
+    dmg = os.environ.get("DMG") or "NO-LIMIT-Intel.dmg"
+    tmp = tempfile.mkdtemp(prefix="tess_dmg_")
+    punto = os.path.join(tmp, "montaje")
+    try:
+        correr("gh", "release", "download", "mac-beta", "-p", dmg, "-D", tmp, "--clobber", timeout=300)
+        os.makedirs(punto)
+        correr("hdiutil", "attach", "-nobrowse", "-readonly", "-noverify",
+               "-mountpoint", punto, os.path.join(tmp, dmg), timeout=120)
+        try:
+            origen = os.path.join(punto, "NO LIMIT.app", "Contents", "Resources", "tesseract")
+            if not os.path.isfile(os.path.join(origen, "tesseract")):
+                print(f"+ {dmg} no trae tesseract adentro", flush=True)
+                return False
+            if os.path.isdir(DEST):
+                shutil.rmtree(DEST)
+            shutil.copytree(origen, DEST, symlinks=True)
+        finally:
+            subprocess.run(["hdiutil", "detach", punto, "-force"], capture_output=True)
+        print(correr(os.path.join(DEST, "tesseract"), "--version", timeout=60) or "", flush=True)
+        print(f"+ tesseract Intel tomado de {dmg} (mac-beta)", flush=True)
+        return True
+    except Exception as e:                # si algo falla se intenta Homebrew como antes
+        print(f"+ no se pudo reutilizar tesseract de {dmg}: {e}", flush=True)
+        return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def preparar():
     # (por si se corre a mano: que Homebrew no se ponga a actualizarse antes de instalar)
     os.environ.setdefault("HOMEBREW_NO_AUTO_UPDATE", "1")
+    if os.environ.get("MAC_ARCH") == "x86_64" and subprocess.run(
+            ["brew", "list", "tesseract"], capture_output=True).returncode != 0:
+        # Homebrew ya no publica bottle de tesseract para Mac Intel (solo arm64 y Linux), y
+        # compilarlo desde cero tarda horas. Se reutiliza el tesseract ya empacado (con sus
+        # librerias reubicadas) del DMG Intel publicado en mac-beta.
+        if desde_dmg_publicado():
+            return
     for formula in ("tesseract",):
         if subprocess.run(["brew", "list", formula], capture_output=True).returncode != 0:
             # El bottle baja en segundos. En el runner Intel de macOS 15 se quedo 12 minutos esperando

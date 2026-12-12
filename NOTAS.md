@@ -10,6 +10,7 @@
   - Numérica: OCR **0.30 s → 0.18 s**; total local **1.19 s → 1.10 s**.
   - El total local incluye captura, OCR, preparar imagen, planear y mostrar la respuesta (los clics/teclas con sus esperas reales). Queda **debajo de 1.2 s** en los tres escenarios; las dos llamadas de IA se suman aparte (no se pudieron medir aquí sin una IA válida).
 - **Se reusa la conexión a la IA en Mac EXCLUSIVE.** La conexión TLS queda abierta entre la llamada de ubicar y la de contestar; el handshake medido en esta Mac cuesta **50–110 ms**, que antes se pagaba en cada llamada (urllib abría una conexión nueva). En Mac no hay `curl_cffi`, así que este camino es el que usa la ruta enfocada.
+- **Build de Mac Intel otra vez armando:** Homebrew dejó de publicar el bottle de `tesseract` para Mac Intel (solo arm64 y Linux) y compilarlo desde cero tarda horas. Ahora, en Intel, el build reutiliza el `tesseract` ya empacado (programa + librerías + tessdata) del DMG Intel publicado en `mac-beta`; si eso falla, intenta Homebrew como antes. Chip Apple no cambia.
 - El sabor **general** (Básico, Pro y Premium) y **Windows** quedan **idénticos**: todos los cambios de velocidad están detrás de `sabor.es_exclusive()` y `sys.platform == "darwin"`.
 - Pruebas: **302/302** con `NL_SABOR=general` y **302/302** con `NL_SABOR=exclusive`.
 
