@@ -31,17 +31,69 @@ def _escalar_cajas(lista, factor):
     """Copia las cajas/campos/controles escalando 'caja', 'cx' y 'cy' (para OCR en una copia reducida).
 
     Los controles de accesibilidad (menu, casilla, circulo...) solo traen 'caja': 'cx' y 'cy' se
-    escalan cuando existen, para no reventar con KeyError 'cx' en la copia reducida de Mac EXCLUSIVE."""
+    escalan cuando existen, para no reventar con KeyError 'cx' en la copia reducida de Mac EXCLUSIVE.
+    Tambien escala los rectangulos 'marco' (x, y, ancho, alto) y las 'palabras' de cada caja OCR si
+    vienen, para que el OCR reducido y el resultado a pixeles reales usen las mismas coordenadas."""
     salida = []
     for c in lista:
         d = dict(c)
-        x0, y0, x1, y1 = d["caja"]
-        d["caja"] = (x0 * factor, y0 * factor, x1 * factor, y1 * factor)
+        caja = d.get("caja")
+        if caja is not None:
+            x0, y0, x1, y1 = caja
+            d["caja"] = (x0 * factor, y0 * factor, x1 * factor, y1 * factor)
+        elif d.get("marco") is not None:
+            x, y, w, h = d["marco"]
+            d["marco"] = (x * factor, y * factor, w * factor, h * factor)
         for clave in ("cx", "cy"):
-            if clave in d:
+            if d.get(clave) is not None:
                 d[clave] = d[clave] * factor
+        palabras = d.get("palabras")
+        if palabras:
+            d["palabras"] = [(t, x * factor, y * factor, w * factor, h * factor)
+                             for (t, x, y, w, h) in palabras]
         salida.append(d)
     return salida
+
+
+def _completar_estructuras(lista):
+    """Copia cajas/campos/controles asegurando 'caja', 'cx' y 'cy' en todos (Mac EXCLUSIVE).
+
+    En la ruta de Mac las cajas del OCR traen 'caja', 'cx' y 'cy', pero los controles de la
+    accesibilidad solo traen 'caja' (o 'marco' de x, y, ancho, alto): se completan los centros para
+    que cualquier acceso a c['cx'] / c['cy'] aguas abajo nunca lance KeyError 'cx'."""
+    salida = []
+    for c in lista or ():
+        if not isinstance(c, dict):
+            salida.append(c)
+            continue
+        d = dict(c)
+        caja = d.get("caja")
+        if caja is None and d.get("marco") is not None:
+            x, y, w, h = d["marco"]
+            caja = (min(x, x + w), min(y, y + h), max(x, x + w), max(y, y + h))
+        if caja is not None:
+            x0, y0, x1, y1 = caja
+            if x1 < x0:
+                x0, x1 = x1, x0
+            if y1 < y0:
+                y0, y1 = y1, y0
+            d["caja"] = (x0, y0, x1, y1)
+        if d.get("caja") is not None:
+            x0, y0, x1, y1 = d["caja"]
+            if d.get("cx") is None:
+                d["cx"] = (x0 + x1) / 2
+            if d.get("cy") is None:
+                d["cy"] = (y0 + y1) / 2
+        salida.append(d)
+    return salida
+
+
+def _lectura_pobre(cajas, campos):
+    """True si la copia reducida del OCR no dejo texto util (para releer a resolucion real en Mac)."""
+    if not cajas:
+        return True
+    letras = sum(sum(ch.isalnum() for ch in str(c.get("texto") or "")) for c in cajas)
+    return letras < 8 and not campos
 
 
 def configurar_registro():
@@ -408,6 +460,8 @@ class Bot:
         recorte = img.crop(region)
         cpx, cpy = px - region[0], py - region[1]
         controles = self._controles(left, top, region, (left + px, top + py))
+        if plataforma.MAC and sabor.es_exclusive():
+            controles = _completar_estructuras(controles)
         # (Mac EXCLUSIVE) el OCR sobre la captura Retina completa es la etapa local mas lenta. Se lee una
         # copia reducida (misma precision: el texto ya viene a 2x) y las cajas se devuelven a pixeles
         # reales, asi el recorte, la imagen para la IA y el plan no cambian.
@@ -425,6 +479,13 @@ class Bot:
         cajas, campos = cerebro.leer(recorte_ocr, cpx_ocr, cpy_ocr, zoom_ocr, self.ocr, controles_ocr)
         if escala_ocr != 1.0:
             cajas, campos = _escalar_cajas(cajas, 1.0 / escala_ocr), _escalar_cajas(campos, 1.0 / escala_ocr)
+        if plataforma.MAC and sabor.es_exclusive():
+            if escala_ocr != 1.0 and _lectura_pobre(cajas, campos):
+                # la copia reducida dejo la lectura vacia o incompleta (Canvas con texto chico o
+                # recortes muy anchos): se relee la region a resolucion real, sin cambiar el resto.
+                cajas, campos = cerebro.leer(recorte, cpx, cpy, zoom, self.ocr, controles)
+            cajas, campos = _completar_estructuras(cajas), _completar_estructuras(campos)
+            controles = _completar_estructuras(controles)
         tipo = cerebro.tipo_canonico(ub.tipo)
         complejo = self._complejo_exclusive(ub)
         plano = cerebro.plano_de(recorte, cajas, zoom, self.ocr) if complejo else None
@@ -641,7 +702,20 @@ class Bot:
         lista = self._accesibilidad("controles_en", x0, y0, w, h, punto) or []
         out = []
         for c in lista:
-            a, b, cc, d = c["caja"]
+            if not isinstance(c, dict):
+                continue
+            caja0 = c.get("caja")
+            if caja0 is None and plataforma.MAC and sabor.es_exclusive():
+                m = c.get("marco")
+                if m is not None:
+                    x, y, ww, hh = m
+                    caja0 = (x, y, x + ww, y + hh)
+            if caja0 is None:
+                continue
+            try:
+                a, b, cc, d = caja0
+            except (TypeError, ValueError):
+                continue
             caja = (max(0.0, a - x0), max(0.0, b - y0), min(float(w), cc - x0), min(float(h), d - y0))
             if caja[2] - caja[0] < 3 or caja[3] - caja[1] < 3:
                 continue

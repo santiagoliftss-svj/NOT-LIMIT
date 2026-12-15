@@ -10,6 +10,7 @@ Todo en puntos de pantalla (los mismos que usa Quartz). Si algo falla, se devuel
 
 import logging
 import re
+import sys
 import time
 
 try:
@@ -18,6 +19,15 @@ except Exception:            # (Linux en pruebas)
     AX = None
 
 log = logging.getLogger("clw.ax")
+
+
+def _exclusive():
+    """True solo en el sabor EXCLUSIVE de Mac (las mejoras de tolerancia no tocan al general)."""
+    try:
+        from .. import sabor
+        return sys.platform == "darwin" and sabor.es_exclusive()
+    except Exception:
+        return False
 
 TIEMPO = 0.6                  # segundos maximo por cada pregunta a otra app (si la app esta trabada no nos traba)
 EDITABLES = {"AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"}
@@ -277,6 +287,14 @@ def controles(zona, punto=None, limite_nodos=4000, limite_seg=1.6):
     x, y, w, h = zona
     punto = punto or (x + w / 2, y + h / 2)
     el = elemento_en(*punto)
+    if el is None and _exclusive():
+        # (Mac EXCLUSIVE) el arbol de Chromium/CEF puede tardar unos milisegundos en existir tras
+        # prenderlo: se reintenta una vez, igual que pagina(), para no perder los controles reales.
+        try:
+            preparar(*punto)
+        except Exception:
+            pass
+        el = elemento_en(*punto)
     if el is None:
         return []
     raiz = _con_tiempo(_ventana_de(el))
@@ -428,7 +446,7 @@ def _recorrer_pagina(raiz, zona, limite_nodos, limite_seg):
     return textos, _unicos_controles(controles), imagenes, vistos
 
 
-def pagina(zona, punto=None, limite_nodos=6000, limite_seg=2.0):
+def pagina(zona, punto=None, limite_nodos=None, limite_seg=None):
     """Lo que la pagina dice y donde, sin mirar los pixeles (Canvas dentro de LockDown Browser).
 
     Devuelve {'lineas', 'controles', 'imagenes'} con las mismas formas que uia.pagina en Windows, en
@@ -436,6 +454,10 @@ def pagina(zona, punto=None, limite_nodos=6000, limite_seg=2.0):
     llevan su texto alternativo (las formulas de Canvas suelen ser imagenes con descripcion)."""
     if AX is None:
         return None
+    if limite_nodos is None:
+        limite_nodos = 9000 if _exclusive() else 6000
+    if limite_seg is None:
+        limite_seg = 2.5 if _exclusive() else 2.0
     x, y, w, h = zona
     punto = punto or (x + w / 2, y + h / 2)
     textos, controles, imagenes, vistos = [], [], [], 0
@@ -467,8 +489,8 @@ def pagina(zona, punto=None, limite_nodos=6000, limite_seg=2.0):
 
 # ---------------------------------------------------------------- encabezado de la pregunta de Canvas
 
-_PREGUNTA_CANVAS = re.compile(r"\b(?:question|pregunta)\s*\d+\b", re.I)
-_PUNTOS_CANVAS = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:pts?|ptos?|points?|puntos?)\b", re.I)
+_PREGUNTA_CANVAS = re.compile(r"\b(?:question|pregunta)\s*(?:n\s*[°º.]*\s*|#\s*)?\d+\b", re.I)
+_PUNTOS_CANVAS = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:pts?|ptos?|ptje\.?|points?|puntos?)\b", re.I)
 MARGEN_ENCABEZADO = 24        # la franja gris es corta; este margen cubre su relleno (arriba y abajo)
 
 
@@ -477,15 +499,22 @@ def _en_la_franja(caja, y):
 
 
 def _es_encabezado(lineas, y, izquierda, derecha):
-    """True si en esos renglones hay un encabezado de pregunta de Canvas ('Question N' + 'N pts'),
-    con la misma regla que en Windows (uia._es_encabezado)."""
+    """True si en esos renglones hay un encabezado de pregunta de Canvas ('Question N' / 'Pregunta N'
+    + 'N pts' / 'N puntos'), con la misma regla que en Windows (uia._es_encabezado)."""
     preguntas = [l for l in lineas if _PREGUNTA_CANVAS.search(l["texto"])]
     puntos = [l for l in lineas if _PUNTOS_CANVAS.search(l["texto"])]
     for a in preguntas:
         for b in puntos:
-            # misma franja (la etiqueta a la izquierda y los puntos a la derecha, o todo en un renglon)
+            # misma franja (la etiqueta a la izquierda y los puntos a la derecha, o todo en un renglon).
+            # En Mac se tolera que los dos renglones queden un poco desplazados en vertical (fuentes
+            # distintas o Retina/escales): siguen siendo el mismo encabezado si ambos caen en la franja.
+            ha = max(1.0, a["caja"][3] - a["caja"][1])
+            hb = max(1.0, b["caja"][3] - b["caja"][1])
+            juntos = (min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1])
+                      >= -0.35 * min(ha, hb))
             if (_en_la_franja(a["caja"], y) and _en_la_franja(b["caja"], y)
-                    and min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1]) > 0):
+                    and (juntos if _exclusive() else
+                         min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1]) > 0)):
                 return True
     # New Quizzes: el encabezado puede traer solo los puntos, a la derecha de la pregunta
     mitad = (izquierda + derecha) / 2.0
@@ -502,12 +531,22 @@ def encabezado_pregunta_canvas(x, y):
     if el is None:
         return False
     marco = _marco(_ventana_de(el))
+    if marco is None and _exclusive():
+        # (Mac EXCLUSIVE) si la ventana no expone su marco por AX, se usa la pantalla en ese punto
+        try:
+            from . import entrada as _entrada
+            (bx, by, bw, bh), _s = _entrada.pantalla_en(x, y)
+            marco = (bx, by, bw, bh)
+        except Exception:
+            marco = None
     if marco is None:
         return False
     izquierda, _arriba, ancho, _alto = marco
     if ancho <= 0:
         return False
-    datos = pagina((izquierda, y - 40, ancho, 80), (x, y), limite_nodos=3000, limite_seg=1.2)
+    lim_n = 4500 if _exclusive() else 3000
+    lim_s = 1.5 if _exclusive() else 1.2
+    datos = pagina((izquierda, y - 40, ancho, 80), (x, y), limite_nodos=lim_n, limite_seg=lim_s)
     if not datos:
         return False
     lineas = datos.get("lineas") or []

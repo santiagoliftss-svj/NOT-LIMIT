@@ -415,9 +415,22 @@ def controles_en(left, top, w, h, punto=None):
         pp = (punto[0] / s, punto[1] / s) if punto else None
         out = []
         for c in ax.controles(pts, pp):
-            x, y, ww, hh = c.pop("marco")
-            c["caja"] = (x * s, y * s, (x + ww) * s, (y + hh) * s)
-            out.append(c)
+            try:
+                d = dict(c)
+                marco = d.pop("marco", None)
+                if marco is not None:
+                    x, y, ww, hh = marco
+                    caja = (x * s, y * s, (x + ww) * s, (y + hh) * s)
+                else:
+                    caja0 = d.get("caja")
+                    if caja0 is None:
+                        continue
+                    x0, y0, x1, y1 = caja0
+                    caja = (x0 * s, y0 * s, x1 * s, y1 * s)
+                d["caja"] = caja
+                out.append(d)
+            except Exception:
+                continue                      # un control mal formado no tira los demas
         return out
     except Exception:
         return []

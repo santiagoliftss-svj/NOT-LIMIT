@@ -20,7 +20,7 @@ import time
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from . import motor
+from . import motor, plataforma, sabor
 
 REGLA = 26                     # margen con las reglas de coordenadas (arriba y a la izquierda)
 MAX_ACCIONES = 40
@@ -489,14 +489,14 @@ def texto_cajas(cajas, campos, s, tam, puntero=None, controles=()):
     if cajas:
         filas.append("Cajas de texto (id | centro x,y | texto). Las cortas llevan su id dibujado en azul a su izquierda:")
         for i, c in enumerate(cajas):
-            filas.append(f"[{i}] ({int(c['cx'] * s)},{int(c['cy'] * s)}) {c['texto']}")
+            filas.append(f"[{i}] ({int(motor._cx(c) * s)},{int(motor._cy(c) * s)}) {c['texto']}")
     else:
         filas.append("No se detectaron cajas de texto: usa puntos x,y.")
     if campos:
         filas.append("Campos para escribir detectados por su forma (id | centro x,y | ancho x alto), marcados en morado:")
         for i, c in enumerate(campos):
             x0, y0, x1, y1 = c["caja"]
-            filas.append(f"[C{i}] ({int(c['cx'] * s)},{int(c['cy'] * s)}) {int((x1 - x0) * s)}x{int((y1 - y0) * s)}")
+            filas.append(f"[C{i}] ({int(motor._cx(c) * s)},{int(motor._cy(c) * s)}) {int((x1 - x0) * s)}x{int((y1 - y0) * s)}")
     else:
         filas.append("No se detectaron campos para escribir por su forma.")
     if controles:
@@ -787,11 +787,11 @@ def ejes(cajas):
     # eje x: numeros en un mismo renglon, crecen a la derecha
     mejor = None
     for v0, c0 in nums:
-        fila = [(v, c) for v, c in nums if abs(c["cy"] - c0["cy"]) <= 7]
+        fila = [(v, c) for v, c in nums if abs(motor._cy(c) - motor._cy(c0)) <= 7]
         if len(fila) >= 3 and (mejor is None or len(fila) > len(mejor)):
             mejor = fila
     if mejor:
-        out["x"] = _ajuste([(v, c["cx"]) for v, c in mejor])
+        out["x"] = _ajuste([(v, motor._cx(c)) for v, c in mejor])
         if out["x"] and out["x"][0] <= 0:
             out["x"] = None
     # eje y: numeros en una misma columna (alineados a la derecha), crecen hacia arriba
@@ -801,7 +801,7 @@ def ejes(cajas):
         if len(col) >= 3 and (mejor is None or len(col) > len(mejor)):
             mejor = col
     if mejor:
-        out["y"] = _ajuste([(v, c["cy"]) for v, c in mejor])
+        out["y"] = _ajuste([(v, motor._cy(c)) for v, c in mejor])
         if out["y"] and out["y"][0] >= 0:
             out["y"] = None
     return out
@@ -874,7 +874,7 @@ def resolver(obj, cajas, campos, s, W, H, plano=None, controles=()):
         if mc:
             i = int(mc.group(1))
             if 0 <= i < len(campos):
-                return campos[i]["cx"], campos[i]["cy"], None, i, None
+                return motor._cx(campos[i]), motor._cy(campos[i]), None, i, None
             return None
         ma = re.fullmatch(r"\s*[Aa]\s*(\d+)\s*", obj)
         if ma:
@@ -894,7 +894,7 @@ def resolver(obj, cajas, campos, s, W, H, plano=None, controles=()):
             f, c = int(f), int(c)
             if not (0 <= f < len(cajas) and 0 <= c < len(cajas)):
                 return None
-            return cajas[c]["cx"], cajas[f]["cy"], None, None, None
+            return motor._cx(cajas[c]), motor._cy(cajas[f]), None, None, None
         x, y = motor._numero(obj.get("x")), motor._numero(obj.get("y"))
         gx, gy = motor._numero(obj.get("gx")), motor._numero(obj.get("gy"))
         if (gx is not None or gy is not None) and s > 0:
@@ -917,7 +917,7 @@ def resolver(obj, cajas, campos, s, W, H, plano=None, controles=()):
     if n is not None and float(n).is_integer():
         i = int(n)
         if 0 <= i < len(cajas):
-            return cajas[i]["cx"], cajas[i]["cy"], i, None, None
+            return motor._cx(cajas[i]), motor._cy(cajas[i]), i, None, None
     return None
 
 
@@ -1005,6 +1005,8 @@ def _otro_menu(x, y, i, ic, cajas, controles, usados):
         if not _es_menu_texto(c.get("texto")):
             continue
         cx, cy = c.get("cx"), c.get("cy")
+        if (cx is None or cy is None) and plataforma.MAC and sabor.es_exclusive():
+            cx, cy = motor._cx(c), motor._cy(c)
         if cx is None or _clave_punto(cx, cy) in usados:
             continue
         cand.append((cy, cx, cx, cy, k, None))
@@ -1119,7 +1121,7 @@ def _con_texto(caja, cajas, controles=(), pagina=None):
         return bool(str(controles[pagina].get("valor") or "").strip())
     angosta = caja is not None and (caja[2] - caja[0]) < 1.2 * (caja[3] - caja[1])
     for c in cajas:
-        if motor._dentro(c["cx"], c["cy"], caja) and motor._norm(c["texto"]):
+        if motor._dentro(motor._cx(c), motor._cy(c), caja) and motor._norm(c["texto"]):
             if angosta and len(re.sub(r"[^0-9A-Za-z]", "", c["texto"])) < 2:
                 continue                 # una cajita vacia: el OCR lee su orilla como "U", "|" o "[" (no es texto)
             return True                  # (tambien texto gris: en algunas paginas es texto de verdad y hay que quitarlo)
@@ -1129,7 +1131,7 @@ def _con_texto(caja, cajas, controles=(), pagina=None):
 def _solo_ayuda(caja, cajas):
     """True si lo unico que se ve en el campo es el texto gris de ayuda ('Escribe tu respuesta', 'Tu respuesta',
     'Type your answer'): ese se quita solo al escribir, asi que no hace falta seleccionarlo antes."""
-    dentro = [c for c in cajas if caja is not None and motor._dentro(c["cx"], c["cy"], caja) and motor._norm(c["texto"])]
+    dentro = [c for c in cajas if caja is not None and motor._dentro(motor._cx(c), motor._cy(c), caja) and motor._norm(c["texto"])]
     return bool(dentro) and all(len(motor._norm(c["texto"]).split()) <= 5 and _AYUDA.search(motor._norm(c["texto"]))
                                 for c in dentro)
 
@@ -1230,7 +1232,7 @@ def _con_su_renglon(i, cajas):
     alto = max(8.0, c["caja"][3] - c["caja"][1])
     textos, der = [c["texto"]], c["caja"][2]
     for o in sorted(cajas, key=lambda o: o["caja"][0]):
-        if o is c or o["caja"][0] < der - 2 or o["cx"] <= c["cx"] or abs(o["cy"] - c["cy"]) > 0.7 * alto:
+        if o is c or o["caja"][0] < der - 2 or motor._cx(o) <= motor._cx(c) or abs(motor._cy(o) - motor._cy(c)) > 0.7 * alto:
             continue
         if o["caja"][0] - der > 1.6 * alto:
             break
@@ -1323,7 +1325,7 @@ def _corregir_id(i, texto, cajas):
                 mejor = max(con_variable)
         if mejor >= 0.7 and mejor - actual >= 0.2:
             empatados = [j for p, j in puntos if p >= mejor - 0.03]
-            return min(empatados, key=lambda j: math.hypot(cajas[j]["cx"] - cajas[i]["cx"], cajas[j]["cy"] - cajas[i]["cy"]))
+            return min(empatados, key=lambda j: math.hypot(motor._cx(cajas[j]) - motor._cx(cajas[i]), motor._cy(cajas[j]) - motor._cy(cajas[i])))
         return i
     actual = _parecido_caja(texto, cajas[i]["texto"])
     if actual >= 0.6:
@@ -1332,7 +1334,7 @@ def _corregir_id(i, texto, cajas):
     mejor = max(p for p, _ in puntajes)
     if mejor >= 0.75 and mejor - actual >= 0.25:
         empatados = [j for p, j in puntajes if p >= mejor - 0.05]
-        return min(empatados, key=lambda j: math.hypot(cajas[j]["cx"] - cajas[i]["cx"], cajas[j]["cy"] - cajas[i]["cy"]))
+        return min(empatados, key=lambda j: math.hypot(motor._cx(cajas[j]) - motor._cx(cajas[i]), motor._cy(cajas[j]) - motor._cy(cajas[i])))
     return i
 
 
@@ -1572,7 +1574,7 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
                 j = _corregir_id(i, a.get("texto"), cajas)
                 if j != i:
                     i = j
-                    x, y = cajas[i]["cx"], cajas[i]["cy"]
+                    x, y = motor._cx(cajas[i]), motor._cy(cajas[i])
                 if a.get("texto") and not _texto_cuadra(str(a["texto"]), i, cajas):
                     # el texto de la opcion que dice la IA no se parece a lo que hay ahi: mejor no picar a lo loco
                     rechazar(a, f"el texto no cuadra ('{a['texto']}' vs '{cajas[i]['texto']}')")
@@ -1631,13 +1633,13 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
                 k = _campo_en(x, y, campos, 40 * zoom)
                 if k is None and i is not None:
                     for kk, c in enumerate(campos):
-                        if motor._dentro(c["cx"], c["cy"], cajas[i]["caja"]) or motor._dentro(cajas[i]["cx"], cajas[i]["cy"], c["caja"]):
+                        if motor._dentro(motor._cx(c), motor._cy(c), cajas[i]["caja"]) or motor._dentro(motor._cx(cajas[i]), motor._cy(cajas[i]), c["caja"]):
                             k = kk
                             break
             verificar = False
             abrir = False
             if k is not None:
-                x, y = campos[k]["cx"], campos[k]["cy"]
+                x, y = motor._cx(campos[k]), motor._cy(campos[k])
                 caja = campos[k]["caja"]
             else:
                 fino = refinar_campo(region_img, x, y, zoom)
@@ -1661,7 +1663,7 @@ def planear(datos, cajas, campos, s, region_img, zoom=1.0, controles=(), ocr=Non
             if i is not None and es_navegacion(cajas[i]["texto"]):
                 rechazar(a, "es un boton")
                 continue
-            boton = next((c["texto"] for c in cajas if es_navegacion(c["texto"]) and motor._dentro(c["cx"], c["cy"], caja)), None)
+            boton = next((c["texto"] for c in cajas if es_navegacion(c["texto"]) and motor._dentro(motor._cx(c), motor._cy(c), caja)), None)
             if boton:
                 rechazar(a, f"esa caja es un boton ({boton})")
                 continue
@@ -1785,20 +1787,20 @@ def opciones_del_menu(cajas, zoom=1.0, unir=True):
     """De las cajas que leyo el OCR, los renglones (lo que esta a la misma altura junto) y, si unir, tambien cada
     renglon pegado con el que sigue (opciones largas que ocupan 2 o 3 renglones, como en los menus 'Seleccionar').
     Devuelve [(texto, (x, y) donde picar)]: siempre el centro del PRIMER renglon de la opcion."""
-    cajas = sorted(cajas, key=lambda c: (c["cy"], c["cx"]))
+    cajas = sorted(cajas, key=lambda c: (motor._cy(c), motor._cx(c)))
     renglones = []
     for c in cajas:
         alto = max(6.0, c["caja"][3] - c["caja"][1])
         for r in renglones:
-            if abs(r["cy"] - c["cy"]) < 0.5 * alto and c["caja"][0] - r["caja"][2] < 40 * zoom:
+            if abs(motor._cy(r) - motor._cy(c)) < 0.5 * alto and c["caja"][0] - r["caja"][2] < 40 * zoom:
                 r["partes"].append(c)
                 r["caja"] = (min(r["caja"][0], c["caja"][0]), min(r["caja"][1], c["caja"][1]),
                              max(r["caja"][2], c["caja"][2]), max(r["caja"][3], c["caja"][3]))
                 break
         else:
-            renglones.append({"cy": c["cy"], "caja": c["caja"], "partes": [c]})
+            renglones.append({"cy": motor._cy(c), "caja": c["caja"], "partes": [c]})
     for r in renglones:
-        r["texto"] = " ".join(p["texto"] for p in sorted(r["partes"], key=lambda p: p["cx"]))
+        r["texto"] = " ".join(p["texto"] for p in sorted(r["partes"], key=lambda p: motor._cx(p)))
     renglones.sort(key=lambda r: r["caja"][1])
     out = []
     for i, r in enumerate(renglones):
@@ -2448,7 +2450,7 @@ class Ejecutor:
             return None
         puntos = []
         for c in cajas:
-            puntos.append((_parecido_renglon(texto, c["texto"]), (c["cx"], c["cy"])))
+            puntos.append((_parecido_renglon(texto, c["texto"]), (motor._cx(c), motor._cy(c))))
             if len(motor._norm(c["texto"])) > len(motor._norm(texto)) + 3:
                 sub = palabras_que_dicen(c, texto)          # (varias etiquetas juntas en una caja)
                 if sub:
@@ -2579,20 +2581,20 @@ class Ejecutor:
             if not elegidas:
                 self.fallas.append((paso, "no encontre todos los elementos para ordenar"))
                 break
-            ys = [c["cy"] for c in elegidas]
-            xs = [c["cx"] for c in elegidas]
+            ys = [motor._cy(c) for c in elegidas]
+            xs = [motor._cx(c) for c in elegidas]
             vertical = (max(ys) - min(ys)) >= (max(xs) - min(xs))
-            actuales = sorted(elegidas, key=lambda c: c["cy"] if vertical else c["cx"])
+            actuales = sorted(elegidas, key=lambda c: motor._cy(c) if vertical else motor._cx(c))
             fuera = next((i for i, c in enumerate(elegidas) if actuales[i] is not c), None)
             if fuera is None:
                 self.hecho["ordenar"] += 1
                 return foto
             mover, destino = elegidas[fuera], actuales[fuera]
-            x0, y0 = mover["cx"], mover["cy"]
+            x0, y0 = motor._cx(mover), motor._cy(mover)
             if vertical:
-                x1, y1 = destino["cx"], destino["caja"][1] + (destino["caja"][3] - destino["caja"][1]) * 0.25
+                x1, y1 = motor._cx(destino), destino["caja"][1] + (destino["caja"][3] - destino["caja"][1]) * 0.25
             else:
-                x1, y1 = destino["caja"][0] + (destino["caja"][2] - destino["caja"][0]) * 0.25, destino["cy"]
+                x1, y1 = destino["caja"][0] + (destino["caja"][2] - destino["caja"][0]) * 0.25, motor._cy(destino)
             X0, Y0 = self.pantalla(x0, y0)
             X1, Y1 = self.pantalla(x1, y1)
             self.a.arrastrar(X0, Y0, X1, Y1, cancelar=self.cancelar)

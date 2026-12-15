@@ -16,13 +16,50 @@ import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageGrab, ImageOps, ImageStat
 
-from . import entrada
+from . import entrada, plataforma, sabor
 
 log = logging.getLogger("clw.motor")
 
 TAM_BASE = (1920, 1080)      # zona que se captura (se ajusta al zoom de Windows)
 ARRIBA_BASE = 300            # cuanto se captura arriba del puntero
 MAX_CAJAS = 160
+
+
+def _cx(c):
+    """Centro x de una caja/control. En Mac EXCLUSIVE tolera controles AX que solo traen 'caja'
+    (o 'marco') para que nunca reviente con KeyError 'cx'; en el sabor general es c["cx"] de siempre."""
+    try:
+        v = c["cx"]
+    except KeyError:
+        v = None
+    if v is None and plataforma.MAC and sabor.es_exclusive():
+        caja = c.get("caja")
+        if caja is None and c.get("marco") is not None:
+            x, y, w, h = c["marco"]
+            return x + w / 2
+        if caja is not None and len(caja) == 4:
+            return (caja[0] + caja[2]) / 2
+    if v is not None or "cx" in c:
+        return v
+    return c["cx"]
+
+
+def _cy(c):
+    """Centro y de una caja/control (ver _cx)."""
+    try:
+        v = c["cy"]
+    except KeyError:
+        v = None
+    if v is None and plataforma.MAC and sabor.es_exclusive():
+        caja = c.get("caja")
+        if caja is None and c.get("marco") is not None:
+            x, y, w, h = c["marco"]
+            return y + h / 2
+        if caja is not None and len(caja) == 4:
+            return (caja[1] + caja[3]) / 2
+    if v is not None or "cy" in c:
+        return v
+    return c["cy"]
 MAX_CAMPOS = 40
 LETRAS = re.compile(r"[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
 MORADO = (200, 0, 200)
@@ -748,8 +785,8 @@ def _desplazar(cajas, dx, dy):
     for c in cajas:
         x0, y0, x1, y1 = c["caja"]
         c["caja"] = (x0 + dx, y0 + dy, x1 + dx, y1 + dy)
-        c["cx"] += dx
-        c["cy"] += dy
+        c["cx"] = _cx(c) + dx
+        c["cy"] = _cy(c) + dy
         c["palabras"] = [(t, x + dx, y + dy, w, h) for t, x, y, w, h in c["palabras"]]
     return cajas
 
@@ -813,7 +850,7 @@ def detectar_cajas(img, px, py, zoom, ocr, controles=()):
             cajas = _fusionar(cajas, _cajas_de(d3, escala_t, zoom))
 
     if len(cajas) > MAX_CAJAS:
-        cajas.sort(key=lambda c: (c["cx"] - px) ** 2 + (c["cy"] - py) ** 2)
+        cajas.sort(key=lambda c: (_cx(c) - px) ** 2 + (_cy(c) - py) ** 2)
         cajas = cajas[:MAX_CAJAS]
     cajas.sort(key=lambda c: (round(c["caja"][1] / 12), c["caja"][0]))
     return cajas
@@ -1736,7 +1773,7 @@ def _renglones(textos):
     if not textos:
         return 0
     alto = sorted(c["caja"][3] - c["caja"][1] for c in textos)[len(textos) // 2] or 1
-    ys = sorted(c["cy"] for c in textos)
+    ys = sorted(_cy(c) for c in textos)
     renglones = 1
     for a, b in zip(ys, ys[1:]):
         if b - a > 0.8 * alto:
@@ -1750,7 +1787,7 @@ def filtrar_campos(rects, cajas, px, py):
         cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
         otros = [f for f in rects if f is not r and _dentro((f[0] + f[2]) / 2, (f[1] + f[3]) / 2, r)
                  and (f[2] - f[0]) * (f[3] - f[1]) < (r[2] - r[0]) * (r[3] - r[1])]
-        textos = [c for c in cajas if _dentro(c["cx"], c["cy"], r)]
+        textos = [c for c in cajas if _dentro(_cx(c), _cy(c), r)]
         if otros or _renglones(textos) >= 2:
             continue   # tiene varias lineas de texto adentro: es un cuadro con la pregunta, no un campo
         alta_y_angosta = (r[3] - r[1]) >= 1.35 * (r[2] - r[0])
@@ -1762,7 +1799,7 @@ def filtrar_campos(rects, cajas, px, py):
             # (una cajita alta y angosta en medio de un renglon NO es letra: es una casilla vacia, como en ALEKS)
         campos.append({"caja": r, "cx": cx, "cy": cy})
     if len(campos) > MAX_CAMPOS:
-        campos.sort(key=lambda c: (c["cx"] - px) ** 2 + (c["cy"] - py) ** 2)
+        campos.sort(key=lambda c: (_cx(c) - px) ** 2 + (_cy(c) - py) ** 2)
         campos = campos[:MAX_CAMPOS]
     campos.sort(key=lambda c: (round(c["caja"][1] / 12), c["caja"][0]))
     return campos
@@ -1854,14 +1891,14 @@ def armar_texto(cajas, s, px, py, tam, campos=()):
     if cajas:
         filas.append("Cajas de texto (id | centro x,y | texto):")
         for i, c in enumerate(cajas):
-            filas.append(f"[{i}] ({int(c['cx'] * s)},{int(c['cy'] * s)}) {c['texto']}")
+            filas.append(f"[{i}] ({int(_cx(c) * s)},{int(_cy(c) * s)}) {c['texto']}")
     else:
         filas.append("No se detectaron cajas de texto: usa x,y.")
     if campos:
         filas.append("Campos para escribir detectados (id | centro x,y | ancho x alto):")
         for i, c in enumerate(campos):
             x0, y0, x1, y1 = c["caja"]
-            filas.append(f"[C{i}] ({int(c['cx'] * s)},{int(c['cy'] * s)}) {int((x1 - x0) * s)}x{int((y1 - y0) * s)}")
+            filas.append(f"[C{i}] ({int(_cx(c) * s)},{int(_cy(c) * s)}) {int((x1 - x0) * s)}x{int((y1 - y0) * s)}")
     else:
         filas.append("No se detectaron campos para escribir.")
     return "\n".join(filas)
@@ -1946,7 +1983,7 @@ def resolver_objetivo(obj, cajas, campos, s, img, zoom=1.0, escribir_ahi=False):
         if mc:
             i = int(mc.group(1))
             if 0 <= i < len(campos):
-                return campos[i]["cx"], campos[i]["cy"], f"cajita C{i}"
+                return _cx(campos[i]), _cy(campos[i]), f"cajita C{i}"
             return None
 
     n = _numero(obj) if not isinstance(obj, dict) else None
@@ -1957,12 +1994,12 @@ def resolver_objetivo(obj, cajas, campos, s, img, zoom=1.0, escribir_ahi=False):
         c = cajas[i]
         if escribir_ahi:
             for campo in campos:
-                if _dentro(campo["cx"], campo["cy"], c["caja"]) or _dentro(c["cx"], c["cy"], campo["caja"]):
-                    return campo["cx"], campo["cy"], "cajita junto a: " + c["texto"]
-            fino = refinar_punto(img, c["cx"], c["cy"], zoom)
+                if _dentro(_cx(campo), _cy(campo), c["caja"]) or _dentro(_cx(c), _cy(c), campo["caja"]):
+                    return _cx(campo), _cy(campo), "cajita junto a: " + c["texto"]
+            fino = refinar_punto(img, _cx(c), _cy(c), zoom)
             if fino:
                 return fino[0], fino[1], "cajita junto a: " + c["texto"]
-        return c["cx"], c["cy"], c["texto"]
+        return _cx(c), _cy(c), c["texto"]
 
     if isinstance(obj, dict):
         x, y = _numero(obj.get("x")), _numero(obj.get("y"))
@@ -1971,7 +2008,7 @@ def resolver_objetivo(obj, cajas, campos, s, img, zoom=1.0, escribir_ahi=False):
         x, y = min(max(x / s, 0), w - 1), min(max(y / s, 0), h - 1)
         campo = campo_cerca(x, y, 40 * zoom)
         if campo:
-            return campo["cx"], campo["cy"], "cajita"
+            return _cx(campo), _cy(campo), "cajita"
         if escribir_ahi:
             fino = refinar_punto(img, x, y, zoom)
             if fino:
@@ -2043,7 +2080,7 @@ def corregir_ids(ids, respuesta, cajas):
         mejor = max(p for p, _ in puntajes)
         if mejor >= 0.75 and mejor - actual >= 0.25:
             empatados = [j for p, j in puntajes if p >= mejor - 0.05]
-            j = min(empatados, key=lambda j: math.hypot(cajas[j]["cx"] - cajas[i]["cx"], cajas[j]["cy"] - cajas[i]["cy"]))
+            j = min(empatados, key=lambda j: math.hypot(_cx(cajas[j]) - _cx(cajas[i]), _cy(cajas[j]) - _cy(cajas[i])))
             corregidos.append(j)
         else:
             corregidos.append(i)
