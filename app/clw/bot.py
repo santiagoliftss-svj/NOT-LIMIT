@@ -28,14 +28,18 @@ LADO_OCR_MAC = 1600
 
 
 def _escalar_cajas(lista, factor):
-    """Copia las cajas/campos/controles escalando 'caja', 'cx' y 'cy' (para OCR en una copia reducida)."""
+    """Copia las cajas/campos/controles escalando 'caja', 'cx' y 'cy' (para OCR en una copia reducida).
+
+    Los controles de accesibilidad (menu, casilla, circulo...) solo traen 'caja': 'cx' y 'cy' se
+    escalan cuando existen, para no reventar con KeyError 'cx' en la copia reducida de Mac EXCLUSIVE."""
     salida = []
     for c in lista:
         d = dict(c)
         x0, y0, x1, y1 = d["caja"]
         d["caja"] = (x0 * factor, y0 * factor, x1 * factor, y1 * factor)
-        d["cx"] = d["cx"] * factor
-        d["cy"] = d["cy"] * factor
+        for clave in ("cx", "cy"):
+            if clave in d:
+                d[clave] = d[clave] * factor
         salida.append(d)
     return salida
 

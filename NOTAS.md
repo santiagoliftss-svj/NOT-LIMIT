@@ -1,5 +1,11 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.18.7 (EXCLUSIVE en Mac: el clic sostenido en Canvas vuelve a contestar)**
+
+- **Se acabó el `Algo falló: 'cx'`.** En **EXCLUSIVE para Mac**, al mantener presionado en una pregunta de **Canvas LMS dentro de Respondus**, el indicador pasaba a “Leyendo la pantalla…” y se quitaba sin contestar. La causa era la copia reducida del OCR de 2.18.6: al escalar las cajas también se pedían `cx`/`cy` en los **controles de accesibilidad** (casillas, círculos y menús), que solo traen `caja`, y el `KeyError 'cx'` cortaba la pregunta antes de leer o contestar. Ahora `cx`/`cy` se escalan solo cuando existen; los controles conservan su `caja` y el resto del flujo no cambia.
+- **Solo cambia EXCLUSIVE + Mac.** El sabor **general** (Básico, Pro y Premium) y **Windows** quedan **idénticos**.
+- Pruebas: **303/303** con `NL_SABOR=general` y **303/303** con `NL_SABOR=exclusive`, con una prueba nueva que escala controles sin `cx`/`cy` (la forma real que devuelve la accesibilidad).
+
 **Nuevo en 2.18.6 (Mac: se acabó el bucle de actualización y EXCLUSIVE lee la pantalla más rápido)**
 
 - **El bucle de actualización de Mac quedó arreglado.** El actualizador saca la versión del texto del release `mac-beta`; antes, cualquier trabajo del CI cambiaba ese texto aunque otro DMG (por ejemplo el de chip Apple) hubiera fallado, así que la app ofrecía actualizar, instalaba el DMG viejo y volvía a ofrecer. Ahora la nota solo se cambia en el trabajo `publicar`, y solo después de comprobar que los **cuatro** DMG (`NO-LIMIT.dmg`, `NO-LIMIT-Intel.dmg`, `NO-LIMIT-EXCLUSIVE.dmg`, `NO-LIMIT-EXCLUSIVE-Intel.dmg`) están subidos y que el `Info.plist` de cada uno trae **esa misma versión**. Si falta cualquiera, la nota se queda con la versión anterior.

@@ -254,3 +254,22 @@ def _trabada(b, acc, suelta):
     time.sleep(1.0)
     assert not any(a[0] in ("escribe", "clic") for a in acc.log), acc.log
     assert not any(e == ("estado", "escribiendo") for e in _eventos(b))
+
+
+def prueba_escalar_cajas_acepta_controles_sin_cx():
+    """(Mac EXCLUSIVE) la copia reducida del OCR escala 'caja', 'cx' y 'cy'. Los controles de
+    accesibilidad solo traen 'caja': no deben exigir 'cx'/'cy' (era el KeyError 'cx' al mantener
+    presionado en Canvas dentro de Respondus)."""
+    from clw.bot import _escalar_cajas
+
+    controles = [{"caja": (10.0, 20.0, 30.0, 40.0), "rol": "AXRadioButton", "tipo": "circulo",
+                  "etiqueta": "A", "valor": ""}]
+    esc = _escalar_cajas(controles, 0.5)
+    assert esc[0]["caja"] == (5.0, 10.0, 15.0, 20.0), esc
+    assert "cx" not in esc[0] and "cy" not in esc[0], esc
+    assert controles[0]["caja"] == (10.0, 20.0, 30.0, 40.0)   # no toca la lista original
+
+    cajas = [{"texto": "A", "caja": (10.0, 20.0, 30.0, 40.0), "cx": 20.0, "cy": 30.0}]
+    esc = _escalar_cajas(cajas, 0.5)
+    assert esc[0]["caja"] == (5.0, 10.0, 15.0, 20.0), esc
+    assert (esc[0]["cx"], esc[0]["cy"]) == (10.0, 15.0), esc
