@@ -56,7 +56,7 @@ def _escalar_cajas(lista, factor):
 
 
 def _completar_estructuras(lista):
-    """Copia cajas/campos/controles asegurando 'caja', 'cx' y 'cy' en todos (Mac EXCLUSIVE).
+    """Copia cajas/campos/controles asegurando 'caja', 'cx' y 'cy' en todos (EXCLUSIVE Mac y Windows).
 
     En la ruta de Mac las cajas del OCR traen 'caja', 'cx' y 'cy', pero los controles de la
     accesibilidad solo traen 'caja' (o 'marco' de x, y, ancho, alto): se completan los centros para
@@ -460,7 +460,7 @@ class Bot:
         recorte = img.crop(region)
         cpx, cpy = px - region[0], py - region[1]
         controles = self._controles(left, top, region, (left + px, top + py))
-        if plataforma.MAC and sabor.es_exclusive():
+        if sabor.es_exclusive() and (plataforma.MAC or plataforma.WINDOWS):
             controles = _completar_estructuras(controles)
         # (Mac EXCLUSIVE) el OCR sobre la captura Retina completa es la etapa local mas lenta. Se lee una
         # copia reducida (misma precision: el texto ya viene a 2x) y las cajas se devuelven a pixeles
@@ -484,6 +484,11 @@ class Bot:
                 # la copia reducida dejo la lectura vacia o incompleta (Canvas con texto chico o
                 # recortes muy anchos): se relee la region a resolucion real, sin cambiar el resto.
                 cajas, campos = cerebro.leer(recorte, cpx, cpy, zoom, self.ocr, controles)
+            cajas, campos = _completar_estructuras(cajas), _completar_estructuras(campos)
+            controles = _completar_estructuras(controles)
+        elif plataforma.WINDOWS and sabor.es_exclusive():
+            # (Windows EXCLUSIVE) los controles de UIA tambien traen solo 'caja': se completan
+            # cx/cy para que cualquier acceso aguas abajo sea tan tolerante como en Mac.
             cajas, campos = _completar_estructuras(cajas), _completar_estructuras(campos)
             controles = _completar_estructuras(controles)
         tipo = cerebro.tipo_canonico(ub.tipo)
@@ -705,7 +710,7 @@ class Bot:
             if not isinstance(c, dict):
                 continue
             caja0 = c.get("caja")
-            if caja0 is None and plataforma.MAC and sabor.es_exclusive():
+            if caja0 is None and sabor.es_exclusive() and (plataforma.MAC or plataforma.WINDOWS):
                 m = c.get("marco")
                 if m is not None:
                     x, y, ww, hh = m

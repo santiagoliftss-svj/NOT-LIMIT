@@ -14,7 +14,17 @@ import re
 import threading
 import time
 
+from . import plataforma, sabor
+
 log = logging.getLogger("clw.uia")
+
+
+def _exclusive():
+    """True solo en el sabor EXCLUSIVE de Windows (las mejoras de tolerancia no tocan al general)."""
+    try:
+        return plataforma.WINDOWS and sabor.es_exclusive()
+    except Exception:
+        return False
 
 # tipos de control (UIA_*ControlTypeId)
 BOTON, CALENDARIO, CASILLA, COMBO, EDITAR, ENLACE, IMAGEN = 50000, 50001, 50002, 50003, 50004, 50005, 50006
@@ -549,8 +559,9 @@ def _recorrer(uia, raiz, region):
         _soltar(raiz)
         return []
     salida, pendientes, vistos = [], [raiz], 0
+    tope = 20000 if _exclusive() else 8000
     try:
-        while pendientes and vistos < 8000:
+        while pendientes and vistos < tope:
             el = pendientes.pop()
             vistos += 1
             tipo = _tipo(el)
@@ -615,6 +626,44 @@ def _agrupar(elementos):
     return [{"texto": l["texto"], "caja": l["caja"]} for l in lineas if l["texto"]]
 
 
+def _desde_punto(uia, punto, region):
+    """Recorre el arbol desde el elemento del punto hasta el documento (algunos CEF no cuelgan la
+    pagina de la ventana). Devuelve las piezas dentro de 'region'."""
+    actual = _en_punto(uia, *punto)
+    documento = None
+    for _ in range(24):
+        if not actual:
+            break
+        if _tipo(actual) == DOCUMENTO:
+            documento = actual
+            break
+        padre = _padre(uia, actual)
+        _soltar(actual)
+        actual = padre
+    if documento:
+        return _recorrer(uia, documento, region)
+    if actual:
+        _soltar(actual)
+    return []
+
+
+def _hay_texto(crudos):
+    return any(e.get("clase") == "texto" for e in (crudos or ()))
+
+
+def _textos_desde_punto(punto, region):
+    """Renglones leidos por accesibilidad empezando en el punto (respaldo de CEF en Windows EXCLUSIVE)."""
+    uia = _uia()
+    if not uia or not punto:
+        return []
+    try:
+        crudos = _desde_punto(uia, punto, region)
+        return _agrupar([e for e in crudos if e.get("clase") == "texto"])
+    except Exception as e:
+        log.info("uia textos desde punto: %s", e)
+        return []
+
+
 def pagina(hwnd, region, punto=None):
     """Lo que la pagina dice y donde, sin mirar los pixeles (para LockDown Browser).
     'region' es (x0, y0, x1, y1) en pixeles de pantalla; 'punto' (x, y) prende la accesibilidad de Chromium.
@@ -623,42 +672,38 @@ def pagina(hwnd, region, punto=None):
     if not uia or not hwnd:
         return None
     try:
+        excl = _exclusive()
         if punto:
             preparar(*punto)                   # Chromium prende su accesibilidad al recibir la consulta
         h = _ventana_pagina(hwnd)
         raiz = ctypes.c_void_p()
-        if _metodo(uia, 6, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))(
-                ctypes.c_void_p(h), ctypes.byref(raiz)) != 0 or not raiz.value:
+        crudos = []
+        ok = (_metodo(uia, 6, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))(
+                ctypes.c_void_p(h), ctypes.byref(raiz)) == 0 and bool(raiz.value))
+        if ok:
+            crudos = _recorrer(uia, raiz.value, region)      # (_recorrer suelta la raiz)
+        elif not excl:
             return None
-        crudos = _recorrer(uia, raiz.value, region)      # (_recorrer suelta la raiz)
-        if not crudos and punto:
-            import time
+        # en EXCLUSIVE (Windows) tambien se reintenta si el arbol trajo controles pero ningun texto
+        falta = (not crudos) or (excl and not _hay_texto(crudos))
+        if falta and punto:
             time.sleep(0.08)
             preparar(*punto)
-            if _metodo(uia, 6, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))(
-                    ctypes.c_void_p(h), ctypes.byref(raiz)) == 0 and raiz.value:
+            if (_metodo(uia, 6, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))(
+                    ctypes.c_void_p(h), ctypes.byref(raiz)) == 0 and raiz.value):
                 crudos = _recorrer(uia, raiz.value, region)
-        if not crudos and punto:
+        falta = (not crudos) or (excl and not _hay_texto(crudos))
+        if falta and punto:
             # Algunos CEF no cuelgan la pagina de la ventana: se llega por el elemento del punto y se
             # sube hasta el documento (el arbol de accesibilidad completo).
-            actual = _en_punto(uia, *punto)
-            documento = None
-            for _ in range(24):
-                if not actual:
-                    break
-                if _tipo(actual) == DOCUMENTO:
-                    documento = actual
-                    break
-                padre = _padre(uia, actual)
-                _soltar(actual)
-                actual = padre
-            if documento:
-                crudos = _recorrer(uia, documento, region)
-            elif actual:
-                _soltar(actual)
-        textos = [e for e in crudos if e["clase"] == "texto"]
-        controles = [e for e in crudos if e["clase"] == "control"]
-        imagenes = [e for e in crudos if e["clase"] == "imagen"]
+            otros = _desde_punto(uia, punto, region)
+            if otros and (not crudos or (excl and (not _hay_texto(crudos) or
+                    sum(e.get("clase") == "texto" for e in otros) >
+                    sum(e.get("clase") == "texto" for e in crudos)))):
+                crudos = otros
+        textos = [e for e in crudos if e.get("clase") == "texto"]
+        controles = [e for e in crudos if e.get("clase") == "control"]
+        imagenes = [e for e in crudos if e.get("clase") == "imagen"]
         lineas = _agrupar(textos)
         if not lineas and not controles and not imagenes:
             return None
@@ -682,9 +727,9 @@ def texto_en(hwnd, left, top, w, h, punto=None):
 
 # ---------------------------------------------------------------- encabezado de la pregunta de Canvas
 
-_PREGUNTA_CANVAS = re.compile(r"\b(?:question|pregunta)\s*\d+\b", re.I)
-_PUNTOS_CANVAS = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:pts?|ptos?|points?|puntos?)\b", re.I)
-MARGEN_ENCABEZADO = 18        # el texto queda centrado en la franja; este margen cubre su relleno
+_PREGUNTA_CANVAS = re.compile(r"\b(?:question|pregunta)\s*(?:n\s*[°º.]*\s*|#\s*)?\d+\b", re.I)
+_PUNTOS_CANVAS = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:pts?|ptos?|ptje\.?|points?|puntos?)\b", re.I)
+MARGEN_ENCABEZADO = 24        # el texto queda centrado en la franja; este margen cubre su relleno
 
 
 def _rect_ventana(hwnd):
@@ -710,28 +755,61 @@ def _es_encabezado(lineas, y, izquierda, derecha):
     puntos = [l for l in lineas if _PUNTOS_CANVAS.search(l["texto"])]
     for a in preguntas:
         for b in puntos:
-            # misma franja (la etiqueta a la izquierda y los puntos a la derecha, o todo en un renglon)
+            # misma franja (la etiqueta a la izquierda y los puntos a la derecha, o todo en un renglon).
+            # En Windows EXCLUSIVE se tolera un pequeno desfase vertical entre etiqueta y puntos (DPI,
+            # renglones distintos de Chromium): siguen siendo el mismo encabezado si ambos caen en la franja.
+            ha = max(1.0, a["caja"][3] - a["caja"][1])
+            hb = max(1.0, b["caja"][3] - b["caja"][1])
+            juntos = (min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1])
+                      >= -0.35 * min(ha, hb))
             if (_en_la_franja(a["caja"], y) and _en_la_franja(b["caja"], y)
-                    and min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1]) > 0):
+                    and (juntos if _exclusive() else
+                         min(a["caja"][3], b["caja"][3]) - max(a["caja"][1], b["caja"][1]) > 0)):
                 return True
     # New Quizzes: el encabezado puede traer solo los puntos, a la derecha de la pregunta
     mitad = (izquierda + derecha) / 2.0
     return any(_en_la_franja(p["caja"], y) and p["caja"][0] >= mitad for p in puntos)
 
 
+def _pantalla_rect():
+    """(x0, y0, x1, y1) de la pantalla virtual en pixeles fisicos, o None."""
+    try:
+        u = ctypes.windll.user32
+        vx, vy = u.GetSystemMetrics(76), u.GetSystemMetrics(77)
+        vw, vh = u.GetSystemMetrics(78), u.GetSystemMetrics(79)
+        if vw > 0 and vh > 0:
+            return vx, vy, vx + vw, vy + vh
+    except Exception:
+        pass
+    return None
+
+
 def encabezado_pregunta_canvas(hwnd, x, y):
     """True si (x, y) cae en la franja gris del encabezado de una pregunta de Canvas LMS.
     Se lee por accesibilidad porque dentro de LockDown Browser la captura sale negra."""
     uia = _uia()
-    rect = _rect_ventana(hwnd) if hwnd else None
-    if not uia or not rect:
+    if not uia:
         return False
     try:
+        excl = _exclusive()
+        rect = _rect_ventana(hwnd) if hwnd else None
+        if excl and (not rect or not (rect[0] <= x <= rect[2] and rect[1] <= y <= rect[3])):
+            rect = _pantalla_rect() or rect
+        if not rect:
+            return False
         izquierda, _arriba, derecha, _abajo = rect
         # se buscan los renglones de TODA la franja horizontal a la altura del clic (el texto del
         # encabezado esta a la izquierda o a la derecha, y el clic puede caer en medio de la franja)
-        lineas = texto_en(hwnd, izquierda, int(y) - 40, derecha - izquierda, 80, punto=(x, y))
-        return bool(lineas) and _es_encabezado(lineas, y, izquierda, derecha)
+        margen = 60 if excl else 40
+        lineas = texto_en(hwnd, izquierda, int(y) - margen, derecha - izquierda, 2 * margen, punto=(x, y))
+        if bool(lineas) and _es_encabezado(lineas, y, izquierda, derecha):
+            return True
+        if excl:
+            # (Windows EXCLUSIVE) si el arbol colgado de la ventana no trajo el texto (CEF), se lee
+            # desde el punto del clic hasta el documento.
+            otras = _textos_desde_punto((x, y), (izquierda, int(y) - margen, derecha, int(y) + margen))
+            return bool(otras) and _es_encabezado(otras, y, izquierda, derecha)
+        return False
     except Exception as e:
         log.info("uia encabezado: %s", e)
         return False

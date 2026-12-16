@@ -123,7 +123,16 @@ def proceso_al_frente():
 
 def examen_en_lockdown():
     """True si al frente esta el Respondus LockDown Browser (o su version de la escuela)."""
-    return "lockdown" in proceso_al_frente()
+    nombre = proceso_al_frente()
+    if "lockdown" in nombre:
+        return True
+    if "respondus" in nombre and sys.platform == "win32":
+        try:
+            from . import sabor
+            return sabor.es_exclusive()
+        except Exception:
+            return False
+    return False
 
 
 def es_administrador():
@@ -454,7 +463,8 @@ def encabezado_pregunta_canvas(x, y):
         if not examen_en_lockdown():
             return False
         from . import uia
-        return uia.encabezado_pregunta_canvas(ventana_al_frente(), x, y)
+        hwnd = ventana_al_frente() or ventana_raiz_en(x, y)
+        return uia.encabezado_pregunta_canvas(hwnd, x, y)
     except Exception:
         return False
 

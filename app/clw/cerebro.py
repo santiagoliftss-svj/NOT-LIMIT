@@ -1005,7 +1005,7 @@ def _otro_menu(x, y, i, ic, cajas, controles, usados):
         if not _es_menu_texto(c.get("texto")):
             continue
         cx, cy = c.get("cx"), c.get("cy")
-        if (cx is None or cy is None) and plataforma.MAC and sabor.es_exclusive():
+        if (cx is None or cy is None) and sabor.es_exclusive() and (plataforma.MAC or plataforma.WINDOWS):
             cx, cy = motor._cx(c), motor._cy(c)
         if cx is None or _clave_punto(cx, cy) in usados:
             continue

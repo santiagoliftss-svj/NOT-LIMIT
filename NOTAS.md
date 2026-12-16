@@ -1,5 +1,13 @@
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
+**Nuevo en 2.18.9 (EXCLUSIVE en Windows: vuelve a leer y contestar Canvas en Respondus)**
+
+- **El clic sostenido en la franja del encabezado de Canvas vuelve a contestar en Windows.** La validación del encabezado ahora tolera el desfase vertical entre “Question/Pregunta N” y los puntos, reconoce variantes en español (“Pregunta n.º N”, “ptje.”) y usa el mismo margen de 24 px que Mac. Si la ventana de Respondus no entrega su marco o el árbol UIA colgado del HWND no trae el texto, se usa la pantalla como marco y se relee el encabezado desde el punto del clic hasta el documento (CEF).
+- **Lectura UIA más robusta dentro de Respondus.** Si `ElementFromHandle` falla ya no se corta en silencio: se reintenta al prender el árbol y se cae al recorrido por el punto del clic hasta el documento. Se sube el límite de nodos a 20,000 solo en EXCLUSIVE Windows. También se reconoce el proceso por “respondus” además de “lockdown”.
+- **Sin cortes por `cx`/`cy` faltantes ni controles sin esas llaves.** Igual que en la corrección de Mac, en EXCLUSIVE Windows se completan `caja`/`cx`/`cy` de cajas OCR y controles UIA (que solo traen `caja`), y los accesos `_cx`/`_cy` y menús toleran estructuras mixtas sin lanzar `KeyError`.
+- **Solo cambia EXCLUSIVE + Windows.** El sabor general (Básico, Pro y Premium) y Mac quedan idénticos en código y comportamiento.
+- Pruebas: **313/313** con `NL_SABOR=general` y **313/313** con `NL_SABOR=exclusive`, con 4 pruebas nuevas de regresión (encabezado tolerante es/en, respaldo de pantalla/punto, lectura UIA por punto y flujo completo con controles/cajas sin `cx`/`cy`).
+
 **Nuevo en 2.18.8 (EXCLUSIVE en Mac: lectura y respuesta más tolerantes en Respondus + Canvas)**
 
 - **Nunca más `Algo falló: 'cx'` (ni `'cy'`) en EXCLUSIVE para Mac.** Se auditaron todos los accesos a `cx`/`cy`/`caja` en el flujo (bot, cerebro y motor) y ahora, solo en EXCLUSIVE + Mac, se completan los centros (`cx`/`cy`) de cajas OCR y controles AX mezclados aunque un control solo traiga `caja` o `marco`; el escalado de la copia reducida del OCR también escala `palabras` y los `marco`. Así cualquier estructura real (OCR con `cx`/`cy` + controles de accesibilidad sin `cx`/`cy`) lee y contesta sin reventar.

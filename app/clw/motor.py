@@ -26,13 +26,14 @@ MAX_CAJAS = 160
 
 
 def _cx(c):
-    """Centro x de una caja/control. En Mac EXCLUSIVE tolera controles AX que solo traen 'caja'
-    (o 'marco') para que nunca reviente con KeyError 'cx'; en el sabor general es c["cx"] de siempre."""
+    """Centro x de una caja/control. En EXCLUSIVE (Mac y Windows) tolera controles de accesibilidad
+    que solo traen 'caja' (o 'marco') para que nunca reviente con KeyError 'cx'; en el sabor general
+    es c["cx"] de siempre."""
     try:
         v = c["cx"]
     except KeyError:
         v = None
-    if v is None and plataforma.MAC and sabor.es_exclusive():
+    if v is None and sabor.es_exclusive() and (plataforma.MAC or plataforma.WINDOWS):
         caja = c.get("caja")
         if caja is None and c.get("marco") is not None:
             x, y, w, h = c["marco"]
@@ -50,7 +51,7 @@ def _cy(c):
         v = c["cy"]
     except KeyError:
         v = None
-    if v is None and plataforma.MAC and sabor.es_exclusive():
+    if v is None and sabor.es_exclusive() and (plataforma.MAC or plataforma.WINDOWS):
         caja = c.get("caja")
         if caja is None and c.get("marco") is not None:
             x, y, w, h = c["marco"]
