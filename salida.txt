@@ -1,0 +1,13 @@
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53029)
+Traceback (most recent call last):
+  File "socketserver.py", line 697, in process_request_thread
+  File "socketserver.py", line 362, in finish_request
+  File "socketserver.py", line 766, in __init__
+  File "http/server.py", line 436, in handle
+  File "http/server.py", line 424, in handle_one_request
+  File "clw/prueba_navegador.py", line 547, in do_POST
+  File "clw/prueba_navegador.py", line 527, in _enviar
+  File "socketserver.py", line 845, in write
+ConnectionResetError: [Errno 54] Connection reset by peer
+----------------------------------------
