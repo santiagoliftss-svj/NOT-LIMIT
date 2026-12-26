@@ -281,13 +281,13 @@ ver("respaldo Gemini->ChatGPT: sistema, imagen, texto y max tokens (sin thinking
 ver("y la respuesta viene dicha como Gemini", r.j.candidates && r.j.candidates[0].content.parts[0].text === "hola" &&
     r.j.usageMetadata.promptTokenCount === 3000 && r.h.get("x-nl-modelo") === "gpt-6-luna", r.t);
 
-// se cobra con el precio de ChatGPT (0.50/4.00), no con el de Gemini (1.50/7.50): 3000 in + 200 out = 0.23 centavos de dolar
+// se cobra con el precio de ChatGPT Luna (0.10/0.50), no con el de Gemini (0.75/3.75): 3000 in + 200 out = 0.04 centavos de dolar
 r = await pedir("/admin", { codigo: C.due });
 const antesCent = (r.j.clientes.find((c) => c.num === 907) || {}).centavos || 0;
 r = await pedir("ia", { codigo: C.due, pid: "cv1b", cuerpo: pedidoGemini });
 r = await pedir("/admin", { codigo: C.due });
 const gasto = ((r.j.clientes.find((c) => c.num === 907) || {}).centavos || 0) - antesCent;
-ver("se cobra segun la IA que contesto (precio de ChatGPT)", Math.abs(gasto - 0.23) < 0.001, String(gasto));
+ver("se cobra segun la IA que contesto (precio de ChatGPT)", Math.abs(gasto - 0.04) < 0.0001, String(gasto));
 
 // Claude cae -> pregunta a Gemini (el de su mismo nivel) y contesta dicho como Claude
 const claudeGuardada = env.CLAUDE_KEY;

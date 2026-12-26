@@ -180,7 +180,7 @@ ver("el dueno tambien entra con su codigo de dueno", r.status === 200);
 r = await pedir("/panel/resumen", { token: tDueno });
 ver("resumen: activos, ventas, tickets, referidos", r.j.activos === 4 && r.j.ventasMes === 3 && r.j.ingresosMes === 529 + 499 * 2 && r.j.ticketsNuevos === 2
     && r.j.referidos.some((x) => x.ref === "ANDRE-QRO") && r.j.referidos.some((x) => x.ref === "ANDRE" && x.ventas === 2 && x.total === 998) && r.j.cuentas >= 2 && /ntfy\.sh/.test(r.j.avisosCel), r.t);
-ver("las ventas a mano de Oliver (#15) y Balbina (#16) cuentan para ANDRE", ["15", "16"].every((n) => (r.j.refDetalle || []).some((x) => x.ref === "ANDRE"
+ver("las ventas a mano del #15 y el #16 cuentan para ANDRE", ["15", "16"].every((n) => (r.j.refDetalle || []).some((x) => x.ref === "ANDRE"
     && x.num === Number(n) && x.monto === 499 && x.manual === 1 && x.estado === "activo")), JSON.stringify(r.j.refDetalle));
 ver("corte del referido: plan, monto, nueva o renovacion y estado", (r.j.refDetalle || []).some((x) => x.ref === "ANDRE-QRO" && x.plan === "exclusive"
     && x.monto === 529 && x.renovar === 0 && x.estado === "activo" && x.auto === 1), JSON.stringify(r.j.refDetalle));
@@ -247,4 +247,5 @@ ver("la sesion se vence a los 60 dias sin usarla", r.status === 401);
 void sha;
 
 console.log(fallas ? `${fallas} fallas` : "0 fallas");
-process.exit(fallas ? 1 : 0);
+if (fallas) process.exit(1);
+await import("./prueba_panel.mjs");          // el panel: que el dinero cuadre al centavo

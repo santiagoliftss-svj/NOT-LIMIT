@@ -17,9 +17,10 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 PUERTO = 8787
 CLAVE = "CLAVE-SECRETA-DE-PRUEBA"
 
-CODIGOS = {"pro": ("NL-TEST-PRO0-0001", 901), "bas": ("NL-TEST-BAS0-0002", 902), "ven": ("NL-TEST-VEN0-0004", 904)}
-LISTA = {"vencen": {"901": "2099-12-31", "902": "2099-12-31", "904": "2020-01-01"},
-         "planes": {"902": "basico"}, "limites": {"pro": 3}, "bloqueadas": []}
+CODIGOS = {"pro": ("NL-TEST-PRO0-0001", 901), "bas": ("NL-TEST-BAS0-0002", 902), "ven": ("NL-TEST-VEN0-0004", 904), "due": ("NL-TEST-DUE0-0007", 300)}
+LISTA = {"vencen": {"901": "2099-12-31", "902": "2099-12-31", "904": "2020-01-01", "300": "2099-12-31"},
+         "planes": {"902": "basico"}, "limites": {"pro": 3}, "bloqueadas": [], "duenos": [300],
+         "codigos": {"huella901": 901, "huella902": 902, "huella904": 904, "huella300": 300}}
 GEMINI = []
 
 
@@ -57,10 +58,12 @@ class Falso(BaseHTTPRequestHandler):
                            "usageMetadata": {"promptTokenCount": 3000, "candidatesTokenCount": 200}})
 
 
-def pedir(ruta, codigo, equipo="compu-A", pid="p1", metodo="GET", cuerpo=None):
+def pedir(ruta, codigo, equipo="compu-A", pid="p1", metodo="GET", cuerpo=None, sesion=None):
     datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
-    req = urllib.request.Request(f"http://127.0.0.1:{PUERTO}{ruta}", data=datos, method=metodo, headers={
-        "x-nl-codigo": codigo, "x-nl-equipo": equipo, "x-nl-pregunta": pid, "content-type": "application/json"})
+    cab = {"x-nl-codigo": codigo, "x-nl-equipo": equipo, "x-nl-pregunta": pid, "content-type": "application/json"}
+    if sesion:
+        cab["authorization"] = "Bearer " + sesion
+    req = urllib.request.Request(f"http://127.0.0.1:{PUERTO}{ruta}", data=datos, method=metodo, headers=cab)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.status, r.read().decode(), dict(r.headers)
@@ -137,6 +140,26 @@ def main():
         ver("Opus cuenta 5 (3 de antes + 5)", json.loads(t)["usadas"] == 8, t)
         e, t, _ = pedir("/admin", pro)
         ver("admin solo dueno", e == 403, t)
+        # el panel del dueno en el motor de verdad (que todas las consultas a la base le gusten a Cloudflare)
+        _, t, _ = pedir("/cuenta/codigo", "", metodo="POST", cuerpo={"codigo": CODIGOS["due"][0]})
+        s = json.loads(t).get("token")
+        ver("el dueno entra con su codigo", bool(s), t)
+        for ruta in ("/panel/tablero", "/panel/cuentas", "/panel/cuenta?num=901", "/panel/referidos", "/panel/tickets", "/panel/resumen", "/panel/finanzas"):
+            e, t, _ = pedir(ruta, "", sesion=s)
+            ver("panel " + ruta, e == 200 and json.loads(t).get("ok") is True, (e, t[:300]))
+        e, t, _ = pedir("/panel/tablero", "", sesion=s)
+        ia = json.loads(t)["ia"]
+        ver("la IA se guardo por modelo", {m["modelo"] for m in ia["porModelo"]} >= {"gemini-flash-latest", "claude-opus-5-5"}, ia)
+        for ruta, cuerpo in (("/panel/cuenta/info", {"num": 901, "nombre": "Prueba"}), ("/panel/cuenta", {"num": 901, "accion": "plan", "valor": "pro"}),
+                             ("/panel/venta", {"num": 902, "monto": 159.5, "plan": "basico", "extender": True}), ("/panel/fijos", {"concepto": "Dominio", "monto": 10, "dia": 1}),
+                             ("/panel/referidos/pago", {"ref": "ANDRE", "mes": "2026-12", "monto": 1}), ("/panel/finanzas/mov", {"concepto": "x de prueba", "monto": 5, "categoria": "otros"})):
+            e, t, _ = pedir(ruta, "", metodo="POST", cuerpo=cuerpo, sesion=s)
+            ver("panel guarda " + ruta, e == 200 and json.loads(t).get("ok") is True, (e, t[:300]))
+        e, t, _ = pedir("/panel/cuenta?num=901", "", sesion=s)
+        c = json.loads(t)
+        ver("se ve lo guardado", c["cuenta"]["nombre"] == "Prueba" and c["historial"] and c["cuenta"]["publicando"], t[:400])
+        e, t, _ = pedir("/panel/tablero", "")
+        ver("sin sesion de dueno no se ve nada", e == 403, t)
         print(f"{len(fallas)} fallas")
         return 1 if fallas else 0
     finally:

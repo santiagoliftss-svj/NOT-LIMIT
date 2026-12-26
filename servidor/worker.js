@@ -16,8 +16,9 @@
 import { HUELLAS } from "./huellas.js";
 import { POOL, POOL_DESDE, POOL_N } from "./pool.js";
 import { metodosSoporte, soporte, tablasSoporte } from "./soporte.js";
+import { metodosPanel, tablasPanel } from "./panel.js";
 import { NOMBRES as NOMBRES_PAGO, catalogo, codigoDe, crearPago, datosDeSesion, finDePeriodo, firmaValida, idDe, listos,
-         planDePrecio, stripe, subirLista, sumarDias } from "./pagos.js";
+         planDePrecio, stripe, subirLista, sumarDias, sumarMeses } from "./pagos.js";
 
 const LISTA = "https://santiagoliftss-svj.github.io/NOT-LIMIT/licencias.json";
 const URLS = { gemini: "https://generativelanguage.googleapis.com", claude: "https://api.anthropic.com", openai: "https://api.openai.com" };
@@ -51,12 +52,43 @@ const NOMBRE_MODELO = {
   "claude-haiku-5-5": "Claude Haiku", "claude-sonnet-5-5": "Claude Sonnet", "claude-opus-5-5": "Claude Opus",
   "gpt-6-luna": "GPT-6 Luna", "gpt-6.1-terra": "GPT-6.1 Terra",
 };
-// dolares por millon de tokens (entrada, salida): ESTIMADOS, solo para ver cuanto cuesta cada cliente
+// Precios oficiales en dolares por millon de tokens: [entrada, salida, entrada que ya estaba en cache].
+// Revisados el 26 dic 2026 en platform.claude.com, developers.openai.com y aistudio.google.com. Son los de lista: el
+// recibo de cada IA manda, pero con esto se ve cuanto cuesta cada cliente y cada modelo.
 const PRECIOS = {
-  "gemini-flash-lite-latest": [0.30, 2.50], "gemini-flash-latest": [1.50, 7.50], "gemini-pro-latest": [2.00, 12.00],
-  "claude-haiku-5-5": [1.00, 5.00], "claude-sonnet-5-5": [3.00, 15.00], "claude-opus-5-5": [5.00, 25.00],
-  "gpt-6-luna": [0.50, 4.00], "gpt-6.1-terra": [2.00, 10.00],
+  "gemini-flash-lite-latest": [0.30, 2.50, 0.03], "gemini-flash-latest": [0.75, 3.75, 0.075], "gemini-pro-latest": [2, 12, 0.20],
+  "claude-haiku-5-5": [0.10, 0.50, 0.01], "claude-sonnet-5-5": [2, 10, 0.10], "claude-opus-5-5": [4, 20, 0.20],
+  "gpt-6-luna": [0.10, 0.50, 0.01], "gpt-6.1-terra": [1, 5, 0.05],
 };
+// los "latest" de Gemini cambian de modelo solos: si contesta otro, se cobra con el precio de ese
+const PRECIOS_VERSION = { "gemini-3.5-flash-lite": [0.30, 2.50, 0.03], "gemini-3.8-flash": [0.75, 3.75, 0.075], "gemini-3.1-pro-preview": [2, 12, 0.20],
+                          "gemini-4-carbon": [4, 20, 0.20], "gemini-4-neon": [3, 15, 0.15], "gemini-4-hydrogen": [1.50, 7.50, 0.075] };
+
+// lo que dice cada IA que gasto, separando lo que salio de cache (es mas barato) y que version contesto
+export function detalleUso(ia, texto) {
+  const u = usoDe(ia, texto);
+  let cache = 0, escritura = 0, version = "";
+  try {
+    const j = JSON.parse(texto);
+    if (ia === "claude") { cache = (j.usage || {}).cache_read_input_tokens || 0; escritura = (j.usage || {}).cache_creation_input_tokens || 0; version = String(j.model || ""); }
+    else if (ia === "openai") { cache = (((j.usage || {}).prompt_tokens_details) || {}).cached_tokens || 0; version = String(j.model || ""); }
+    else { cache = (j.usageMetadata || {}).cachedContentTokenCount || 0; version = String(j.modelVersion || "").replace(/^models\//, ""); }
+  } catch {}
+  return { ...u, cache: Math.min(cache, u.tin), escritura, version: version.slice(0, 60) };
+}
+// cuantos centavos de dolar costo una respuesta
+export function costoIA(modelo, u, dia) {
+  let p = PRECIOS_VERSION[u.version] || PRECIOS[modelo] || [2, 10, 0.2];
+  if ((u.version === "gemini-3.8-flash" || (modelo === "gemini-flash-latest" && !PRECIOS_VERSION[u.version])) && dia >= "2027-01-01") p = [1.50, 7.50, 0.15];   // (precio de lanzamiento hasta el 31 dic 2026)
+  if (modelo === "claude-haiku-5-5" && u.tin + u.escritura > 100000) p = [0.50, 2.50, 0.05];
+  if (modelo === "gemini-pro-latest" && u.tin > 200000 && p[0] === 2) p = [4, 18, 0.40];
+  return ((u.tin - u.cache) * p[0] + u.cache * p[2] + u.escritura * p[0] * 1.25 + u.tout * p[1]) / 1e4;
+}
+// apunta lo que gasto una respuesta (num 0 = el asistente de soporte de la pagina)
+export async function apuntarIA(env, { num, ia, modelo, crudo }) {
+  const u = detalleUso(ia, crudo), dia = fechaMx();
+  return alCuaderno(env, "/gasto", { num, mes: dia.slice(0, 7), dia, modelo, version: u.version, tin: u.tin + u.escritura, tout: u.tout, tcache: u.cache, centavos: costoIA(modelo, u, dia) });
+}
 
 // ---------------------------------------------------------------- utilidades
 
@@ -569,9 +601,11 @@ async function pagos(req, env, url) {
   return json(404, { ok: false, mensaje: "No existe." }, CORS);
 }
 
-async function cancelarDe(env, cliente, pi) {
-  const r = await alCuaderno(env, "/venta/cancelar", { cliente: idDe(cliente), pi: idDe(pi), ayer: fechaMx(Date.now() - 86400000),
-                                                      hoy: fechaMx(), ahora: Date.now() });
+const datosCargo = (ch) => ({ cliente: idDe(ch.customer), pi: idDe(ch.payment_intent), cargo: ch.id || "", factura: idDe(ch.invoice), monto: (ch.amount || 0) / 100,
+                              devuelto: (ch.amount_refunded || 0) / 100, fecha: (ch.created || 0) * 1000 });
+
+async function cancelarDe(env, ch, todo) {
+  const r = await alCuaderno(env, "/venta/cancelar", { ...datosCargo(ch), todo: Boolean(todo), ayer: fechaMx(Date.now() - 86400000), hoy: fechaMx(), ahora: Date.now() });
   for (const s of r.subs || []) {
     try { await stripe(env, "DELETE", `/subscriptions/${s}`); } catch (e) { console.log("cancelar sub:", e && e.message); }
   }
@@ -594,16 +628,19 @@ export async function procesarEvento(env, ev) {
     if (!fin) return;
     const item = sub.items && sub.items.data && sub.items.data[0];
     const plan = item ? planDePrecio(await catalogo(env), item.price) : null;
-    await alCuaderno(env, "/venta/renovacion", { sub: subId, vence: sumarDias(fechaMx(fin * 1000), 1), plan, hoy: fechaMx(), ahora: Date.now() });
+    const pagado = ((o.status_transitions && o.status_transitions.paid_at) || 0) * 1000;
+    await alCuaderno(env, "/venta/renovacion", { sub: subId, vence: sumarDias(fechaMx(fin * 1000), 1), plan, hoy: fechaMx(), ahora: Date.now(),
+                                                 factura: o.id || "", monto: Math.round(o.amount_paid || 0) / 100, cliente: idDe(o.customer), pi: idDe(o.payment_intent), pagado });
     return;
   }
   if (ev.type === "charge.refunded") {
-    if (o.refunded) await cancelarDe(env, o.customer, o.payment_intent);       // solo si se regreso todo
+    if (o.refunded) await cancelarDe(env, o);                                  // se regreso todo: se apaga ese periodo
+    else await alCuaderno(env, "/venta/parcial", { ...datosCargo(o), ahora: Date.now() });
     return;
   }
   if (ev.type === "charge.dispute.created") {
     const ch = await stripe(env, "GET", `/charges/${idDe(o.charge)}`);
-    await cancelarDe(env, ch.customer, ch.payment_intent);
+    await cancelarDe(env, ch, true);
   }
 }
 
@@ -635,8 +672,8 @@ export default {
     if (url.pathname === "/stripe/webhook" && req.method === "POST") return webhook(req, env);
     if (url.pathname.startsWith("/pago/")) return pagos(req, env, url);
     if (/^\/(cuenta|soporte|panel)\//.test(url.pathname) || url.pathname === "/avisos") {
-      return soporte(req, env, ctx, url, { alCuaderno, json, CORS, obtenerLista, filaDe, normalizar, rapida, fechaMx, codigoDe,
-                                           POOL_DESDE, NOMBRES: NOMBRES_PAGO });
+      return soporte(req, env, ctx, url, { alCuaderno, json, CORS, obtenerLista, filaDe, normalizar, rapida, fechaMx, horaMx, codigoDe,
+                                           POOL, POOL_DESDE, POOL_N, LIMITES, EQUIPOS, apuntarIA, NOMBRES: NOMBRES_PAGO });
     }
     if (url.pathname === "/" || url.pathname === "/salud") {
       return json(200, { ok: true, servicio: "NO LIMIT",
@@ -734,10 +771,7 @@ export default {
                                                 cabeceras(paso.ia, clave, req), paso.cuerpo);
       if (r && r.ok) {
         // se cobra y se cuenta segun la IA que contesto
-        const u = usoDe(paso.ia, texto);
-        const [pin, pout] = PRECIOS[paso.modelo] || [2, 10];
-        const centavos = (u.tin * pin + u.tout * pout) / 1e6 * 100;
-        ctx.waitUntil(alCuaderno(env, "/gasto", { num, mes: base.mes, tin: u.tin, tout: u.tout, centavos }).catch(() => {}));
+        ctx.waitUntil(apuntarIA(env, { num, ia: paso.ia, modelo: paso.modelo, crudo: texto }).catch(() => {}));
         let salida = texto;
         if (paso.ia !== ia) {
           const conv = convertirRespuesta(ia, modelo, paso.ia, texto);
@@ -756,6 +790,7 @@ export default {
     // nadie contesto: errores de la IA, nunca se pasa nada de las claves ni del saldo del dueno
     const texto = ultimo ? ultimo.texto : "";
     const codigo = ultimo ? ultimo.status : 0;
+    if (!(ultimo && ultimo.mensaje)) ctx.waitUntil(alCuaderno(env, "/pan/falla", { dia: hoy, modelo, status: codigo }).catch(() => {}));      // (sale en el panel)
     if (ultimo && ultimo.mensaje) return error(ultimo.status, ultimo.tipo, ultimo.mensaje);
     if (codigo === 0) return error(503, "ia", `${NOMBRE_IA[ia]} no está disponible ahorita. Elige otra IA.`);
     if (codigo === 502) return error(502, "servidor", "La IA no contestó. Intenta otra vez.");
@@ -774,8 +809,8 @@ export default {
 
 // Ventas que se cobraron a mano antes de Stripe pero que trajo un referido (para su corte en el panel).
 const VENTAS_MANUALES = [
-  { num: 15, plan: "exclusive", monto: 499, ref: "ANDRE", vence: "2027-01-07", fecha: "2026-12-07T15:00:00Z" },  // Oliver (Puebla)
-  { num: 16, plan: "exclusive", monto: 499, ref: "ANDRE", vence: "2027-01-07", fecha: "2026-12-07T15:00:00Z" },  // Balbina (Puebla)
+  { num: 15, plan: "exclusive", monto: 499, ref: "ANDRE", vence: "2027-01-07", fecha: "2026-12-07T15:00:00Z" },
+  { num: 16, plan: "exclusive", monto: 499, ref: "ANDRE", vence: "2027-01-07", fecha: "2026-12-07T15:00:00Z" },
 ];
 
 export class Cuentas {
@@ -797,6 +832,7 @@ export class Cuentas {
     this.sql.exec("CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, fecha INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS recuperos (ip TEXT, fecha INTEGER)");
     tablasSoporte(this.sql);
+    tablasPanel(this.sql);
     // ventas pagadas a mano (transferencia) que cuentan para un referido; se agregan una sola vez
     for (const m of VENTAS_MANUALES) {
       this.sql.exec(`INSERT OR IGNORE INTO ventas (sesion, num, renovar, cliente, sub, pi, correo, ultimos4, oxxo, ficha, plan, periodo, monto, ref, estado, vence, creado, actualizado)
@@ -821,6 +857,7 @@ export class Cuentas {
     if (ruta.startsWith("/op/")) return Response.json(this.opinion(ruta.slice(4), b));
     if (ruta.startsWith("/venta/")) return Response.json(await this.venta(ruta.slice(7), b));
     if (ruta.startsWith("/sop/")) return Response.json(this.sop(ruta.slice(5), b));
+    if (ruta.startsWith("/pan/")) return Response.json(this.pan(ruta.slice(5), b));
     return Response.json({ ok: false, status: 404, tipo: "otro", mensaje: "No existe." });
   }
 
@@ -981,12 +1018,16 @@ export class Cuentas {
   gasto(b) {
     this.sql.exec("INSERT INTO uso (num, mes, tin, tout, centavos) VALUES (?, ?, ?, ?, ?) ON CONFLICT (num, mes) DO UPDATE SET tin = tin + excluded.tin, tout = tout + excluded.tout, centavos = centavos + excluded.centavos",
                   b.num, b.mes, b.tin, b.tout, b.centavos);
+    if (b.dia && b.modelo) {                 // y por dia y modelo, para las graficas del panel
+      this.sql.exec("INSERT INTO ia_dia (dia, modelo, version, llamadas, tin, tout, tcache, centavos) VALUES (?, ?, ?, 1, ?, ?, ?, ?) ON CONFLICT (dia, modelo, version) DO UPDATE SET llamadas = llamadas + 1, tin = tin + excluded.tin, tout = tout + excluded.tout, tcache = tcache + excluded.tcache, centavos = centavos + excluded.centavos",
+                    b.dia, b.modelo, b.version || "", b.tin, b.tout, b.tcache || 0, b.centavos);
+    }
     return { ok: true };
   }
 
   limpiar(b) {
     this.sql.exec("DELETE FROM preguntas WHERE mes < ?", b.mes);
-    this.sql.exec("DELETE FROM dia WHERE dia < ?", b.mes + "-01");
+    this.sql.exec("DELETE FROM dia WHERE dia < ?", sumarDias(b.mes + "-01", -400));      // (el panel ensena la historia)
   }
 
   // ---------------------------------------------------------------- ventas (Stripe)
@@ -1000,6 +1041,17 @@ export class Cuentas {
     if (!v) return { ok: true, venta: null };
     const p = this.uno("SELECT COUNT(*) AS n FROM cambios WHERE num = ? AND hecho = 0", v.num);
     return { ok: true, venta: v, publicado: !p.n };
+  }
+
+  // que venta corresponde a un cobro de Stripe: por su pago, su cargo o su factura; si no, la de ese cliente mas parecida
+  cualVenta(b) {
+    const filas = this.sql.exec("SELECT v.*, x.cargo AS cargo, COALESCE(x.pagado, v.creado) AS fecha FROM ventas v LEFT JOIN ventas_x x ON x.id = v.id WHERE ((v.cliente = ? AND v.cliente != '') OR (v.pi = ? AND v.pi != '') OR (x.cargo = ? AND x.cargo != '')) AND v.estado IN ('activo', 'esperando') ORDER BY v.id DESC",
+                                String(b.cliente || ""), String(b.pi || ""), String(b.cargo || "")).toArray();
+    const exacta = filas.find((v) => (b.pi && v.pi === b.pi) || (b.cargo && v.cargo === b.cargo) || (b.factura && v.sesion === "inv_" + b.factura));
+    if (exacta || !filas.length) return exacta || null;
+    if (!b.fecha) return filas[0];
+    const iguales = b.monto ? filas.filter((v) => Math.round(v.monto) === Math.round(b.monto)) : [];
+    return (iguales.length ? iguales : filas).sort((x, y) => Math.abs(x.fecha - b.fecha) - Math.abs(y.fecha - b.fecha))[0];
   }
 
   async venta(accion, b) {
@@ -1041,6 +1093,7 @@ export class Cuentas {
       }
       if (b.pagado && b.vence && v.estado === "esperando") {
         this.sql.exec("UPDATE ventas SET estado = 'activo', vence = ?, actualizado = ? WHERE id = ?", b.vence, ahora, v.id);
+        this.extra(v.id, { pagado: ahora, metodo: v.oxxo ? "oxxo" : "card" });        // (una ficha de OXXO cuenta el dia que se paga, no el que se saco)
         this.pendiente(v.num, b.vence, v.plan, ahora);
       } else if (b.fallo && v.estado === "esperando") {
         this.sql.exec("UPDATE ventas SET estado = 'sin_pagar', actualizado = ? WHERE id = ?", ahora, v.id);
@@ -1049,33 +1102,49 @@ export class Cuentas {
     }
     if (accion === "renovacion") {
       const v = this.uno("SELECT * FROM ventas WHERE sub = ? AND sub != '' ORDER BY id DESC LIMIT 1", String(b.sub || ""));
-      if (!v || v.estado === "reembolsado") return { ok: true, cambio: false };
-      const plan = b.plan || v.plan;
-      if (b.vence > (v.vence || "") || plan !== v.plan) {
-        const vence = b.vence > (v.vence || "") ? b.vence : v.vence;
+      if (!v || v.estado === "reembolsado" || this.uno("SELECT v FROM ajustes WHERE k = ?", "sub_fuera:" + b.sub)) return { ok: true, cambio: false };
+      const plan = b.plan || v.plan, vence = b.vence > (v.vence || "") ? b.vence : v.vence;
+      const cambio = vence !== v.vence || plan !== v.plan;
+      if (b.factura && b.monto > 0) {        // cada cobro automatico es una venta (renovacion) con su propio renglon
+        const sesion = "inv_" + b.factura;
+        if (this.uno("SELECT id FROM ventas WHERE sesion = ?", sesion)) return { ok: true, cambio: false };
+        this.sql.exec(`INSERT INTO ventas (sesion, num, renovar, cliente, sub, pi, correo, ultimos4, oxxo, ficha, plan, periodo, monto, ref, estado, vence, creado, actualizado)
+                       VALUES (?, ?, 1, ?, ?, ?, ?, ?, '', '', ?, 1, ?, ?, 'activo', ?, ?, ?)`,
+                      sesion, v.num, v.cliente || b.cliente || "", v.sub, b.pi || "", v.correo || "", v.ultimos4 || "", plan, b.monto, v.ref || "", vence, b.pagado || ahora, ahora);
+        this.extra(this.uno("SELECT id FROM ventas WHERE sesion = ?", sesion).id, { pagado: b.pagado || ahora, metodo: "card" });
+      } else if (cambio) {
         this.sql.exec("UPDATE ventas SET estado = 'activo', vence = ?, plan = ?, actualizado = ? WHERE id = ?", vence, plan, ahora, v.id);
-        this.pendiente(v.num, vence, plan, ahora);
-        return { ok: true, cambio: true, num: v.num, vence };
       }
-      return { ok: true, cambio: false };
+      if (cambio) this.pendiente(v.num, vence, plan, ahora);
+      return { ok: true, cambio, num: v.num, vence };
+    }
+    if (accion === "parcial") {              // Stripe regreso solo una parte: la cuenta sigue, pero el dinero ya no esta completo
+      const v = this.cualVenta(b);
+      if (v) this.extra(v.id, { devuelto: b.devuelto || 0, devuelto_fecha: ahora });
+      return { ok: true, num: v ? v.num : null };
     }
     if (accion === "cancelar") {
-      const filas = this.sql.exec("SELECT * FROM ventas WHERE ((cliente = ? AND cliente != '') OR (pi = ? AND pi != '')) AND estado IN ('activo', 'esperando')",
-                                  String(b.cliente || ""), String(b.pi || "")).toArray();
-      const subs = [];
-      for (const v of filas) {
-        this.sql.exec("UPDATE ventas SET estado = 'reembolsado', vence = ?, actualizado = ? WHERE id = ?", b.ayer, ahora, v.id);
-        this.pendiente(v.num, b.ayer, null, ahora);
-        if (v.sub && !subs.includes(v.sub)) subs.push(v.sub);
-      }
-      return { ok: true, cancelados: filas.map((v) => v.num), subs };
+      // solo se marca el pago que se regreso (los meses anteriores si se cobraron). Si a la cuenta le queda otro periodo
+      // pagado, conserva ese; con un contracargo (todo) se apaga completa.
+      const v = this.cualVenta(b);
+      if (!v) return { ok: true, cancelados: [], subs: [] };
+      const antes = !b.todo && v.renovar && v.vence ? sumarMeses(v.vence, -(v.periodo || 1)) : "";
+      const otra = b.todo ? "" : ((this.uno("SELECT MAX(vence) AS f FROM ventas WHERE num = ? AND id != ? AND estado = 'activo'", v.num, v.id) || {}).f || "");
+      const queda = [antes, otra].filter((f) => f && f >= b.hoy).sort().pop() || b.ayer;
+      this.sql.exec("UPDATE ventas SET estado = 'reembolsado', vence = ?, actualizado = ? WHERE id = ?", b.ayer, ahora, v.id);
+      this.extra(v.id, { devuelto: b.devuelto || v.monto, devuelto_fecha: ahora });
+      this.pendiente(v.num, queda, null, ahora);
+      const subs = [...new Set([v.sub, ...(b.todo ? this.sql.exec("SELECT DISTINCT sub FROM ventas WHERE num = ? AND sub != ''", v.num).toArray().map((x) => x.sub) : [])].filter(Boolean))];
+      for (const s of subs) this.sql.exec("INSERT OR REPLACE INTO ajustes (k, v) VALUES (?, '1')", "sub_fuera:" + s);
+      return { ok: true, cancelados: [v.num], subs, vence: queda };
     }
     if (accion === "recuperar") {
       const n = this.uno("SELECT COUNT(*) AS n FROM recuperos WHERE ip = ? AND fecha > ?", b.ip, ahora - 3600 * 1000);
       if (n.n >= 6) return { ok: false, status: 429, mensaje: "Muchos intentos. Espera una hora e intenta otra vez." };
       this.sql.exec("INSERT INTO recuperos (ip, fecha) VALUES (?, ?)", b.ip, ahora);
       this.sql.exec("DELETE FROM recuperos WHERE fecha < ?", ahora - 86400000);
-      const ventas = this.sql.exec(`SELECT num, renovar, plan, vence, estado FROM ventas
+      const ventas = this.sql.exec(`SELECT num, renovar, estado, COALESCE((SELECT w.plan FROM ventas w WHERE w.num = ventas.num AND w.estado = 'activo' ORDER BY w.id DESC LIMIT 1), plan) AS plan,
+                                    COALESCE((SELECT MAX(w.vence) FROM ventas w WHERE w.num = ventas.num AND w.estado = 'activo'), vence) AS vence FROM ventas
                                     WHERE correo = ? AND (ultimos4 = ? OR oxxo = ?) AND estado IN ('activo', 'esperando') ORDER BY id DESC LIMIT 10`,
                                    String(b.correo), String(b.dato), String(b.dato)).toArray();
       return { ok: true, ventas };
@@ -1089,7 +1158,7 @@ export class Cuentas {
 
   // sube a licencias.json lo que falte (se reintenta solo si GitHub falla)
   async alarm() {
-    const pend = this.sql.exec("SELECT * FROM cambios WHERE hecho = 0 ORDER BY id").toArray();
+    const pend = this.cambiosPendientes();
     if (!pend.length) return;
     if (!this.env.GH_TOKEN_LISTA) {
       console.log("cambios sin subir: falta GH_TOKEN_LISTA");
@@ -1097,7 +1166,7 @@ export class Cuentas {
     }
     try {
       const nums = [...new Set(pend.map((c) => c.num))].join(", #");
-      await subirLista(this.env, pend, POOL, `Pagos: actualiza #${nums} (Stripe)`);
+      await subirLista(this.env, pend, POOL, pend.every((c) => c.accion) ? `Panel: actualiza #${nums}` : `Pagos: actualiza #${nums} (Stripe)`);
       this.sql.exec("UPDATE cambios SET hecho = 1 WHERE id <= ? AND hecho = 0", pend[pend.length - 1].id);
     } catch (e) {
       console.log("subir lista:", e && e.message);
@@ -1115,4 +1184,4 @@ export class Cuentas {
   }
 }
 
-Object.assign(Cuentas.prototype, metodosSoporte);
+Object.assign(Cuentas.prototype, metodosSoporte, metodosPanel);

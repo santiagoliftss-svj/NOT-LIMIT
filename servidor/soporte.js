@@ -15,8 +15,11 @@
 //   Avisos (la campanita):  GET /avisos   avisos del dueno + versiones nuevas de la app
 //   Panel del dueno:        GET /panel/resumen | /panel/clientes | /panel/tickets | /panel/tickets/:id
 //                           POST /panel/tickets/:id {texto, imagen, estado} | /panel/avisos {titulo, texto} | /panel/avisos/borrar {id}
+//                           (el dinero, las cuentas, los referidos y la IA del panel estan en panel.js)
 
 import { stripe } from "./pagos.js";
+import { comisionReferido, comisionStripe, panel } from "./panel.js";
+export { comisionReferido, comisionStripe };
 
 const enc = (t) => new TextEncoder().encode(t);
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -176,7 +179,7 @@ async function unaIA(env, ia, mensajes) {
     if (!r.ok) return { texto: "", info: "claude " + r.status + ": " + crudo.slice(0, 160) };
     let j = {}; try { j = JSON.parse(crudo); } catch {}
     const texto = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-    return { texto, info: "claude ok, fin=" + j.stop_reason + ", bloques=" + (j.content || []).map((c) => c.type).join("+") };
+    return { texto, crudo, modelo: env.MODELO_SOPORTE || "claude-haiku-5-5", info: "claude ok, fin=" + j.stop_reason + ", bloques=" + (j.content || []).map((c) => c.type).join("+") };
   }
   if (ia === "gemini") {
     if (!env.GEMINI_KEY) return { texto: "", info: "gemini: sin clave" };
@@ -191,7 +194,7 @@ async function unaIA(env, ia, mensajes) {
     if (!r.ok) return { texto: "", info: "gemini " + r.status + ": " + crudo.slice(0, 160) };
     let j = {}; try { j = JSON.parse(crudo); } catch {}
     const partes = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-    return { texto: partes.filter((x) => x.text && !x.thought).map((x) => x.text).join("").trim(), info: "gemini ok" };
+    return { texto: partes.filter((x) => x.text && !x.thought).map((x) => x.text).join("").trim(), crudo, modelo: "gemini-flash-latest", info: "gemini ok" };
   }
   if (!env.OPENAI_KEY) return { texto: "", info: "openai: sin clave" };
   const r = await fetch((env.OPENAI_URL || "https://api.openai.com") + "/v1/chat/completions", {
@@ -202,14 +205,15 @@ async function unaIA(env, ia, mensajes) {
   const crudo = await r.text();
   if (!r.ok) return { texto: "", info: "openai " + r.status + ": " + crudo.slice(0, 160) };
   let j = {}; try { j = JSON.parse(crudo); } catch {}
-  return { texto: String((((j.choices || [])[0] || {}).message || {}).content || "").trim(), info: "openai ok" };
+  return { texto: String((((j.choices || [])[0] || {}).message || {}).content || "").trim(), crudo, modelo: "gpt-6-luna", info: "openai ok" };
 }
 
-export async function chatIA(env, mensajes, notas) {
+export async function chatIA(env, mensajes, notas, alUsar) {
   for (const ia of ["claude", "gemini", "openai"]) {
     let res;
     try { res = await unaIA(env, ia, mensajes); } catch (e) { res = { texto: "", info: ia + ": " + (e && e.message) }; }
     if (notas) notas.push(res.info);
+    if (res.crudo && alUsar) alUsar(ia, res.modelo, res.crudo);      // (lo que gasto el asistente tambien se cuenta)
     if (res.texto) return res.texto;
     console.log("chat:", res.info);
   }
@@ -282,7 +286,7 @@ export async function soporte(req, env, ctx, url, d) {
       if (!lim.ok) return resp(429, lim);
       let texto;
       try {
-        texto = await chatIA(env, limpios);
+        texto = await chatIA(env, limpios, null, (ia, modelo, crudo) => ctx.waitUntil(d.apuntarIA(env, { num: 0, ia, modelo, crudo }).catch(() => {})));
       } catch (e) {
         console.log("chat:", e && e.message);
         return resp(503, { ok: false, mensaje: "El asistente está saturado. Intenta en un momento o abre un ticket." });
@@ -400,6 +404,9 @@ export async function soporte(req, env, ctx, url, d) {
       const s = await sesion();
       const lista = await obtenerLista(env);
       if (!(await esDueno(s, lista))) return resp(403, { ok: false, mensaje: "Solo el dueño puede ver esto." });
+      const p = await panel({ r, metodo, env, url, leer, resp, alCuaderno, lista, hoy, horaMx: d.horaMx, POOL: d.POOL, POOL_DESDE, POOL_N: d.POOL_N, LIMITES: d.LIMITES, EQUIPOS: d.EQUIPOS,
+                              quien: s.correo || "#" + s.num, versiones, avisosCel: await urlAvisos(env) });
+      if (p) return p;
       if (r === "/panel/resumen" && metodo === "GET") {
         const vencen = lista.vencen || {};
         const planes = lista.planes || {};
@@ -463,7 +470,8 @@ export async function soporte(req, env, ctx, url, d) {
         const concepto = limpio(b.concepto, 120);
         if (!(monto > 0 && monto < 10000000)) return resp(400, { ok: false, mensaje: "Pon un monto mayor a 0." });
         if (concepto.length < 2) return resp(400, { ok: false, mensaje: "Pon en qué fue (ej. Crédito de Claude)." });
-        return resp(200, await alCuaderno(env, "/sop/mov_nuevo", { mes, tipo: b.tipo === "ingreso" ? "ingreso" : "gasto", concepto, monto, ahora }));
+        const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || "") && b.fecha <= hoy && b.fecha.slice(0, 7) === mes ? (b.fecha === hoy ? ahora : Date.parse(b.fecha + "T18:00:00Z")) : mes === hoy.slice(0, 7) ? ahora : Date.parse(mes + "-01T18:00:00Z");
+        return resp(200, await alCuaderno(env, "/sop/mov_nuevo", { mes, tipo: b.tipo === "ingreso" ? "ingreso" : "gasto", concepto, monto, ahora: fecha, categoria: limpio(b.categoria, 20) }));
       }
       if (r === "/panel/finanzas/examenes" && metodo === "POST") {
         const b = (await leer()) || {};
@@ -557,28 +565,6 @@ const MOVIMIENTOS_INICIALES = [
   { semilla: "ia-2026-12-b", mes: "2026-12", tipo: "gasto", concepto: "Crédito de IA ($5 USD)", monto: 95, fecha: "2026-12-07T18:00:00Z" },
   { semilla: "andre-14", mes: "2026-12", tipo: "ingreso", concepto: "Andre: su propia app (#14, transferencia)", monto: 399, fecha: "2026-12-07T18:00:00Z" },
 ];
-
-// comision de Stripe estimada por venta con tarjeta en MXN: 3.6% + $3, mas IVA, mas Radar ($1.10)
-export function comisionStripe(monto) {
-  return Math.round(((monto * 0.036 + 3) * 1.16 + 1.1) * 100) / 100;
-}
-
-// lo que le toca a un referido en un mes, con las reglas del acuerdo:
-//   mes normal: 25% del cliente 1 al 34 y 40% del 35 en adelante
-//   mes de examenes: 40% de todos si llegan a 35; si no, 30% de todos
-export function comisionReferido(bases, examenes) {
-  const n = bases.length;
-  let total = 0, detalle;
-  if (examenes) {
-    const pct = n >= 35 ? 0.4 : 0.3;
-    total = bases.reduce((a, b) => a + b * pct, 0);
-    detalle = `${Math.round(pct * 100)}% de los ${n} (mes de exámenes${n >= 35 ? ", llegaron a 35" : ", menos de 35"})`;
-  } else {
-    bases.forEach((b, i) => { total += b * (i < 34 ? 0.25 : 0.4); });
-    detalle = n >= 35 ? `25% de los primeros 34 y 40% de ${n - 34}` : `25% de los ${n} (le faltan ${35 - n} para el 40%)`;
-  }
-  return { total: Math.round(total * 100) / 100, detalle };
-}
 
 export function tablasSoporte(sql) {
   // finanzas del panel: gastos/ingresos que el dueno anota y que meses son de examenes
@@ -735,6 +721,7 @@ export const metodosSoporte = {
       }
       case "mov_nuevo":
         this.sql.exec("INSERT INTO movimientos (mes, tipo, concepto, monto, fecha) VALUES (?, ?, ?, ?, ?)", b.mes, b.tipo, b.concepto, b.monto, ahora);
+        if (b.categoria) this.sql.exec("INSERT OR REPLACE INTO movs_x (id, categoria) VALUES (?, ?)", this.uno("SELECT MAX(id) AS id FROM movimientos").id, b.categoria);
         return { ok: true };
       case "mov_borrar":
         this.sql.exec("DELETE FROM movimientos WHERE id = ?", b.id);
@@ -746,7 +733,7 @@ export const metodosSoporte = {
         const mesIni = Date.parse(b.mes + "-01T06:00:00Z");
         const v = this.uno("SELECT COUNT(*) AS n, COALESCE(SUM(monto), 0) AS total FROM ventas WHERE estado = 'activo' AND creado >= ?", mesIni);
         const vh = this.uno("SELECT COUNT(*) AS n, COALESCE(SUM(monto), 0) AS total FROM ventas WHERE estado = 'activo' AND creado >= ?", ahora - 86400000);
-        const auto = this.uno("SELECT COUNT(*) AS n FROM ventas WHERE estado = 'activo' AND sub != ''");
+        const auto = this.uno("SELECT COUNT(DISTINCT sub) AS n FROM ventas WHERE estado = 'activo' AND sub != ''");
         const refs = this.sql.exec(`SELECT ref, COUNT(*) AS ventas, COALESCE(SUM(monto), 0) AS total FROM ventas
                                     WHERE estado = 'activo' AND ref != '' AND creado >= ? GROUP BY ref ORDER BY total DESC`, mesIni).toArray();
         // desglose por referido para el corte: cada venta o renovacion del mes, su plan y como va

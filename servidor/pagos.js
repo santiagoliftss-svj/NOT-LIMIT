@@ -211,7 +211,7 @@ export async function datosDeSesion(env, id, { hoy, fechaDe, venceDe }) {
     ultimos4: (tarjeta && tarjeta.last4) || "",
     oxxo: (oxxo && String(oxxo.number || "").replace(/\s/g, "")) || "",
     ficha: (oxxo && oxxo.hosted_voucher_url) || "",
-    plan, periodo, monto: Math.round((s.amount_total || 0) / 100), ref: String(meta.ref || ""), renovar, pagado, vence,
+    plan, periodo, monto: Math.round(s.amount_total || 0) / 100, ref: String(meta.ref || ""), renovar, pagado, vence,
   };
 }
 
@@ -223,6 +223,24 @@ function base64(bytes) {
   return btoa(s);
 }
 
+// lo que el dueno hace desde su panel con una cuenta (pausar, bloquear, liberar compu...)
+function accionDueno(lista, c, fila) {
+  const n = String(c.num);
+  const suyas = Object.entries(lista.codigos).filter(([, x]) => String(x) === n).map(([h]) => h);
+  if (fila && !suyas.includes(fila[1])) suyas.push(fila[1]);
+  if (c.accion === "pausar" && lista.vencen[n]) {
+    lista.pausados = lista.pausados || {}; lista.pausados[n] = lista.vencen[n]; delete lista.vencen[n];
+  } else if (c.accion === "reactivar" && c.valor) {
+    lista.vencen[n] = c.valor; if (lista.pausados) delete lista.pausados[n];
+  } else if (c.accion === "bloquear") {
+    lista.bloqueadas = [...new Set([...(lista.bloqueadas || []), ...suyas])];
+  } else if (c.accion === "desbloquear") {
+    lista.bloqueadas = (lista.bloqueadas || []).filter((h) => !suyas.includes(h));
+  } else if (c.accion === "compu" && c.valor) {
+    lista.reiniciar_equipos = lista.reiniciar_equipos || {}; lista.reiniciar_equipos[n] = c.valor;
+  }
+}
+
 export function aplicarCambios(lista, cambios, pool) {
   lista.vencen = lista.vencen || {};
   lista.planes = lista.planes || {};
@@ -231,7 +249,8 @@ export function aplicarCambios(lista, cambios, pool) {
     const n = String(c.num);
     const fila = pool[n];
     if (fila && !Object.values(lista.codigos).map(String).includes(n)) lista.codigos[fila[1]] = c.num;
-    if (c.vence) lista.vencen[n] = c.vence;
+    if (c.accion && c.accion !== "fecha" && c.accion !== "plan") { accionDueno(lista, c, fila); continue; }
+    if (c.vence) { lista.vencen[n] = c.vence; if (lista.pausados) delete lista.pausados[n]; }
     if (c.plan && NOMBRES[c.plan]) lista.planes[n] = c.plan;
   }
   return lista;
