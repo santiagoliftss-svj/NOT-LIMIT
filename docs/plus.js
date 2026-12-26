@@ -601,337 +601,34 @@
     msgs.dataset.listo = "1";
   }
 
-  /* =================================================================== PANEL DEL DUENO */
-  var panel = null, PANEL = { tab: "resumen", filtro: "", ticket: null, reloj: null, clientes: [], adjunto: null };
+  /* =================================================================== PANEL DEL DUENO
+     Vive en panel.js y panel.css: solo se bajan cuando el dueno lo abre (los clientes nunca los cargan). */
+  var cargaPanel = null;
+  function traePanel() {
+    if (cargaPanel) return cargaPanel;
+    cargaPanel = new Promise(function (listo, falla) {
+      var faltan = 2, ya = function () { if (!--faltan) { if (window.NLPanel) listo(window.NLPanel); else falla(new Error("panel")); } };
+      var css = el("link", { rel: "stylesheet", href: "panel.css?v=1", on: { load: ya, error: falla } }), js = el("script", { src: "panel.js?v=1", on: { load: ya, error: falla } });
+      window.NLPlus = { S: S, el: el, api: api, aviso: aviso, $: $, $$: $$, cuando: cuando, burbuja: burbuja, campoAdjunto: campoAdjunto, cargarAvisos: cargarAvisos };
+      document.head.appendChild(css); document.head.appendChild(js);
+    });
+    cargaPanel.catch(function () { cargaPanel = null; });
+    return cargaPanel;
+  }
   function abrirPanel() {
     if (!S.token || !S.dueno) {
       if (window.NL && window.NL.abrirCuenta) window.NL.abrirCuenta(null);
       aviso("Entra con tu código de dueño (o tu Google) para ver el panel.");
       return;
     }
-    if (!panel) {
-      panel = el("div.nx-panel", { role: "dialog", "aria-label": "Panel del dueño", hidden: true }, [
-        el("div.nx-panel-cab", {}, [el("h2", { texto: "Panel NO LIMIT" }), el("button.nx-btn.sec.peq", { type: "button", texto: "Cerrar", on: { click: cerrarPanel } })]),
-        el("div.nx-panel-tabs", { role: "tablist" }, ["resumen", "finanzas", "tickets", "clientes", "avisos"].map(function (k) {
-          return el("button", { type: "button", role: "tab", "data-tab": k, on: { click: function () { panelTab(k); } } },
-                    [{ resumen: "Resumen", finanzas: "Finanzas", tickets: "Tickets", clientes: "Clientes", avisos: "Avisos" }[k], k === "tickets" ? el("i.nx-punto", { hidden: true }) : null]);
-        })),
-        el("div.nx-panel-cuerpo", {}, [el("div", { id: "nxPanelVista" })]),
-      ]);
-      document.body.appendChild(panel);
-    }
-    panel.hidden = false;
-    document.documentElement.style.overflow = "hidden";
-    var m = /^#panel\/ticket\/(\d+)/.exec(location.hash);
-    if (m) { PANEL.ticket = Number(m[1]); panelTab("tickets"); }
-    else panelTab(PANEL.tab);
-  }
-  function cerrarPanel() {
-    if (panel) panel.hidden = true;
-    document.documentElement.style.overflow = "";
-    clearTimeout(PANEL.reloj);
-    if (/^#panel/.test(location.hash)) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
-  }
-  function panelTab(k) {
-    PANEL.tab = k;
-    clearTimeout(PANEL.reloj);
-    $$(".nx-panel-tabs button", panel).forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-tab") === k ? "true" : "false"); });
-    var v = $("#nxPanelVista");
-    v.innerHTML = "";
-    v.appendChild(el("p.nx-nota", {}, [el("span.nx-cargando"), " Cargando…"]));
-    ({ resumen: panelResumen, finanzas: panelFinanzas, tickets: panelTickets, clientes: panelClientes, avisos: panelAvisos })[k]();
-  }
-  function kpi(titulo, valor, nota) { return el("div.nx-kpi", {}, [el("span", { texto: titulo }), el("b", { texto: String(valor) }), nota ? el("small", { texto: nota }) : null]); }
-  function pesos(n) { return "$" + Number(n || 0).toLocaleString("es-MX"); }
-  async function panelResumen() {
-    var r = await api("/panel/resumen");
-    var v = $("#nxPanelVista");
-    v.innerHTML = "";
-    if (!r.ok) { v.appendChild(el("p.nx-error", { texto: r.j.mensaje || "No se pudo cargar." })); return; }
-    var d = r.j;
-    var pt = $(".nx-panel-tabs .nx-punto", panel);
-    if (pt) pt.hidden = !d.ticketsNuevos;
-    v.appendChild(el("div.nx-kpis", {}, [
-      kpi("Clientes activos", d.activos, d.vencenEn7 + " vencen en 7 días"),
-      kpi("Ventas del mes (tarjeta/OXXO)", d.ventasMes, pesos(d.ingresosMes)),
-      kpi("Últimas 24 horas", d.ventas24h, pesos(d.ingresos24h)),
-      kpi("Cobro automático", d.suscripciones, "suscripciones activas"),
-      kpi("Tickets nuevos", d.ticketsNuevos, d.ticketsAbiertos + " abiertos"),
-      kpi("Cuentas", d.cuentas, "Google o código"),
-      kpi("Preguntas del mes", d.preguntasMes),
-      kpi("Gasto de IA del mes", "US$" + (d.gastoIA || 0), "estimado"),
-    ]));
-    v.appendChild(el("h3", { texto: "Activos por plan" }));
-    var planes = el("div.nx-kpis");
-    Object.keys(d.porPlan || {}).forEach(function (p) { planes.appendChild(kpi({ basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" }[p] || p, d.porPlan[p])); });
-    v.appendChild(planes);
-    v.appendChild(el("h3", { texto: "Referidos este mes (ventas con tarjeta/OXXO)" }));
-    if (!(d.referidos || []).length) v.appendChild(el("p.nx-nota", { texto: "Todavía no hay ventas con código de referido. El link es tu página + ?ref=NOMBRE (ej. ?ref=ANDRE-QRO)." }));
-    else {
-      var tb = el("tbody");
-      d.referidos.forEach(function (x) { tb.appendChild(el("tr", {}, [el("td", { texto: x.ref }), el("td", { texto: String(x.ventas) }), el("td", { texto: pesos(x.total) })])); });
-      v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [el("thead", {}, [el("tr", {}, [el("th", { texto: "Código" }), el("th", { texto: "Ventas" }), el("th", { texto: "Total" })])]), tb])]));
-    }
-    // corte por referido: que plan compro cada quien, renovaciones y cancelaciones
-    var porRef = {};
-    (d.refDetalle || []).forEach(function (x) { (porRef[x.ref] = porRef[x.ref] || []).push(x); });
-    Object.keys(porRef).forEach(function (ref) {
-      var filas = porRef[ref], activos = filas.filter(function (x) { return x.estado === "activo"; });
-      if (!activos.length) return;                 // (referidos sin clientes activos, como pruebas reembolsadas)
-      var neto = activos.reduce(function (a, x) { return a + (x.monto || 0); }, 0);
-      v.appendChild(el("h3", { texto: "Corte de " + ref + " · " + activos.length + " activos · " + pesos(neto) }));
-      var t = el("tbody");
-      filas.forEach(function (x) {
-        var est = x.estado === "activo" ? "Activo" : x.estado === "reembolsado" ? "Reembolsado" : x.estado === "esperando" ? "Esperando pago" : x.estado === "cancelado" ? "Cancelado" : x.estado;
-        t.appendChild(el("tr", {}, [
-          el("td", { texto: new Date(x.creado).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) }),
-          el("td", { texto: "#" + x.num }),
-          el("td", { texto: ({ basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" }[x.plan] || x.plan) + (x.periodo === 3 ? " · 3 meses" : "") }),
-          el("td", { texto: pesos(x.monto) }),
-          el("td", { texto: x.renovar ? "Renovación" : "Nueva" }),
-          el("td", { texto: est + (x.auto ? " · automático" : "") + (x.manual ? " · pagó a mano" : "") }),
-        ]));
-      });
-      v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [el("thead", {}, [el("tr", {}, ["Fecha", "Código", "Plan", "Pagó", "Tipo", "Estado"].map(function (h) { return el("th", { texto: h }); }))]), t])]));
-    });
-    if (d.avisosCel) {
-      var tema = d.avisosCel.split("/").pop();
-      v.appendChild(el("h3", { texto: "Avisos de tickets a tu cel" }));
-      v.appendChild(el("div.nx-kpi.nx-cel", {}, [
-        el("p", { style: "margin:0 0 10px;line-height:1.5" }, ["1. Instala la app gratis ", el("b", { texto: "ntfy" }), " (App Store o Play Store).", el("br"),
-          "2. Toca ", el("b", { texto: "+" }), " y suscríbete a este tema (servidor ntfy.sh):"]),
-        el("div.nx-codigo", {}, [el("code", { texto: tema }), el("button.nx-btn.sec.peq", { type: "button", texto: "Copiar", on: { click: function () {
-          var b = this; try { navigator.clipboard.writeText(tema).then(function () { b.textContent = "Copiado"; }); } catch (e) {}
-        } } })]),
-        el("p.nx-nota", { style: "margin:10px 0 0", texto: "3. Listo: cada ticket nuevo o respuesta de un cliente te llega como notificación, y al tocarla se abre aquí. No compartas el tema." }),
-      ]));
-    }
-    PANEL.reloj = setTimeout(function () { if (panel && !panel.hidden && PANEL.tab === "resumen") panelResumen(); }, 60000);
-  }
-  async function panelTickets() {
-    var r = await api("/panel/tickets" + (PANEL.filtro && PANEL.filtro !== "nuevos" ? "?estado=" + PANEL.filtro : ""));
-    var v = $("#nxPanelVista");
-    v.innerHTML = "";
-    if (!r.ok) { v.appendChild(el("p.nx-error", { texto: r.j.mensaje || "No se pudo cargar." })); return; }
-    var lista = (r.j.tickets || []).filter(function (t) { return PANEL.filtro !== "nuevos" || t.nuevo; });
-    var pt = $(".nx-panel-tabs .nx-punto", panel);
-    if (pt) pt.hidden = !(r.j.tickets || []).some(function (t) { return t.nuevo; });
-    var chips = el("div.nx-chips", { style: "margin-bottom:12px" });
-    [["", "Todos"], ["nuevos", "Sin leer"], ["abierto", "Abiertos"], ["respondido", "Respondidos"], ["cerrado", "Cerrados"]].forEach(function (f) {
-      chips.appendChild(el("button.nx-chip", { type: "button", "aria-pressed": PANEL.filtro === f[0] ? "true" : "false", texto: f[1], on: { click: function () { PANEL.filtro = f[0]; panelTickets(); } } }));
-    });
-    var izq = el("div", {}, [chips]);
-    if (!lista.length) izq.appendChild(el("p.nx-vacio", { texto: "No hay tickets aquí." }));
-    lista.forEach(function (t) {
-      izq.appendChild(el("button.nx-ticket", { type: "button", on: { click: function () { PANEL.ticket = t.id; panelHilo(t.id); } } }, [
-        el("b", { texto: "#" + t.id + " · " + t.tipo }), el("span.nx-estado." + t.estado, { texto: t.estado }),
-        el("small", { texto: (t.correo || (t.num ? "Código #" + t.num : "") || t.contacto || "Sin datos") + " · " + cuando(t.actualizado) }),
-        el("p", { texto: t.ultimo || "" }), t.nuevo ? el("i.nx-punto") : null,
-      ]));
-    });
-    var der = el("div", { id: "nxPanelHilo" }, [el("div.nx-hilo", {}, [el("p.nx-vacio", { texto: "Elige un ticket para contestarlo." })])]);
-    v.appendChild(el("div.nx-dos", {}, [izq, der]));
-    if (PANEL.ticket) panelHilo(PANEL.ticket);
-    PANEL.reloj = setTimeout(function () { if (panel && !panel.hidden && PANEL.tab === "tickets") panelTickets(); }, 30000);
-  }
-  function enlaceContacto(c) {
-    c = String(c || "").trim();
-    if (/^@?[A-Za-z0-9._]{2,30}$/.test(c) && !/^\d+$/.test(c)) return el("a", { href: "https://www.instagram.com/" + c.replace(/^@/, ""), target: "_blank", rel: "noopener", texto: c });
-    var n = c.replace(/\D/g, "");
-    if (n.length >= 10) return el("a", { href: "https://wa.me/" + (n.length === 10 ? "52" + n : n), target: "_blank", rel: "noopener", texto: c });
-    return document.createTextNode(c);
-  }
-  async function panelHilo(id) {
-    var caja = $("#nxPanelHilo");
-    if (!caja) return;
-    var r = await api("/panel/tickets/" + id);
-    if (!r.ok) { caja.innerHTML = ""; caja.appendChild(el("p.nx-error", { texto: r.j.mensaje || "No se pudo abrir." })); return; }
-    var t = r.j.ticket;
-    caja.innerHTML = "";
-    var msgs = el("div.nx-msgs");
-    (r.j.mensajes || []).forEach(function (m) {
-      msgs.appendChild(burbuja(m.de === "dueno" ? "cliente" : "dueno", m.texto, { quien: m.de === "dueno" ? "TÚ" : (t.nombre || "CLIENTE"), imagen: m.imagen, fecha: m.fecha }));
-    });
-    var datos = el("small", {}, [t.correo ? t.correo + " · " : "", t.num ? "Código #" + t.num + " · " : "", t.contacto ? enlaceContacto(t.contacto) : null, t.contacto ? " · " : "", cuando(t.creado)]);
-    var area = el("textarea", { rows: "2", placeholder: "Escribe tu respuesta…", maxlength: "4000" });
-    var prev = el("div.nx-adjunto", { hidden: true });
-    var input = campoAdjunto(function (url) {
-      PANEL.adjunto = url; prev.innerHTML = "";
-      prev.appendChild(el("img", { src: url, alt: "" })); prev.appendChild(el("span", { texto: "Captura lista" }));
-      prev.appendChild(el("button", { type: "button", texto: "Quitar", on: { click: function () { PANEL.adjunto = null; prev.hidden = true; } } }));
-      prev.hidden = false;
-    });
-    async function enviar(estado) {
-      var texto = area.value.trim();
-      if (!texto && !PANEL.adjunto && !estado) return;
-      var r2 = await api("/panel/tickets/" + id, { cuerpo: { texto: texto, imagen: PANEL.adjunto || undefined, estado: estado || undefined } });
-      if (r2.ok) { PANEL.adjunto = null; panelHilo(id); if (estado) aviso(estado === "cerrado" ? "Ticket cerrado." : "Ticket reabierto."); }
-      else aviso(r2.j.mensaje || "No se pudo mandar.");
-    }
-    area.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); enviar(); } });
-    caja.appendChild(el("div.nx-hilo", {}, [
-      el("div.nx-hilo-cab", {}, [el("b", { texto: "#" + t.id + " · " + t.tipo + " · " + t.estado }), datos]),
-      msgs, prev,
-      el("div.nx-escribir", {}, [el("button.clip", { type: "button", "aria-label": "Adjuntar", texto: "📎", on: { click: function () { input.click(); } } }), input, area,
-        el("button.enviar", { type: "button", "aria-label": "Mandar", texto: "↑", on: { click: function () { enviar(); } } })]),
-      el("div", { style: "display:flex;gap:8px;padding:0 12px 12px" }, [
-        t.estado === "cerrado" ? el("button.nx-btn.sec.peq", { type: "button", texto: "Reabrir", on: { click: function () { enviar("abierto"); } } })
-                               : el("button.nx-btn.sec.peq", { type: "button", texto: "Cerrar ticket", on: { click: function () { enviar("cerrado"); } } }),
-      ]),
-    ]));
-    msgs.scrollTop = msgs.scrollHeight;
-    $$(".nx-ticket", panel).forEach(function (b) { if (b.textContent.indexOf("#" + id + " ") === 0) { var p = $(".nx-punto", b); if (p) p.remove(); } });
-  }
-  async function panelClientes() {
-    var r = await api("/panel/clientes");
-    var v = $("#nxPanelVista");
-    v.innerHTML = "";
-    if (!r.ok) { v.appendChild(el("p.nx-error", { texto: r.j.mensaje || "No se pudo cargar." })); return; }
-    PANEL.clientes = r.j.clientes || [];
-    var buscar = el("input.nx-input", { type: "search", placeholder: "Buscar por número, correo, plan o referido…", style: "max-width:420px;margin-bottom:12px" });
-    var tb = el("tbody");
-    function pintar() {
-      var q = buscar.value.trim().toLowerCase();
-      tb.innerHTML = "";
-      PANEL.clientes.filter(function (c) {
-        return !q || [c.num, c.correo, c.plan, c.ref, c.origen].join(" ").toLowerCase().indexOf(q) >= 0;
-      }).forEach(function (c) {
-        tb.appendChild(el("tr" + (c.activo ? "" : ".inactivo"), {}, [
-          el("td", { texto: "#" + c.num + (c.dueno ? " (dueño)" : "") }), el("td", { texto: c.plan }),
-          el("td", { texto: c.vence ? (c.activo ? "Hasta " : "Venció ") + fechaCorta(c.vence) : "—" }),
-          el("td", { texto: c.origen === "stripe" ? (c.auto ? "Tarjeta (auto)" : "Tarjeta/OXXO") : "Manual" }),
-          el("td", { texto: c.correo || "—" }), el("td", { texto: c.ref || "—" }),
-          el("td", { texto: String(c.preguntas || 0) }), el("td", { texto: String(c.compus || 0) }),
-        ]));
-      });
-    }
-    buscar.addEventListener("input", pintar);
-    v.appendChild(buscar);
-    v.appendChild(el("p.nx-nota", { style: "margin:0 0 10px", texto: PANEL.clientes.filter(function (c) { return c.activo; }).length + " activos de " + PANEL.clientes.length + " códigos" }));
-    v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [
-      el("thead", {}, [el("tr", {}, ["Código", "Plan", "Vence", "Pago", "Correo", "Referido", "Preguntas (mes)", "Compus"].map(function (h) { return el("th", { texto: h }); }))]), tb])]));
-    pintar();
-  }
-  /* ---------------- finanzas: cuanto entro, cuanto se va y cuanto te queda */
-  function pesos2(n) { return (n < 0 ? "−$" : "$") + Math.abs(Number(n || 0)).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function mesHoy() { var d = new Date(Date.now() - 6 * 3600 * 1000); return d.toISOString().slice(0, 7); }
-  function mesMover(mes, n) { var p = mes.split("-").map(Number); var d = new Date(Date.UTC(p[0], p[1] - 1 + n, 1)); return d.toISOString().slice(0, 7); }
-  function mesNombre(mes) { var p = mes.split("-").map(Number); var t = new Date(Date.UTC(p[0], p[1] - 1, 15)).toLocaleDateString("es-MX", { month: "long", year: "numeric", timeZone: "UTC" }); return t.charAt(0).toUpperCase() + t.slice(1); }
-  async function panelFinanzas() {
-    PANEL.mes = PANEL.mes || mesHoy();
-    var mes = PANEL.mes;
-    var r = await api("/panel/finanzas?mes=" + mes);
-    var v = $("#nxPanelVista");
-    v.innerHTML = "";
-    if (!r.ok) { v.appendChild(el("p.nx-error", { texto: r.j.mensaje || "No se pudo cargar." })); return; }
-    var d = r.j, st = d.stripe || {};
-    function ir(n) { PANEL.mes = mesMover(mes, n); panelFinanzas(); }
-    var exam = el("input", { type: "checkbox" });
-    exam.checked = !!d.examenes;
-    exam.addEventListener("change", async function () {
-      await api("/panel/finanzas/examenes", { cuerpo: { mes: mes, si: exam.checked } });
-      aviso(exam.checked ? "Marcado como mes de exámenes." : "Marcado como mes normal.");
-      panelFinanzas();
-    });
-    v.appendChild(el("div.nx-fin-cab", {}, [
-      el("button.nx-btn.sec.peq", { type: "button", texto: "‹", "aria-label": "Mes anterior", on: { click: function () { ir(-1); } } }),
-      el("h3", { texto: mesNombre(mes) }),
-      el("button.nx-btn.sec.peq", { type: "button", texto: "›", "aria-label": "Mes siguiente", disabled: mes >= mesHoy() ? "" : null, on: { click: function () { ir(1); } } }),
-      el("label.nx-fin-exam", {}, [exam, " Mes de exámenes"]),
-    ]));
-    v.appendChild(el("div.nx-kpis", {}, [
-      kpi("Te queda", pesos2(d.ganancia), "ya libre de todo"),
-      kpi("Entró", pesos2(d.entro), "Stripe + a mano"),
-      kpi("Referidos", pesos2(d.comisionesReferidos), "lo que les pagas"),
-      kpi("Gastos", pesos2(d.gastos), "IA y lo que anotes"),
-    ]));
-    // desglose
-    var filas = [
-      ["Cobrado con tarjeta/OXXO (" + (st.n || 0) + ")", st.cobrado, ""],
-      ["Comisiones de Stripe (y Radar)", -st.comisiones, st.estimado ? "estimado" : "real"],
-    ];
-    if (st.reembolsos) filas.push(["Reembolsos", -st.reembolsos, ""]);
-    filas.push(["Pagos a mano / transferencia (" + d.ventasAMano.n + ")", d.ventasAMano.total, ""]);
-    if (d.ingresosAnotados) filas.push(["Otros ingresos que anotaste", d.ingresosAnotados, ""]);
-    (d.referidos || []).forEach(function (x) { filas.push(["Comisión de " + x.ref + " (" + x.clientes + " clientes)", -x.pagar, x.detalle]); });
-    filas.push(["Gastos (IA y otros)", -d.gastos, ""]);
-    var tb = el("tbody");
-    filas.forEach(function (f) { tb.appendChild(el("tr", {}, [el("td", { texto: f[0] }), el("td.nx-num", { texto: pesos2(f[1] || 0) }), el("td", { texto: f[2] })])); });
-    tb.appendChild(el("tr.nx-fin-total", {}, [el("td", { texto: "Te queda" }), el("td.nx-num", { texto: pesos2(d.ganancia) }), el("td")]));
-    v.appendChild(el("h3", { texto: "Desglose" }));
-    v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [el("thead", {}, [el("tr", {}, [el("th", { texto: "Concepto" }), el("th.nx-num", { texto: "Monto" }), el("th", { texto: "Nota" })])]), tb])]));
-    if (st.estimado) v.appendChild(el("p.nx-nota", { texto: "La comisión de Stripe está estimada (3.6% + $3 + IVA + Radar). Cuando Stripe conteste, sale la real." }));
-    // anotar
-    var tipo = el("select.nx-input", {}, [el("option", { value: "gasto", texto: "Gasto" }), el("option", { value: "ingreso", texto: "Ingreso a mano" })]);
-    var concepto = el("input.nx-input", { maxlength: "120", placeholder: "En qué fue (ej. Crédito de Claude)" });
-    var monto = el("input.nx-input", { type: "number", min: "0", step: "0.01", inputmode: "decimal", placeholder: "Monto en pesos" });
-    var err = el("p.nx-error");
-    async function anotar(t, c, m) {
-      err.textContent = "";
-      var r2 = await api("/panel/finanzas/mov", { cuerpo: { mes: mes, tipo: t, concepto: c, monto: m } });
-      if (!r2.ok) { err.textContent = r2.j.mensaje || "No se pudo anotar."; return; }
-      aviso("Anotado.");
-      panelFinanzas();
-    }
-    v.appendChild(el("h3", { texto: "Anotar" }));
-    v.appendChild(el("div.nx-form", { style: "max-width:560px" }, [
-      el("div.nx-fin-rapidos", {}, [
-        el("button.nx-btn.peq", { type: "button", texto: "+ Recarga de IA $5 USD ($95)", on: { click: function () { anotar("gasto", "Crédito de IA ($5 USD)", 95); } } }),
-      ]),
-      el("div.nx-fin-fila", {}, [tipo, monto]), concepto, err,
-      el("button.nx-btn", { type: "button", texto: "Anotar", on: { click: function () { anotar(tipo.value, concepto.value, monto.value); } } }),
-    ]));
-    // lo anotado
-    v.appendChild(el("h3", { texto: "Lo que anotaste este mes" }));
-    if (!(d.movimientos || []).length) v.appendChild(el("p.nx-nota", { texto: "Nada todavía." }));
-    else {
-      var tm = el("tbody");
-      d.movimientos.forEach(function (x) {
-        tm.appendChild(el("tr", {}, [
-          el("td", { texto: new Date(x.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) }),
-          el("td", { texto: x.concepto }),
-          el("td.nx-num", { texto: (x.tipo === "gasto" ? "−" : "+") + pesos2(x.monto) }),
-          el("td", {}, [el("button.nx-volver", { type: "button", style: "padding:0;color:#ff9a92", texto: "Borrar", on: { click: async function () {
-            await api("/panel/finanzas/mov", { cuerpo: { borrar: x.id } }); panelFinanzas();
-          } } })]),
-        ]));
-      });
-      v.appendChild(el("div.nx-tabla-envuelve", {}, [el("table.nx-tabla", {}, [tm])]));
-    }
-  }
-
-  async function panelAvisos() {
-    var v = $("#nxPanelVista");
-    v.innerHTML = "";
-    var titulo = el("input.nx-input", { maxlength: "80", placeholder: "Título (ej. Ya salió la versión 2.18)" });
-    var texto = el("textarea.nx-area", { maxlength: "1200", placeholder: "Qué cambió o qué deben saber tus clientes" });
-    var err = el("p.nx-error");
-    var pub = el("button.nx-btn", { type: "button", texto: "Publicar aviso", on: { click: async function () {
-      err.textContent = "";
-      var r = await api("/panel/avisos", { cuerpo: { titulo: titulo.value, texto: texto.value } });
-      if (!r.ok) { err.textContent = r.j.mensaje || "No se pudo publicar."; return; }
-      titulo.value = ""; texto.value = ""; S.avisos = null; aviso("Aviso publicado: ya sale en la campanita de todos.");
-      panelAvisos();
-    } } });
-    v.appendChild(el("div.nx-form", { style: "max-width:560px" }, [el("p.nx-nota", { texto: "Lo que publiques sale en la campanita 🔔 de todos los que entren a la página. Las versiones nuevas de la app salen solas." }), titulo, texto, err, pub]));
-    v.appendChild(el("h3", { texto: "Publicados" }));
-    var lista = await cargarAvisos(true);
-    var propios = lista.filter(function (a) { return a.tipo === "aviso"; });
-    if (!propios.length) v.appendChild(el("p.nx-nota", { texto: "Todavía no publicas avisos." }));
-    propios.forEach(function (a) {
-      v.appendChild(el("div.nx-aviso", { style: "max-width:560px" }, [el("span.ic", { texto: "📢" }), el("b", { texto: a.titulo }), a.texto ? el("p", { texto: a.texto }) : null,
-        el("small", {}, [cuando(a.fecha) + " · ", el("button.nx-volver", { type: "button", style: "padding:0;color:#ff9a92", texto: "Borrar", on: { click: async function () {
-          await api("/panel/avisos/borrar", { cuerpo: { id: Number(String(a.id).replace("a:", "")) } });
-          S.avisos = null; panelAvisos();
-        } } })])]));
-    });
+    traePanel().then(function (p) { p.abrir(); }, function () { aviso("No se pudo abrir el panel. Revisa tu internet e intenta otra vez."); });
   }
 
   /* =================================================================== TUTORIAL */
   var PASOS = [
     { titulo: "¡Bienvenido a NO LIMIT!", texto: "Te enseño la página en 1 minuto para que no te quede <b>ninguna duda</b>: dónde comprar, dónde está tu código, cómo instalar y a quién preguntarle. Puedes saltarlo cuando quieras." },
     { sel: "#barraLinks", alt: ".barra", titulo: "Todo está aquí arriba", texto: "El menú te lleva a cada parte: <b>Pruébalo</b>, <b>Cómo funciona</b>, <b>Funciones</b>, <b>Precio</b>, <b>Ayuda</b> y <b>Contacto</b>." },
-    { sel: "#demo .cabeza", alt: "#demo", titulo: "Pruébalo sin instalar nada", texto: "Aquí ves cómo contesta una pregunta, en vivo y gratis, antes de comprar." },
+    { sel: ".lap-pantalla", ancla: "#demo", titulo: "Pruébalo sin instalar nada", texto: "Esta laptop funciona de verdad: abre NO LIMIT, escoge una IA, toca <b>INYECTAR</b> y mantén el clic 1 segundo sobre una respuesta." },
     { sel: "#planes", alt: "#precio", titulo: "Elige tu plan", texto: "<b>Básico, Pro, EXCLUSIVE o Premium</b>, por 1 mes o 3 meses (más barato). Cada plan dice cuántas preguntas trae y qué IA usa." },
     { sel: "#planes .plan.exclusive .elegir", alt: "#planes", titulo: "Pagas aquí mismo", texto: "Con <b>tarjeta, Apple Pay, Google Pay u OXXO</b>. Tu código sale en pantalla al instante y se activa en 1 a 2 minutos. Con tarjeta puedes dejar el cobro automático y cancelarlo cuando quieras." },
     { sel: "#btnCuenta", titulo: "Tu cuenta", texto: "Aquí está <b>tu código</b>, hasta cuándo está pagado, las <b>descargas</b> (solo salen cuando tienes plan), renovar tu mes y cancelar el cobro automático. Si pierdes tu código, aquí lo recuperas." },
@@ -958,7 +655,7 @@
     if (TOUR.activo) return;
     if (!sop) crearSoporte();
     cerrarSoporte(); cerrarAvisos();
-    TOUR.activo = true; TOUR.i = 0; TOUR.manual = Boolean(manual);
+    TOUR.activo = true; TOUR.i = 0; TOUR.manual = Boolean(manual); document.documentElement.classList.add("con-tour");
     // si el objetivo se mueve solo (animaciones al aparecer, fotos que cargan), el foco lo sigue
     TOUR.ultimaR = "";
     (function vigilar() {
@@ -991,8 +688,18 @@
     if (i < 0) return;
     if (i >= PASOS.length) { terminarTutorial(true); return; }
     TOUR.i = i;
-    var p = PASOS[i];
-    var n = objetivo(p);
+    var p = PASOS[i], an = p.ancla && $(p.ancla), fijo = Boolean(an);
+    // la laptop se queda quieta mientras bajas: primero se va a su punto de la pagina y luego se busca
+    if (an) { try { window.scrollTo({ top: window.scrollY + an.getBoundingClientRect().top + 4, behavior: "instant" }); } catch (e) {} }
+    var n = fijo ? null : objetivo(p);
+    if (fijo) {
+      var desde = Date.now();
+      (function busca() {
+        if (!TOUR.activo || TOUR.i !== i) return;
+        var x = Date.now() - desde > 220 ? objetivo(p) : null;
+        if (x) { TOUR.objetivo = x; ponerTour(); } else if (Date.now() - desde < 3000) requestAnimationFrame(busca);
+      })();
+    }
     var c = TOUR.caja;
     c.innerHTML = "";
     var parrafo = el("p");
@@ -1055,7 +762,7 @@
   }
   function terminarTutorial(completo) {
     if (!TOUR.activo) return;
-    TOUR.activo = false;
+    TOUR.activo = false; document.documentElement.classList.remove("con-tour");
     window.removeEventListener("resize", ponerTour);
     window.removeEventListener("scroll", seguirTour);
     document.removeEventListener("keydown", teclaTour);

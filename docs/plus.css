@@ -176,33 +176,7 @@ body.pago-abierto .nx-sop-btn { display: none; }
 .nx-visor { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.88); cursor: zoom-out; }
 .nx-visor img { max-width: 100%; max-height: 100%; border-radius: 12px; }
 
-/* ---------------------------------------------------------------- panel del dueno */
-.nx-panel { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: #0b0b0c; color: var(--tinta); }
-.nx-panel[hidden] { display: none; }
-.nx-panel-cab { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
-.nx-panel-cab h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; flex: 1; }
-.nx-panel-tabs { display: flex; gap: 6px; padding: 10px 18px; overflow-x: auto; border-bottom: 1px solid rgba(255,255,255,.06); }
-.nx-panel-tabs button { position: relative; flex: none; height: 38px; padding: 0 16px; border-radius: 99px; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 650;
-  color: var(--gris); background: rgba(255,255,255,.05); }
-.nx-panel-tabs button[aria-selected="true"] { background: #fff; color: #000; }
-.nx-panel-tabs .nx-punto { top: 4px; right: 4px; }
-.nx-panel-cuerpo { flex: 1; overflow: auto; padding: 18px; }
-.nx-panel-cuerpo > div { max-width: 1100px; margin: 0 auto; }
-.nx-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.nx-kpi { padding: 16px; border-radius: 18px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
-.nx-kpi span { display: block; color: var(--gris); font-size: 12.5px; font-weight: 650; letter-spacing: .02em; }
-.nx-kpi b { display: block; margin-top: 6px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
-.nx-kpi small { display: block; margin-top: 2px; color: var(--gris); font-size: 12px; }
-.nx-cel { max-width: 560px; }
-.nx-cel p b { display: inline; margin: 0; font-size: inherit; font-weight: 750; letter-spacing: 0; }
-.nx-panel h3 { margin: 26px 0 10px; font-size: 16px; font-weight: 750; }
-.nx-tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.nx-tabla th { text-align: left; color: var(--gris); font-weight: 650; font-size: 12px; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.1); white-space: nowrap; }
-.nx-tabla td { padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.05); white-space: nowrap; }
-.nx-tabla tr.inactivo td { color: var(--gris); }
-.nx-tabla-envuelve { overflow-x: auto; border-radius: 14px; background: rgba(255,255,255,.02); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
-.nx-dos { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 16px; min-height: 60vh; }
-@media (max-width: 820px) { .nx-dos { grid-template-columns: 1fr; } }
+/* ---------------------------------------------------------------- tickets del panel (lo demas del panel vive en panel.css) */
 .nx-hilo { display: flex; flex-direction: column; border-radius: 18px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); min-height: 420px; }
 .nx-hilo-cab { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.07); }
 .nx-hilo-cab b { font-size: 16px; }
@@ -238,14 +212,3 @@ body.pago-abierto .nx-sop-btn { display: none; }
 
 .ay-tutorial { margin-left: 6px; height: 32px; padding: 0 12px; border-radius: 99px; border: 0; cursor: pointer; background: #fff; color: #000; font: inherit; font-size: 13px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .nx-tour-foco, .nx-tour-caja { transition: none; } }
-
-/* finanzas del panel */
-.nx-fin-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-.nx-fin-cab h3 { margin: 0; min-width: 150px; text-align: center; }
-.nx-fin-exam { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-.nx-fin-exam input { width: 18px; height: 18px; accent-color: #fff; }
-.nx-tabla .nx-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.nx-fin-total td { font-weight: 800; border-top: 1px solid rgba(255,255,255,.25); }
-.nx-fin-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.nx-fin-rapidos { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 560px) { .nx-fin-exam { margin-left: 0; width: 100%; } .nx-fin-fila { grid-template-columns: 1fr; } }

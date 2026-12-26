@@ -25,9 +25,7 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icono-180.png">
 <link rel="preload" as="image" href="assets/marca.webp" type="image/webp">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="preload" as="font" href="assets/archivo.woff2" type="font/woff2" crossorigin>
 <style>
   :root {
     --negro: #000;
@@ -1371,7 +1369,8 @@
   }
 
 </style>
-<link rel="stylesheet" href="plus.css">
+<link rel="stylesheet" href="v3.css?v=3">
+<link rel="stylesheet" href="plus.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -1396,192 +1395,43 @@
   </defs>
 </svg>
 
-<!-- ============================================================ intro (fondo negro, verso por verso, estilo AirPods) -->
+<!-- ============================================================ intro: una gota, el logo y entras con el gesto de la app -->
 <style>
-  html.intro-on, body.intro-on { overflow: hidden !important; touch-action: none; }
-  .intro {
-    position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center;
-    background: #000; color: var(--tinta); overflow: hidden; -webkit-tap-highlight-color: transparent;
-    opacity: 1; transition: opacity .7s var(--curva);
-  }
+  html.intro-on, html.intro-on body { overflow: hidden !important; touch-action: none; }
+  .intro { position: fixed; inset: 0; z-index: 9000; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; transition: opacity .4s ease; }
   .intro[hidden] { display: none; }
-  .intro.intro-fuera { opacity: 0; pointer-events: none; }
-  .intro-vineta {
-    position: absolute; inset: 0; pointer-events: none;
-    background:
-      radial-gradient(130% 100% at 50% 38%, transparent 42%, rgba(0,0,0,.55) 78%, #000 100%),
-      radial-gradient(60% 50% at 50% 50%, rgba(70,70,80,.12), transparent 70%);
-  }
-  .intro-visor { position: relative; width: min(900px, 90vw); height: 100%; }
-  .intro-verso {
-    position: absolute; inset: 0; margin: auto; height: max-content; max-height: 90%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
-    text-align: center; padding: 0 6vw;
-    opacity: 0; transform: translateY(46px) scale(.985); filter: blur(6px);
-    transition: opacity .85s var(--curva), transform .95s var(--curva), filter .85s var(--curva);
-    pointer-events: none;
-  }
-  .intro-verso.intro-activo { opacity: 1; transform: none; filter: none; pointer-events: auto; }
-  .intro-verso.intro-previo { opacity: 0; transform: translateY(-46px) scale(.985); filter: blur(6px); }
-  .intro-linea {
-    font-weight: 800; font-size: clamp(27px, 5.6vw, 62px); line-height: 1.08; letter-spacing: -.028em;
-    background: var(--plata); -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
-    text-wrap: balance;
-  }
-  .intro-linea.chico { font-size: clamp(22px, 4.4vw, 44px); }
-  .intro-verso.es-logo img { width: clamp(230px, 62vw, 560px); filter: drop-shadow(0 18px 60px rgba(255,255,255,.14)); }
-  .intro-texto { max-width: 30ch; color: var(--gris); font-size: clamp(15px, 2.2vw, 18px); line-height: 1.6; }
-  .intro-acepto, .intro-entrar {
-    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; letter-spacing: .01em;
-    color: #000; background: #f5f5f7; padding: 14px 34px; border-radius: 999px; margin-top: 8px;
-    transition: transform .25s var(--rebote), box-shadow .3s var(--curva), background .2s;
-    box-shadow: 0 10px 34px rgba(255,255,255,.12);
-  }
-  .intro-acepto:hover, .intro-entrar:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 16px 44px rgba(255,255,255,.2); }
-  .intro-acepto:active, .intro-entrar:active { transform: scale(.97); }
-  .intro-verso.es-terminos.sacude { animation: intro-sacude .4s; }
-  @keyframes intro-sacude { 0%,100%{transform:none} 20%{transform:translateX(-9px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(3px)} }
-  .intro-saltar {
-    position: absolute; top: max(18px, env(safe-area-inset-top)); right: 20px; z-index: 3;
-    appearance: none; border: 1px solid var(--borde); background: rgba(255,255,255,.04); color: var(--gris);
-    font: inherit; font-size: 13px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
-    transition: color .2s, border-color .2s, background .2s;
-  }
-  .intro-saltar:hover { color: var(--tinta); border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.08); }
-  .intro-puntos { position: absolute; top: 50%; right: clamp(14px, 3vw, 34px); transform: translateY(-50%); z-index: 3; display: flex; flex-direction: column; gap: 10px; }
-  .intro-puntos i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.18); transition: background .35s, transform .35s; }
-  .intro-puntos i.vivo { background: #f5f5f7; transform: scale(1.35); }
-  .intro-puntos i.hecho { background: rgba(255,255,255,.5); }
-  .intro-hint {
-    position: absolute; bottom: max(26px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 3;
-    display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--tenue);
-    font-size: 12px; letter-spacing: .12em; text-transform: uppercase; pointer-events: none;
-    opacity: 0; transition: opacity .4s;
-  }
-  .intro-hint.ver { opacity: 1; }
-  .intro-hint svg { width: 22px; height: 22px; animation: intro-baja 1.8s var(--curva) infinite; }
-  @keyframes intro-baja { 0%,100%{transform:translateY(0);opacity:.5} 50%{transform:translateY(6px);opacity:1} }
-  @media (prefers-reduced-motion: reduce) {
-    .intro-verso { transition-duration: .3s; filter: none; }
-    .intro-verso.intro-previo, .intro-hint svg { filter: none; animation: none; }
-  }
+  .intro.fuera { opacity: 0; pointer-events: none; }
+  html.intro-on .barra, html.intro-on .nx-sop-btn { opacity: 0; pointer-events: none; }
+  .barra { transition: height .5s var(--resorte), top .5s var(--resorte), width .5s var(--resorte), background .4s ease, opacity .7s ease; }
+  html.intro-on .esc-texto, html.intro-on .esc-baja { opacity: 0 !important; }
+  .intro-pie { position: absolute; left: 0; right: 0; bottom: max(7vh, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 18px; text-align: center; padding: 0 24px; opacity: 0; transform: translateY(16px); transition: opacity .7s var(--curva), transform .8s var(--curva); }
+  .intro.ver .intro-pie { opacity: 1; transform: none; }
+  .intro-hold { position: relative; width: 116px; height: 116px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #1c1c20, #060607); }
+  .intro-hold svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .intro-hold circle { fill: none; stroke-width: 4; } .intro-hold .f { stroke: rgba(255,255,255,.14); } .intro-hold .v { stroke: #fff; stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: 326.7; }
+  .intro-vaso { position: absolute; inset: 11px; border-radius: 50%; overflow: hidden; }
+  .intro-vaso i { position: absolute; inset: 0; background: linear-gradient(#fff, #c4c3cd); transform: translateY(104%); }
+  .intro-vaso i::before { content: ""; position: absolute; left: -30%; top: -9px; width: 160%; height: 18px; border-radius: 50%; background: #fff; }
+  .intro-hold b { position: relative; font-size: 17px; font-weight: 760; font-variation-settings: "wdth" 116; color: #fff; mix-blend-mode: difference; }
+  .intro:not(.apreta).ver .intro-hold::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255,255,255,.7); animation: intro-late 2.2s var(--curva) infinite; }
+  @keyframes intro-late { from { transform: scale(1); opacity: .8; } to { transform: scale(1.45); opacity: 0; } }
+  .intro-dice b { display: block; font-size: clamp(25px, 4.4vw, 40px); font-weight: 820; font-variation-settings: "wdth" 118; letter-spacing: -.045em; line-height: 1.02; }
+  .intro-dice span { display: block; margin-top: 9px; font-size: 15px; color: #9c9ca4; }
+  .intro-saltar { position: absolute; top: max(18px, env(safe-area-inset-top)); right: 18px; height: 40px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #b4b4bb; background: rgba(255,255,255,.07); }
+  .intro-saltar:hover { color: #fff; }
+  #cortina { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9100; pointer-events: none; display: none; }
 </style>
-
-<div class="intro" id="intro" hidden>
-  <span class="intro-vineta" aria-hidden="true"></span>
-  <button class="intro-saltar" id="introSaltar" type="button">Saltar intro</button>
-  <div class="intro-puntos" id="introPuntos" aria-hidden="true"></div>
-
-  <div class="intro-visor" id="introVisor">
-    <section class="intro-verso es-logo" data-verso>
-      <picture>
-        <source srcset="assets/marca.webp" type="image/webp">
-        <img src="assets/marca.png" alt="NO LIMIT" width="1400" height="592">
-      </picture>
-    </section>
-    <section class="intro-verso" data-verso><p class="intro-linea">Bienvenido a NO LIMIT.</p></section>
-    <section class="intro-verso es-final" data-verso>
-      <p class="intro-linea">Es bajo tu responsabilidad usarla.</p>
-      <button class="intro-entrar" id="introEntrar" type="button">Entrar</button>
-    </section>
-  </div>
-
-  <div class="intro-hint" id="introHint" aria-hidden="true"><span>desliza</span>
-    <svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="intro" id="intro" role="dialog" aria-label="Bienvenida" hidden>
+  <button class="intro-saltar" id="introSaltar" type="button">Saltar</button>
+  <div class="intro-pie">
+    <button class="intro-hold" id="introHold" type="button" aria-label="Entrar: mantén presionado un segundo">
+      <svg viewBox="0 0 116 116" aria-hidden="true"><circle class="f" cx="58" cy="58" r="52"/><circle class="v" id="introAro" cx="58" cy="58" r="52"/></svg>
+      <span class="intro-vaso" aria-hidden="true"><i id="introLleno"></i></span><b>1 s</b>
+    </button>
+    <p class="intro-dice"><b>Mantén el clic 1 segundo.</b><span>Es bajo tu responsabilidad usarla.</span></p>
   </div>
 </div>
-
-<script>
-(function () {
-  var intro = document.getElementById("intro");
-  if (!intro) return;
-  var versos = Array.prototype.slice.call(intro.querySelectorAll("[data-verso]"));
-  var visor = document.getElementById("introVisor");
-  var hint = document.getElementById("introHint");
-  var puntos = document.getElementById("introPuntos");
-  var paso = 0, aceptado = false, bloqueo = false, abierto = false;
-
-  versos.forEach(function () { var i = document.createElement("i"); puntos.appendChild(i); });
-  var bolitas = Array.prototype.slice.call(puntos.children);
-
-  function pintar() {
-    versos.forEach(function (v, i) {
-      v.classList.toggle("intro-activo", i === paso);
-      v.classList.toggle("intro-previo", i < paso);
-    });
-    bolitas.forEach(function (b, i) {
-      b.classList.toggle("vivo", i === paso);
-      b.classList.toggle("hecho", i < paso);
-    });
-    var ultimo = paso === versos.length - 1;
-    var trabado = versos[paso].hasAttribute("data-candado") && !aceptado;
-    hint.classList.toggle("ver", !ultimo && !trabado);
-  }
-
-  function mover(dir) {
-    var actual = versos[paso];
-    if (dir > 0 && actual.hasAttribute("data-candado") && !aceptado) {
-      actual.classList.remove("sacude"); void actual.offsetWidth; actual.classList.add("sacude");
-      return;
-    }
-    var destino = paso + dir;
-    if (destino < 0) return;
-    if (destino >= versos.length) { cerrar(); return; }
-    paso = destino; pintar();
-  }
-
-  function abrir() {
-    if (abierto) return; abierto = true;
-    intro.hidden = false;
-    document.documentElement.classList.add("intro-on");
-    document.body.classList.add("intro-on");
-    paso = 0; pintar();
-  }
-
-  function cerrar() {
-    if (!abierto) return; abierto = false;
-    try { localStorage.setItem("nl_intro_v3", "1"); } catch (e) {}
-    intro.classList.add("intro-fuera");
-    document.documentElement.classList.remove("intro-on");
-    document.body.classList.remove("intro-on");
-    if (location.hash === "#intro") history.replaceState(null, "", location.pathname + location.search);
-    setTimeout(function () { intro.hidden = true; }, 760);
-  }
-
-  document.getElementById("introEntrar").addEventListener("click", cerrar);
-  document.getElementById("introSaltar").addEventListener("click", cerrar);
-
-  intro.addEventListener("wheel", function (e) {
-    e.preventDefault();
-    if (bloqueo) return;
-    bloqueo = true; setTimeout(function () { bloqueo = false; }, 820);
-    mover(e.deltaY > 0 ? 1 : -1);
-  }, { passive: false });
-
-  var y0 = null;
-  intro.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; }, { passive: true });
-  intro.addEventListener("touchmove", function (e) { if (!intro.hidden) e.preventDefault(); }, { passive: false });
-  intro.addEventListener("touchend", function (e) {
-    if (y0 == null) return;
-    var dy = y0 - e.changedTouches[0].clientY;
-    if (Math.abs(dy) > 42) mover(dy > 0 ? 1 : -1);
-    y0 = null;
-  });
-
-  document.addEventListener("keydown", function (e) {
-    if (intro.hidden) return;
-    if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " " || e.key === "Enter") { e.preventDefault(); mover(1); }
-    else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); mover(-1); }
-    else if (e.key === "Escape") { cerrar(); }
-  });
-
-  var forzar = location.hash === "#intro" || /[?&]intro=1/.test(location.search);
-  var visto = false; try { visto = localStorage.getItem("nl_intro_v3") === "1"; } catch (e) {}
-  var otroDestino = location.hash && location.hash !== "#inicio" && location.hash !== "#intro";
-  if (forzar || (!visto && !otroDestino)) abrir();
-})();
-</script>
+<canvas id="cortina" aria-hidden="true"></canvas>
 
 <nav class="barra" id="barra" aria-label="Principal">
   <a class="barra-marca" href="#inicio" aria-label="NO LIMIT, inicio"><img src="assets/marca.webp" alt="" width="1400" height="592"></a>
@@ -1603,264 +1453,208 @@
 </nav>
 
 <main>
-  <!-- ============================================================ portada -->
-  <section class="portada" id="inicio">
-    <div class="foco" aria-hidden="true"></div>
-    <div class="luz-cursor" id="luzCursor" aria-hidden="true"></div>
-
-    <a class="chip-nuevo entra" href="#como" style="--retraso:.05s">
-      <span class="vivo" aria-hidden="true"></span>
-      <span>Nuevo: <span class="js-version">v2.5.1</span> · gráficas y arrastrar</span>
-      <span class="flecha" aria-hidden="true">→</span>
-    </a>
-
-    <div class="logo-escena entra" style="--retraso:.1s">
-     <div class="logo-parallax" id="logoEscena">
-      <div class="logo-3d" id="logo3d">
-        <picture>
-          <source srcset="assets/marca.webp" type="image/webp">
-          <img src="assets/marca.png" alt="NO LIMIT" width="1400" height="592" fetchpriority="high">
-        </picture>
-        <span class="mascara-logo logo-luz" aria-hidden="true"></span>
-        <span class="mascara-logo logo-barrido" aria-hidden="true"></span>
+  <!-- ============================================================ portada + laptop (escena.js la dirige, lap.js trae el escritorio) -->
+  <section class="escenario" id="inicio">
+    <div class="esc-fija" id="escFija">
+      <div class="foco" aria-hidden="true"></div>
+      <div class="esc-corte" id="corteLogo">
+        <div class="logo-escena" id="logoEscena">
+          <div class="logo-3d" id="logo3d">
+            <picture>
+              <source srcset="assets/marca.webp" type="image/webp">
+              <img id="logoImg" src="assets/marca.png" alt="NO LIMIT" width="1400" height="592" fetchpriority="high">
+            </picture>
+            <span class="mascara-logo logo-luz" aria-hidden="true"></span>
+            <span class="mascara-logo logo-barrido" aria-hidden="true"></span>
+          </div>
+        </div>
       </div>
-      <div class="piso" aria-hidden="true"></div>
-      <div class="reflejo" aria-hidden="true"><img src="assets/marca.webp" alt="" width="1400" height="592"></div>
-     </div>
-    </div>
+      <canvas class="esc-gota" id="gotaHero" aria-hidden="true"></canvas>
+      <div class="esc-corte" id="corteLap"></div>
 
-    <h1 class="lema destello entra" style="--retraso:.35s"><span class="solo-lector">NO LIMIT: </span>La pregunta se contesta sola.</h1>
-    <p class="sub entra" style="--retraso:.45s">Tú pones el puntero. Mantienes el clic <kbd>1 segundo</kbd>. Se acabó. NO LIMIT la lee, la resuelve y la deja contestada. Nadie se entera. Ni tú te despeinas.</p>
-
-    <div class="acciones entra" style="--retraso:.55s">
-      <a class="liquido solo-sin-plan" href="#precio">
-        <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
-        <span class="liquido-brillo" aria-hidden="true"></span>Ver planes
-      </a>
-      <div class="par-descargas solo-con-plan">
-      <a class="liquido descarga" id="ctaPortada" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe">
-        <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
-        <span class="liquido-brillo" aria-hidden="true"></span>
-        <svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Windows
-      </a>
-      <a class="vidrio-btn boton-mac js-mac" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Intel.dmg"><svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Mac</a>
+      <div class="esc-texto" id="escTexto">
+        <h1 class="lema entra" style="--retraso:.05s"><span class="solo-lector">NO LIMIT: </span>La pregunta se contesta sola.</h1>
+        <p class="sub entra" style="--retraso:.12s">Pones el puntero y mantienes el clic 1 segundo. NO&nbsp;LIMIT la lee, la resuelve y la deja contestada.</p>
+        <div class="acciones entra" style="--retraso:.2s">
+          <a class="liquido solo-sin-plan" href="#precio">
+            <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
+            <span class="liquido-brillo" aria-hidden="true"></span>Ver planes
+          </a>
+          <div class="par-descargas solo-con-plan">
+            <a class="liquido descarga" id="ctaPortada" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe">
+              <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
+              <span class="liquido-brillo" aria-hidden="true"></span>
+              <svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Windows
+            </a>
+            <a class="vidrio-btn boton-mac js-mac" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/download/mac-beta/NO-LIMIT-Intel.dmg"><svg aria-hidden="true"><use href="#i-bajar"/></svg>Descargar para Mac</a>
+          </div>
+          <a class="vidrio-btn" href="#demo">Pruébala aquí</a>
+        </div>
+        <p class="meta entra js-meta" style="--retraso:.28s">Windows 10 y 11 · Mac con macOS 15 o más nuevo</p>
       </div>
-      <a class="vidrio-btn" href="#demo">Pruébalo aquí</a>
+      <button class="esc-baja" id="escBaja" type="button" aria-label="Bajar a ver cómo funciona"></button>
+
+      <div class="esc-pasos" id="escPasos">
+        <article class="esc-paso"><h3>Elige tu IA.</h3><p>Claude, ChatGPT o Gemini. Ya vienen en tu plan, sin claves ni saldo.</p></article>
+        <article class="esc-paso"><h3>Toca INYECTAR.</h3><p>El botón se llena de blanco y NO LIMIT queda activo.</p></article>
+        <article class="esc-paso"><h3>Se guarda sola.</h3><p>Se va junto al reloj y te deja la pantalla libre.</p></article>
+        <article class="esc-paso"><h3>Mantén el clic. Listo.</h3><p>Un segundo sobre la pregunta y la respuesta se marca sola.</p></article>
+        <div class="esc-avance" id="escAvance" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="esc-turno" id="escTurno">
+        <h2>Ahora tú.</h2>
+        <p id="lapTexto" aria-live="polite">Abre NO LIMIT.</p>
+      </div>
+      <div class="esc-misiones" id="escMisiones">
+        <span class="mision va"><i><span>1</span></i>Ábrela</span>
+        <span class="mision"><i><span>2</span></i>Elige IA</span>
+        <span class="mision"><i><span>3</span></i>INYECTAR</span>
+        <span class="mision"><i><span>4</span></i>Mantén el clic</span>
+        <button class="mision-btn" id="lapSolo" type="button">Hazlo por mí</button>
+        <span class="so-cambio" id="soCambio" role="group" aria-label="Sistema de la laptop"><button type="button" data-so="win" aria-pressed="true">Windows</button><button type="button" data-so="mac" aria-pressed="false">Mac</button></span>
+      </div>
     </div>
-    <p class="meta entra js-meta" style="--retraso:.65s">Windows 10 y 11 · Mac con macOS 15 o más nuevo</p>
+    <span class="esc-ancla" id="como"></span><span class="esc-ancla" id="demo"></span>
   </section>
 
-
-
-
-
-  <!-- ============================================================ demo -->
-  <section class="seccion" id="demo">
+  <!-- ============================================================ practica (con la app instalada): blanca, le escurre tinta de arriba -->
+  <section class="seccion papel con-techo" id="practica">
+    <canvas class="techo" data-techo="tinta" aria-hidden="true"></canvas>
     <div class="envoltura">
       <header class="cabeza" data-revela>
-        <span class="ojo">Pruébalo aquí</span>
-        <h2 class="titulo plata">Un clic.<br>Un segundo.</h2>
-        <p class="sub">Pon el mouse sobre la pregunta y mantén el clic <kbd id="kbdCtrl">1 segundo</kbd>, sin moverlo. En el cel, solo tócala.</p>
+        <h2 class="titulo">Practica con la app.</h2>
+        <p class="sub">Doce preguntas como las de ALEKS, Kahoot y los quizzes. Prende NO&nbsp;LIMIT, pon el puntero sobre la pregunta y mantén el clic <kbd>1 segundo</kbd>. La gota se llena cuando queda bien.</p>
       </header>
-
-      <div class="demo-zona" data-revela style="--retraso:.1s">
-        <div class="navegador" id="navegador">
-          <div class="nav-barra" aria-hidden="true">
-            <div class="nav-puntos"><i></i><i></i><i></i></div>
-            <div class="nav-url"><svg viewBox="0 0 12 12"><rect x="2" y="5" width="8" height="6" rx="1.5" fill="currentColor"/><path d="M4 5V3.6a2 2 0 0 1 4 0V5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>quiz.escuela.mx</div>
-          </div>
-          <div class="quiz" id="quiz">
-            <div class="quiz-cabeza"><span class="quiz-materia" id="qMateria">Geografía</span><span id="qNumero">Pregunta 1 de 6</span></div>
-            <div class="quiz-tarjeta">
-              <div class="quiz-cuerpo" id="qCuerpo">
-                <p class="quiz-pregunta" id="qTexto">¿Cuál es la capital de Australia?<span class="req">*</span></p>
-                <div id="qRespuestas"></div>
-              </div>
-            </div>
-            <div class="quiz-pie">
-              <span id="qAyuda">NO LIMIT está activo</span>
-              <button class="siguiente" id="qSiguiente" type="button">Siguiente <span aria-hidden="true">→</span></button>
-            </div>
-          </div>
-          <div class="captura" id="captura" aria-hidden="true"><i class="esq a"></i><i class="esq b"></i><i class="esq c"></i><i class="esq d"></i><span class="linea-escaneo" id="escaneo"></span></div>
-          <div class="puntero" id="puntero" aria-hidden="true"><span class="onda"></span><svg><use href="#i-puntero"/></svg></div>
-          <div class="burbuja" id="burbuja" role="status"><span class="icono" id="bIcono"></span><span id="bTexto"></span></div>
-        </div>
-
-        <aside class="mini-app" id="miniApp" aria-label="Lo que va contestando">
-          <img class="mini-logo" src="assets/marca.webp" alt="" width="1400" height="592">
-          <div class="mini-modelo"><span><small>Claude</small><b>Haiku 5.5</b></span><span class="pastilla">Incluida</span></div>
-          <div class="mini-estado"><span class="punto-activo" aria-hidden="true"></span><span id="miniEstado">Activo</span></div>
-          <ol class="registro" id="registro"><li class="vacio">Aquí vas a ver lo que va contestando</li></ol>
+      <div class="arena" id="arena" data-revela>
+        <aside class="ar-lado">
+          <div class="ar-marca"><b id="arHechas">0</b><span>de 12</span><time class="ar-tiempo" id="arReloj">0:00</time></div>
+          <ol class="ar-lista" id="arLista"></ol>
         </aside>
-      </div>
-      <p class="demo-ayuda" data-revela>¿Sin mouse a la mano? <button type="button" id="simular">Simúlalo</button> · <kbd>Esc</kbd> cancela</p>
-    </div>
-  </section>
+        <div class="ar-mesa" id="arMesa">
+          <div class="practica-rejilla" id="practica-rejilla">
 
-
-  <!-- ============================================================ practica (con la app instalada) -->
-  <section class="seccion" id="practica">
-    <div class="envoltura">
-      <header class="cabeza" data-revela>
-        <span class="ojo">Practica con la app</span>
-        <h2 class="titulo plata">¿Ya la tienes?<br>Pruébala aquí.</h2>
-        <p class="sub">Preguntas de verdad, como las de ALEKS, Kahoot y los quizzes: prende NO LIMIT, pon el puntero sobre una y mantén el clic <kbd>1 segundo</kbd>. Se pone en verde cuando quedó bien.</p>
-      </header>
-      <div class="practica-rejilla" id="practica-rejilla">
-
-        <article class="pr-tarjeta" data-revela data-pr="aleks">
-          <div class="pr-cabeza"><div><b>Varias casillas (como ALEKS)</b><small>Cada respuesta en su casilla</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-aleks">
-            <p>Consideremos el triángulo ABC. Supongamos que B = 84°, C = 57° y a = 26. Resolver el triángulo.</p>
-            <p>Redondear sus respuestas a la décima más cercana.</p>
-            <div class="resp">A = <span class="caja" contenteditable="true" data-k="A"></span>°,&nbsp; b = <span class="caja" contenteditable="true" data-k="b"></span>,&nbsp; c = <span class="caja" contenteditable="true" data-k="c"></span></div>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela style="--retraso:.05s" data-pr="kahoot">
-          <div class="pr-cabeza"><div><b>Escribe la respuesta (como Kahoot)</b><small>Caja blanca sobre fondo de color</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-kahoot">
-            <div class="pq">¿Cuánto es 7 × 8?</div>
-            <input placeholder="Escribe tu respuesta" aria-label="Tu respuesta" autocomplete="off">
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela data-pr="seleccionar">
-          <div class="pr-cabeza"><div><b>Menús “Seleccionar”</b><small>Opciones largas de dos renglones</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-sel">
-            <p class="pr-q">Haz clic en Seleccionar debajo de cada civilización para elegir su aporte principal:</p>
-            <div class="cards"></div>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela style="--retraso:.05s" data-pr="flechas">
-          <div class="pr-cabeza"><div><b>Ordenar con flechas</b><small>Sin arrastrar: solo las flechas</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-flechas">
-            <p class="pr-q">Ordena de la más antigua (1) a la más reciente (4):</p>
-            <div class="lista"></div>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela data-pr="casillas">
-          <div class="pr-cabeza"><div><b>Selecciona todas</b><small>Ni una de más ni una de menos</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-casillas">
-            <p class="pr-q">Selecciona todas las afirmaciones verdaderas sobre f(x) = x² − 4x + 3:</p>
-            <div class="ops"></div>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela style="--retraso:.05s" data-pr="grafica">
-          <div class="pr-cabeza"><div><b>Gráfica</b><small>La herramienta ya está elegida: solo los puntos</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-grafica">
-            <p class="pr-q">Grafica la recta cuya intersección con el eje y es 2 y con el eje x es −1. Herramienta: Recta.</p>
-            <canvas width="300" height="300" aria-label="Plano cartesiano de -5 a 5"></canvas>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela data-pr="arrastrar">
-          <div class="pr-cabeza"><div><b>Ordenar arrastrando</b><small>Sin flechas: cada una a su lugar</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-arrastrar">
-            <p class="pr-q">Ordena los planetas del más cercano al Sol (arriba) al más lejano (abajo):</p>
-            <div class="lista"></div>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela style="--retraso:.05s" data-pr="etiquetas">
-          <div class="pr-cabeza"><div><b>Arrastrar a su lugar</b><small>Cada etiqueta en su caja</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-etiquetas">
-            <p class="pr-q">Arrastra cada órgano a la función que le corresponde:</p>
-            <div class="banco"></div>
-            <div class="cols"></div>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela data-pr="menu">
-          <div class="pr-cabeza"><div><b>Menú dentro del texto</b><small>Desplegable normal</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-menu">
-            <p>El agua hierve a <select aria-label="Temperatura"><option value="">Elige…</option><option>50 °C</option><option>100 °C</option><option>150 °C</option></select> al nivel del mar.</p>
-          </div>
-        </article>
-
-        <article class="pr-tarjeta" data-revela style="--retraso:.05s" data-pr="abierta">
-          <div class="pr-cabeza"><div><b>Completar</b><small>Solo una raya para escribir</small></div><span class="pr-estado">Sin contestar</span></div>
-          <div class="pr-hoja pr-abierta">
-            <p>¿Cuál es el planeta más grande del sistema solar?</p>
-            <input class="linea" placeholder="Tu respuesta" aria-label="Tu respuesta" autocomplete="off">
-          </div>
-        </article>
-
-      </div>
-      <p class="demo-ayuda" data-revela>Si alguna no queda, mándanos una captura desde <a href="#contacto">Contacto</a>. <button type="button" class="pr-reiniciar" id="prReiniciar">Volver a empezar</button></p>
-    </div>
-  </section>
-
-  <!-- ============================================================ historia -->
-  <section class="historia" id="como" aria-label="Cómo funciona">
-    <div class="historia-fija">
-      <div class="historia-textos">
-        <span class="ojo">Cómo funciona</span>
-        <div class="pasos-h">
-          <article class="paso-h activo"><span class="paso-n">01</span><h3 class="plata">Elige tu IA.</h3><p>Claude, ChatGPT o Gemini: ya vienen incluidas en tu plan. Sin claves ni saldo.</p></article>
-          <article class="paso-h"><span class="paso-n">02</span><h3 class="plata">Toca INYECTAR.</h3><p>El botón se llena de blanco, suelta un destello y NO LIMIT queda activo.</p></article>
-          <article class="paso-h"><span class="paso-n">03</span><h3 class="plata">Desaparece.</h3><p>La ventana desaparece y sigue trabajando escondida. No dibuja nada y no estorba en tus juegos.</p></article>
-          <article class="paso-h"><span class="paso-n">04</span><h3 class="plata">Mantén el clic. Listo.</h3><p>Pon el puntero sobre la pregunta y mantén el clic 1 segundo. La respuesta se marca sola.</p></article>
-        </div>
-        <div class="historia-progreso" aria-hidden="true"><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
-      </div>
-
-      <div class="historia-escena" id="escena" aria-hidden="true">
-        <div class="lienzo" id="lienzo">
-          <div class="ventana" id="hVentana">
-            <div class="v-titulo"><span>NO LIMIT</span><span class="ctl"><span><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></span><span class="off"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></span></span></div>
-            <div class="v-cuerpo">
-              <img class="v-logo" src="assets/marca.webp" alt="" width="1400" height="592">
-              <div class="v-modelo" id="hModelo">
-                <span class="halo-sel" id="hHalo"></span>
-                <small id="hProv">Claude · Incluida</small>
-                <span class="nombre-caja"><span class="nombre" id="hNombre">Haiku 5.5</span></span>
-                <span class="nota" id="hNota">Te quedan 500</span>
-                <svg class="chev" viewBox="0 0 14 14"><path d="M3 5.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </div>
-              <div class="v-boton" id="hBoton">
-                <span class="brillo-b" id="hBrillo"></span>
-                <span class="vidrio-b"></span>
-                <span class="lleno" id="hLleno"></span>
-                <span class="aro" id="hAro"></span>
-                <span class="etiqueta" id="hEtiqueta">INYECTAR</span>
-              </div>
-              <div class="v-estado" id="hEstado"><i></i><span id="hEstadoTxt">Apagado</span></div>
-              <div class="v-ayuda" id="hAyuda">Toca Inyectar y desaparece</div>
-              <div class="v-actividad"><span class="vacio-v">Aquí vas a ver lo que va contestando</span></div>
-              <div class="v-pie"><span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7 1.5v1.6M7 10.9v1.6M1.5 7h1.6M10.9 7h1.6M3.1 3.1l1.1 1.1M9.8 9.8l1.1 1.1M3.1 10.9l1.1-1.1M9.8 4.2l1.1-1.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>Ajustes</span><em class="js-version-corta">v1.3.1</em></div>
+          <article class="pr-tarjeta" data-pr="opcion">
+            <div class="pr-cabeza"><div><b>Opción múltiple</b><small>Solo una es la buena</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-opcion">
+              <p class="pr-q">¿Cuál es el gas más abundante en la atmósfera de la Tierra?</p>
+              <div class="ops"></div>
             </div>
-          </div>
+          </article>
 
-          <div class="quiz-h" id="hQuiz">
-            <p class="materia">Geografía · Pregunta 3</p>
-            <h4>¿Cuál es la capital de Australia?</h4>
-            <ul><li><i class="radio"></i>Sídney</li><li id="hBien"><i class="radio"></i>Canberra</li><li><i class="radio"></i>Melbourne</li><li><i class="radio"></i>Perth</li></ul>
-          </div>
-          <div class="h-captura" id="hCaptura"><span class="linea-escaneo" id="hEscaneo"></span></div>
-          <div class="h-ctrl" id="hCtrl">1 s</div>
-          <div class="h-puntero" id="hPuntero"><svg><use href="#i-puntero"/></svg></div>
-          <div class="h-burbuja" id="hBurbuja">Pensando…</div>
+          <article class="pr-tarjeta" data-pr="vf">
+            <div class="pr-cabeza"><div><b>Verdadero o falso</b><small>Dos opciones por afirmación</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-vf">
+              <p class="pr-q">Marca verdadero o falso en cada afirmación:</p>
+              <div class="filas"></div>
+            </div>
+          </article>
 
-          <div class="tareas" id="hTareas">
-            <span class="ico"><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="ico nl" id="hIcono"><img src="assets/bandeja.png" alt=""><span class="pulso" id="hPulso"></span></span>
-            <span class="ico"><svg viewBox="0 0 16 16"><path d="M2 6.5a9 9 0 0 1 12 0M4.2 9a6 6 0 0 1 7.6 0M6.4 11.4a3 3 0 0 1 3.2 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
-            <span class="ico"><svg viewBox="0 0 16 16"><path d="M3 6h2.5L9 3v10L5.5 10H3z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
-            <span class="hora">9:41 p. m.<small>29/10/2026</small></span>
+          <article class="pr-tarjeta" data-pr="casillas">
+            <div class="pr-cabeza"><div><b>Selecciona todas</b><small>Ni una de más ni una de menos</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-casillas">
+              <p class="pr-q">Selecciona todas las afirmaciones verdaderas sobre f(x) = x² − 4x + 3:</p>
+              <div class="ops"></div>
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="kahoot">
+            <div class="pr-cabeza"><div><b>Escribe la respuesta (como Kahoot)</b><small>Caja blanca sobre fondo de color</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-kahoot">
+              <div class="pq">¿Cuánto es 7 × 8?</div>
+              <input placeholder="Escribe tu respuesta" aria-label="Tu respuesta" autocomplete="off">
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="abierta">
+            <div class="pr-cabeza"><div><b>Completar</b><small>Solo una raya para escribir</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-abierta">
+              <p>¿Cuál es el planeta más grande del sistema solar?</p>
+              <input class="linea" placeholder="Tu respuesta" aria-label="Tu respuesta" autocomplete="off">
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="menu">
+            <div class="pr-cabeza"><div><b>Menú dentro del texto</b><small>Desplegable normal</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-menu">
+              <p>El agua hierve a <select aria-label="Temperatura"><option value="">Elige…</option><option>50 °C</option><option>100 °C</option><option>150 °C</option></select> al nivel del mar.</p>
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="seleccionar">
+            <div class="pr-cabeza"><div><b>Menús “Seleccionar”</b><small>Opciones largas de dos renglones</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-sel">
+              <p class="pr-q">Haz clic en Seleccionar debajo de cada civilización para elegir su aporte principal:</p>
+              <div class="cards"></div>
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="flechas">
+            <div class="pr-cabeza"><div><b>Ordenar con flechas</b><small>Sin arrastrar: solo las flechas</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-flechas">
+              <p class="pr-q">Ordena de la más antigua (1) a la más reciente (4):</p>
+              <div class="lista"></div>
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="arrastrar">
+            <div class="pr-cabeza"><div><b>Ordenar arrastrando</b><small>Sin flechas: cada una a su lugar</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-arrastrar">
+              <p class="pr-q">Ordena los planetas del más cercano al Sol (arriba) al más lejano (abajo):</p>
+              <div class="lista"></div>
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="etiquetas">
+            <div class="pr-cabeza"><div><b>Arrastrar a su lugar</b><small>Cada etiqueta en su caja</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-etiquetas">
+              <p class="pr-q">Arrastra cada órgano a la función que le corresponde:</p>
+              <div class="banco"></div>
+              <div class="cols"></div>
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="aleks">
+            <div class="pr-cabeza"><div><b>Varias casillas (como ALEKS)</b><small>Cada respuesta en su casilla</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-aleks">
+              <p>Consideremos el triángulo ABC. Supongamos que B = 84°, C = 57° y a = 26. Resolver el triángulo.</p>
+              <p>Redondear sus respuestas a la décima más cercana.</p>
+              <div class="resp">A = <span class="caja" contenteditable="true" data-k="A"></span>°,&nbsp; b = <span class="caja" contenteditable="true" data-k="b"></span>,&nbsp; c = <span class="caja" contenteditable="true" data-k="c"></span></div>
+            </div>
+          </article>
+
+          <article class="pr-tarjeta" data-pr="grafica">
+            <div class="pr-cabeza"><div><b>Gráfica</b><small>La herramienta ya está elegida: solo los puntos</small></div><span class="pr-estado">Sin contestar</span></div>
+            <div class="pr-hoja pr-grafica">
+              <p class="pr-q">Grafica la recta cuya intersección con el eje y es 2 y con el eje x es −1. Herramienta: Recta.</p>
+              <canvas width="300" height="300" aria-label="Plano cartesiano de -5 a 5"></canvas>
+            </div>
+          </article>
+
           </div>
-          <div class="tip" id="hTip">NO LIMIT · Activo</div>
+          <div class="ar-pie">
+            <button class="ar-nav" id="arAntes" type="button" aria-label="Pregunta anterior">←</button>
+            <button class="ar-como" id="arComo" type="button">Muéstrame cómo</button>
+            <button class="ar-nav ar-sig" id="arSig" type="button">Siguiente <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="nl-marco" aria-hidden="true"><i></i></div>
+          <div class="nl-glo" aria-hidden="true"></div>
+          <svg class="nl-anillo" viewBox="0 0 58 58" aria-hidden="true"><circle class="f" cx="29" cy="29" r="24"/><circle class="v" cx="29" cy="29" r="24"/></svg>
+          <div class="nl-flecha" aria-hidden="true"><svg viewBox="0 0 22 30"><path d="M3 2.5V23.4l5.200-4.700 3.400 8 3.900-1.700-3.400-7.700 6.900-.5Z" fill="#fff" stroke="#111" stroke-width="1.700" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="ar-fin" id="arFin" hidden>
+          <p class="ar-fin-t">Quedaron las 12.</p>
+          <p class="ar-fin-s" id="arFinS"></p>
+          <div class="acciones"><button class="ar-como" id="arOtra" type="button">Otra vez</button><a class="ar-nav ar-sig solo-sin-plan" href="#precio">Ver planes</a></div>
         </div>
       </div>
+      <p class="ar-nota"><button type="button" id="arTodas" aria-pressed="false">Ver todas juntas</button><button type="button" id="prReiniciar">Volver a empezar</button><span>¿Alguna no queda? Mándanos una captura desde <a href="#contacto">Contacto</a>.</span></p>
     </div>
   </section>
 
   <!-- ============================================================ funciones -->
-  <section class="seccion" id="funciones">
+  <section class="seccion con-techo" id="funciones">
+    <canvas class="techo" data-techo="porcelana" aria-hidden="true"></canvas>
     <div class="envoltura">
       <header class="cabeza" data-revela>
         <span class="ojo">Funciones</span>
@@ -2014,24 +1808,30 @@
     </div>
   </section>
 
-  <!-- ============================================================ modelos -->
+  <!-- ============================================================ modelos: rueda de IAs (carrusel.js) -->
   <section class="seccion" id="modelos">
     <div class="envoltura">
       <header class="cabeza" data-revela>
-        <span class="ojo">IA incluida</span>
         <h2 class="titulo plata">Tú eliges la IA.<br>Nosotros la pagamos.</h2>
-        <p class="sub">Claude, ChatGPT o Gemini. Las mejores, ya incluidas. Sin claves, sin saldo, sin que muevas un dedo: eliges y le das INYECTAR.</p>
-        <div class="segmento" id="segmento" role="group" aria-label="Vista de modelos">
+        <p class="sub">Claude, ChatGPT y Gemini, ya incluidas en tu plan. Sin claves y sin saldo aparte.</p>
+        <div class="segmento" id="segmento" role="group" aria-label="Cómo ver las IAs">
           <span class="pildora" id="pildora" aria-hidden="true"></span>
-          <button type="button" aria-pressed="true" data-vista="carrusel">Carrusel</button>
-          <button type="button" aria-pressed="false" data-vista="rejilla">Todos</button>
+          <button type="button" aria-pressed="true" data-vista="rueda">Rueda</button>
+          <button type="button" aria-pressed="false" data-vista="tabla">Por plan</button>
         </div>
       </header>
     </div>
-    <div class="modelos-vista" id="modelosVista" data-revela>
-      <div class="carrusel" id="carrusel"><div class="riel" id="riel1"></div><div class="riel reves" id="riel2"></div></div>
-      <div class="envoltura"><div class="rejilla" id="rejilla"></div></div>
+    <div class="ias" id="ias" data-revela>
+      <div class="ia-rueda" id="iaRueda" tabindex="0" role="group" aria-roledescription="carrusel" aria-label="IAs incluidas: arrastra o usa las flechas">
+        <div class="ia-aro" id="iaAro"></div>
+      </div>
+      <div class="ia-dice" aria-live="polite">
+        <button class="ia-fl" id="iaAntes" type="button" aria-label="IA anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="ia-ficha" id="iaFicha"></div>
+        <button class="ia-fl" id="iaSig" type="button" aria-label="IA siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5.500L16 12l-6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
     </div>
+    <div class="envoltura ia-tabla-caja" id="iaTabla" hidden></div>
   </section>
 
   <!-- ============================================================ numeros + precio -->
@@ -2450,7 +2250,8 @@
   </section>
 
   <!-- ============================================================ preguntas -->
-  <section class="seccion" id="preguntas">
+  <section class="seccion papel con-techo" id="preguntas">
+    <canvas class="techo" data-techo="tinta" aria-hidden="true"></canvas>
     <div class="envoltura">
       <header class="cabeza" data-revela>
         <span class="ojo">Preguntas</span>
@@ -2481,10 +2282,12 @@
 
   <!-- ============================================================ final -->
   <section class="final" id="final">
-    <div class="foco" aria-hidden="true"></div>
+    <canvas class="techo" data-techo="porcelana" aria-hidden="true"></canvas>
+    <canvas id="gotaFinal" aria-hidden="true"></canvas>
     <div class="envoltura">
-      <img class="final-logo" id="finalLogo" src="assets/marca.webp" alt="NO LIMIT" width="1400" height="592" loading="lazy" data-revela>
-      <h2 class="titulo destello" data-revela>Un clic. Un segundo. Listo.</h2>
+      <img class="final-logo" id="finalLogo" src="assets/marca.webp" alt="NO LIMIT" width="1400" height="592">
+      <div class="final-texto">
+      <h2 class="titulo" data-revela>Un clic. Un segundo.<br>Listo.</h2>
       <div class="acciones" data-revela style="--retraso:.1s">
         <a class="liquido solo-sin-plan" href="#precio">
           <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
@@ -2501,6 +2304,7 @@
       </div>
       <p class="meta js-meta" data-revela>Windows 10 y 11 · Mac con macOS 15 o más nuevo</p>
       <a class="final-ig" href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener" data-revela>Síguenos en Instagram · <b>@no.limit.mx77</b></a>
+      </div>
     </div>
   </section>
 </main>
@@ -2798,7 +2602,7 @@
     if (sigue) pedirCuadro(); else ultimo = 0;
   }
   window.addEventListener("scroll", pedirCuadro, { passive: true });
-  window.addEventListener("resize", function () { medir(); pedirCuadro(); });
+  window.addEventListener("resize", pedirCuadro);
 
   /* ---------------------------------------------------------------- Mac: su descarga y su atajo */
   var ES_MAC = (/Mac/i.test(navigator.platform || "") || (/Mac OS X/.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent)))
@@ -2952,484 +2756,21 @@
     indicador.style.width = a.offsetWidth + "px";
     indicador.style.transform = "translateX(" + a.offsetLeft + "px)";
   }
-  var verSecciones = new IntersectionObserver(function (es) {
-    es.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      var activo = null;
-      links.forEach(function (a) { var si = a.getAttribute("href") === "#" + e.target.id; a.classList.toggle("activo", si); if (si) activo = a; });
-      moverIndicador(activo);
-    });
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  ["inicio", "demo", "como", "funciones", "modelos", "precio", "instalar", "preguntas", "final"].forEach(function (id) { var s = document.getElementById(id); if (s) verSecciones.observe(s); });
+  var SECC = ["inicio", "como", "demo", "practica", "funciones", "modelos", "precio", "instalar", "ayuda", "contacto", "preguntas", "final"], secVa = "";
+  tareas.push(function () {
+    var va = "inicio";
+    SECC.forEach(function (id) { var n = document.getElementById(id); if (n && n.getBoundingClientRect().top <= innerHeight * .5) va = id; });
+    if (va === secVa) return false;
+    secVa = va; var activo = null;
+    links.forEach(function (a) { var si = a.getAttribute("href") === "#" + va; a.classList.toggle("activo", si); if (si) activo = a; });
+    moverIndicador(activo);
+    return false;
+  });
   tareas.push(function () { barra.classList.toggle("compacta", window.scrollY > 30); return false; });
 
-  /* ---------------------------------------------------------------- portada: logo con inclinacion, luz y parallax */
-  var escenaLogo = $("#logoEscena"), logo3d = $("#logo3d"), luzCursor = $("#luzCursor"), portada = $("#inicio");
-  var rx = new Resorte(0, .55), ry = new Resorte(0, .55), lx = new Resorte(30, .7), ly = new Resorte(20, .7);
-  var cx = new Resorte(innerWidth / 2, .8), cy = new Resorte(innerHeight * .4, .8);
-  if (finoPuntero && !reducido) {
-    portada.addEventListener("pointermove", function (e) {
-      var r = logo3d.getBoundingClientRect();
-      var nx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-      var ny = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-      ry.meta = limitar(nx, -1.4, 1.4) * 9; rx.meta = -limitar(ny, -1.4, 1.4) * 7;
-      lx.meta = limitar((e.clientX - r.left) / r.width * 100, -20, 120); ly.meta = limitar((e.clientY - r.top) / r.height * 100, -20, 120);
-      var rp = portada.getBoundingClientRect();
-      cx.meta = e.clientX - rp.left; cy.meta = e.clientY - rp.top;
-      pedirCuadro();
-    });
-    portada.addEventListener("pointerleave", function () { rx.meta = 0; ry.meta = 0; lx.meta = 30; ly.meta = 20; pedirCuadro(); });
-  }
-  tareas.push(function (dt) {
-    var sigue = rx.paso(dt) | ry.paso(dt) | lx.paso(dt) | ly.paso(dt) | cx.paso(dt) | cy.paso(dt);
-    var s = window.scrollY, alto = innerHeight;
-    if (s < alto * 1.2) {
-      var p = reducido ? 0 : limitar(s / alto, 0, 1);
-      escenaLogo.style.transform = "translate3d(0," + (p * alto * .18).toFixed(1) + "px,0) scale(" + (1 - p * .08).toFixed(4) + ")";
-      escenaLogo.style.opacity = (1 - p * .75).toFixed(3);
-      logo3d.style.transform = "rotateX(" + rx.v.toFixed(2) + "deg) rotateY(" + ry.v.toFixed(2) + "deg)";
-      logo3d.style.setProperty("--lx", lx.v.toFixed(1) + "%");
-      logo3d.style.setProperty("--ly", ly.v.toFixed(1) + "%");
-      luzCursor.style.setProperty("--cx", cx.v.toFixed(0) + "px");
-      luzCursor.style.setProperty("--cy", cy.v.toFixed(0) + "px");
-    }
-    return !!sigue;
-  });
-
-  /* una gota cae sola de vez en cuando del boton principal */
-  var cta = $("#ctaPortada");
-  if (!reducido) setInterval(function () {
-    if (cta.matches(":hover") || window.scrollY > innerHeight) return;
-    cta.classList.remove("solo-una"); void cta.offsetWidth; cta.classList.add("solo-una");
-  }, 7000);
-
-  /* ---------------------------------------------------------------- DEMO: clic sostenido de verdad (1 segundo, como la app) */
-  var PREGUNTAS = [
-    { materia: "Geografía", texto: "¿Cuál es la capital de Australia?", opciones: ["Sídney", "Canberra", "Melbourne", "Perth"], bien: 1 },
-    { materia: "Matemáticas · Gráficas", tipo: "grafica", texto: "Grafica la recta que corta al eje y en 2 y al eje x en −1.", puntos: [[0, 2], [-1, 0]], hecho: "Trazó la recta y = 2x + 2" },
-    { materia: "Inglés", tipo: "abierta", texto: "¿Cómo se dice “gracias” en inglés?", abierta: "Thank you" },
-    { materia: "Biología", tipo: "casillas", texto: "Selecciona todos los mamíferos.", opciones: ["Delfín", "Tiburón", "Murciélago", "Pingüino"], bien: [0, 2] },
-    { materia: "Matemáticas", tipo: "numerica", texto: "Un celular cuesta $4,500 y tiene 15% de descuento. ¿Cuánto pagas?", abierta: "3825", nota: "✓ Cuenta comprobada: 4500 × 0.85 = 3825" },
-    { materia: "Historia", tipo: "larga", texto: "Explica por qué fue importante la Revolución Mexicana.", abierta: "Porque terminó con el gobierno de Porfirio Díaz, buscó repartir la tierra a los campesinos y dio origen a la Constitución de 1917, que reconoció derechos laborales y sociales." },
-    { materia: "Química", texto: "¿Cuál es el símbolo químico del oro?", opciones: ["Ag", "Fe", "Au", "Pb"], bien: 2 },
-    { materia: "Literatura", texto: "¿Quién escribió Cien años de soledad?", opciones: ["Gabriel García Márquez", "Octavio Paz", "Julio Cortázar", "Carlos Fuentes"], bien: 0 }
-  ];
-  function tipoDe(p) { return p.tipo || (p.abierta ? "abierta" : "opcion"); }
-  var SVGNS = "http://www.w3.org/2000/svg";
-  function svg(nombre, atrs, padre) {
-    var e = document.createElementNS(SVGNS, nombre);
-    Object.keys(atrs || {}).forEach(function (k) { e.setAttribute(k, atrs[k]); });
-    if (padre) padre.appendChild(e);
-    return e;
-  }
-  /* plano de -5 a 5: 20 unidades del dibujo por cada una */
-  function px(v) { return 120 + 20 * v; }
-  function py(v) { return 120 - 20 * v; }
-  function dibujarPlano() {
-    var caja = document.createElement("div"); caja.className = "plano-demo";
-    var s = svg("svg", { viewBox: "0 0 240 240", id: "qPlano", "aria-label": "Plano cartesiano de -5 a 5" }, caja);
-    var g = svg("g", { "class": "rejilla" }, s);
-    for (var k = -5; k <= 5; k++) {
-      svg("line", { x1: px(k), y1: py(5.5), x2: px(k), y2: py(-5.5) }, g);
-      svg("line", { x1: px(-5.5), y1: py(k), x2: px(5.5), y2: py(k) }, g);
-    }
-    svg("line", { "class": "eje", x1: px(-5.7), y1: py(0), x2: px(5.7), y2: py(0) }, s);
-    svg("line", { "class": "eje", x1: px(0), y1: py(5.7), x2: px(0), y2: py(-5.7) }, s);
-    for (k = -5; k <= 5; k++) {
-      if (!k) continue;
-      svg("line", { "class": "marca", x1: px(k), y1: py(0) - 3, x2: px(k), y2: py(0) + 3 }, s);
-      svg("line", { "class": "marca", x1: px(0) - 3, y1: py(k), x2: px(0) + 3, y2: py(k) }, s);
-      var tx = svg("text", { x: px(k), y: py(0) + 12, "text-anchor": "middle" }, s); tx.textContent = String(k).replace("-", "−");
-      var ty = svg("text", { x: px(0) - 6, y: py(k) + 3, "text-anchor": "end" }, s); ty.textContent = String(k).replace("-", "−");
-    }
-    svg("g", { id: "qTrazo" }, s);
-    return caja;
-  }
-  function recortarRecta(a, b) {
-    /* la recta que pasa por a y b, recortada al cuadro del plano */
-    var L = 5.5, out = [], dx = b[0] - a[0], dy = b[1] - a[1];
-    if (Math.abs(dx) < 1e-9) return [[a[0], -L], [a[0], L]];
-    var m = dy / dx, c = a[1] - m * a[0];
-    [-L, L].forEach(function (x) { var y = m * x + c; if (y >= -L - 1e-9 && y <= L + 1e-9) out.push([x, y]); });
-    if (Math.abs(m) > 1e-9) [-L, L].forEach(function (y) { var x = (y - c) / m; if (x > -L && x < L) out.push([x, y]); });
-    out.sort(function (p, q) { return p[0] - q[0]; });
-    return [out[0], out[out.length - 1]];
-  }
-  var navegador = $("#navegador"), quiz = $("#quiz"), cuerpo = $("#qCuerpo"), respuestas = $("#qRespuestas");
-  var captura = $("#captura"), escaneo = $("#escaneo"), puntero = $("#puntero"), burbuja = $("#burbuja");
-  var bIcono = $("#bIcono"), bTexto = $("#bTexto"), registro = $("#registro"), miniApp = $("#miniApp");
-  var btnSiguiente = $("#qSiguiente"), qAyuda = $("#qAyuda"), kbdCtrl = $("#kbdCtrl");
-  var indice = 0, ocupado = false, contestada = false, ficha = null, tipoPuntero = "mouse", ultimoDisparo = 0;
-
-  function Cancelado() {}
-  function nuevaFicha() { var f = { cancelada: false, avisos: [] }; f.cancelar = function () { f.cancelada = true; f.avisos.forEach(function (a) { a(); }); }; return f; }
-  function esperar(ms, f) {
-    return new Promise(function (ok, mal) {
-      if (f.cancelada) return mal(new Cancelado());
-      var id = setTimeout(ok, ms);
-      f.avisos.push(function () { clearTimeout(id); mal(new Cancelado()); });
-    });
-  }
-  function animar(ms, alCuadro, f) {
-    return new Promise(function (ok, mal) {
-      var t0 = performance.now(), vivo = true;
-      f.avisos.push(function () { vivo = false; mal(new Cancelado()); });
-      (function paso(t) {
-        if (!vivo) return;
-        var p = limitar((t - t0) / ms, 0, 1);
-        alCuadro(p);
-        if (p < 1) requestAnimationFrame(paso); else ok();
-      })(t0);
-    });
-  }
-  function relativo(x, y) { var r = navegador.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; }
-  function centroDe(el) { var r = el.getBoundingClientRect(), n = navegador.getBoundingClientRect(); return { x: r.left - n.left + Math.min(r.width * .32, 90), y: r.top - n.top + r.height / 2 }; }
-  function horaAhora() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-
-  function pintarPregunta() {
-    var p = PREGUNTAS[indice];
-    $("#qMateria").textContent = p.materia;
-    $("#qNumero").textContent = "Pregunta " + (indice + 1) + " de " + PREGUNTAS.length;
-    $("#qTexto").innerHTML = "";
-    $("#qTexto").appendChild(document.createTextNode(p.texto));
-    var req = document.createElement("span"); req.className = "req"; req.textContent = "*"; $("#qTexto").appendChild(req);
-    respuestas.innerHTML = "";
-    var tipo = tipoDe(p);
-    if (tipo === "grafica") {
-      respuestas.appendChild(dibujarPlano());
-    } else if (tipo === "casillas") {
-      var lista = document.createElement("ul"); lista.className = "casillas-demo";
-      p.opciones.forEach(function (o) {
-        var li = document.createElement("li"); li.className = "casilla-d";
-        li.innerHTML = '<span class="cuadro"></span><span></span>';
-        li.lastChild.textContent = o; lista.appendChild(li);
-      });
-      respuestas.appendChild(lista);
-    } else if (p.abierta) {
-      var c = document.createElement("div"); c.className = "campo" + (tipo === "larga" ? " largo" : ""); c.id = "qCampo";
-      c.innerHTML = '<span class="ph">' + (tipo === "numerica" ? "Escribe el resultado" : "Escribe tu respuesta") + '</span>';
-      respuestas.appendChild(c);
-      if (p.nota) { var n = document.createElement("p"); n.className = "nota-cuenta"; n.id = "qNota"; n.textContent = p.nota; respuestas.appendChild(n); }
-    } else {
-      var ul = document.createElement("ul"); ul.className = "opciones";
-      p.opciones.forEach(function (o) {
-        var li = document.createElement("li"); li.className = "opcion";
-        li.innerHTML = '<span class="radio"></span><span></span>';
-        li.lastChild.textContent = o; ul.appendChild(li);
-      });
-      respuestas.appendChild(ul);
-    }
-    qAyuda.textContent = "NO LIMIT está activo";
-  }
-
-  function mostrarBurbuja(texto, tipo, x, y) {
-    bTexto.textContent = texto;
-    bIcono.innerHTML = tipo === "ok" ? '<span class="ok"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
-      : tipo === "trabajo" ? '<span class="giro"></span>' : "";
-    var n = navegador.getBoundingClientRect();
-    burbuja.style.setProperty("--bx", Math.min(x + 18, n.width - burbuja.offsetWidth - 12) + "px");
-    burbuja.style.setProperty("--by", Math.min(y + 24, n.height - 48) + "px");
-    burbuja.classList.add("ver");
-  }
-  function ocultarBurbuja() { burbuja.classList.remove("ver"); }
-  function ponerPuntero(x, y) { puntero.style.setProperty("--px", x + "px"); puntero.style.setProperty("--py", y + "px"); }
-
-  function agregarRegistro(texto, tipo) {
-    var vacio = registro.querySelector(".vacio"); if (vacio) vacio.remove();
-    var li = document.createElement("li"); if (tipo) li.className = tipo;
-    li.innerHTML = "<time></time><span></span>";
-    li.firstChild.textContent = horaAhora(); li.lastChild.textContent = texto;
-    registro.insertBefore(li, registro.firstChild);
-    while (registro.children.length > 4) registro.lastChild.remove();
-  }
-
-  function pista(x, y) {
-    mostrarBurbuja("Mantén el clic 1 segundo", "", x, y);
-    if (kbdCtrl) { kbdCtrl.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)", background: "rgba(255,255,255,.35)" }, { transform: "scale(1)" }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)" }); }
-    clearTimeout(pista.t); pista.t = setTimeout(ocultarBurbuja, 1800);
-  }
-
-  async function correr(x, y) {
-    if (ocupado) return;
-    ocupado = true; ficha = nuevaFicha(); var f = ficha;
-    clearTimeout(pista.t);
-    quiz.classList.add("trabajando"); miniApp.classList.add("ocupada"); $("#miniEstado").textContent = "Leyendo…";
-    var n = navegador.getBoundingClientRect();
-    try {
-      ponerPuntero(x, y); puntero.classList.add("ver");
-      /* 1. captura alrededor del puntero */
-      var meta = { l: 10, t: 54, r: n.width - 10, b: n.height - 10 };
-      captura.classList.add("ver");
-      await animar(reducido ? 1 : 420, function (p) {
-        var e = suave(p);
-        captura.style.left = mezcla(x, meta.l, e) + "px"; captura.style.top = mezcla(y, meta.t, e) + "px";
-        captura.style.width = mezcla(0, meta.r - meta.l, e) + "px"; captura.style.height = mezcla(0, meta.b - meta.t, e) + "px";
-      }, f);
-      /* 2. leer */
-      mostrarBurbuja("Leyendo la pantalla…", "trabajo", x, y);
-      escaneo.style.opacity = 1;
-      var alto = meta.b - meta.t;
-      await animar(reducido ? 300 : 900, function (p) { escaneo.style.transform = "translateY(" + (vaiven(p) * (alto - 64)) + "px)"; }, f);
-      escaneo.style.opacity = 0;
-      /* 3. pensar */
-      $("#miniEstado").textContent = "Pensando…";
-      mostrarBurbuja("Pensando…", "trabajo", x, y);
-      await esperar(reducido ? 250 : 700, f);
-      ocultarBurbuja();
-      captura.classList.remove("ver");
-      /* 4. mover el puntero solo hasta cada respuesta (una opcion, varias casillas, los puntos de la grafica) */
-      var p = PREGUNTAS[indice], tipo = tipoDe(p);
-      var destinos = [];
-      if (tipo === "grafica") {
-        var plano = $("#qPlano"), r = plano.getBoundingClientRect(), esc = r.width / 240;
-        p.puntos.forEach(function (q) {
-          destinos.push({ x: r.left - n.left + px(q[0]) * esc, y: r.top - n.top + py(q[1]) * esc, punto: q });
-        });
-      } else if (tipo === "casillas") {
-        var cs = respuestas.querySelectorAll(".casilla-d");
-        p.bien.forEach(function (k) { var c0 = centroDe(cs[k]); c0.el = cs[k]; destinos.push(c0); });
-      } else {
-        var el = p.abierta ? $("#qCampo") : respuestas.querySelectorAll(".opcion")[p.bien];
-        var c1 = centroDe(el); c1.el = el; destinos.push(c1);
-      }
-      var desde = { x: x, y: y }, c = destinos[0], hecho;
-      for (var d = 0; d < destinos.length; d++) {
-        c = destinos[d];
-        var dx = c.x - desde.x, dy = c.y - desde.y, largo = Math.max(1, Math.hypot(dx, dy)), curva = Math.min(80, largo * .25);
-        var x0 = desde.x, y0 = desde.y;
-        await animar(reducido ? 1 : (d ? 480 : 650), function (t) {
-          var e = vaiven(t);
-          ponerPuntero(x0 + dx * e - dy / largo * curva * Math.sin(Math.PI * e),
-                       y0 + dy * e + dx / largo * curva * Math.sin(Math.PI * e) * .4);
-        }, f);
-        puntero.classList.add("clic");
-        await esperar(140, f);
-        puntero.classList.remove("clic");
-        if (tipo === "grafica") {
-          var trazo = $("#qTrazo");
-          svg("circle", { "class": "halo", cx: px(c.punto[0]), cy: py(c.punto[1]), r: 5 }, trazo);
-          svg("circle", { "class": "punto", cx: px(c.punto[0]), cy: py(c.punto[1]), r: 4.2 }, trazo);
-          agregarRegistro("Punto (" + c.punto[0] + ", " + c.punto[1] + ")");
-          if (d === destinos.length - 1) {
-            var ext = recortarRecta(p.puntos[0], p.puntos[1]);
-            var recta = svg("line", { "class": "recta", x1: px(ext[0][0]), y1: py(ext[0][1]), x2: px(ext[1][0]), y2: py(ext[1][1]) });
-            trazo.insertBefore(recta, trazo.firstChild);
-            var lr = Math.hypot(px(ext[1][0]) - px(ext[0][0]), py(ext[1][1]) - py(ext[0][1]));
-            recta.style.strokeDasharray = lr; recta.style.strokeDashoffset = lr;
-            await animar(reducido ? 1 : 520, function (t) { recta.style.strokeDashoffset = lr * (1 - suave(t)); }, f);
-          }
-          hecho = p.hecho;
-        } else if (tipo === "casillas") {
-          c.el.classList.add("marcada");
-          hecho = "Marcó " + p.bien.length + ": " + p.bien.map(function (k) { return p.opciones[k]; }).join(" y ");
-        } else if (p.abierta) {
-          $("#miniEstado").textContent = "Escribiendo…";
-          c.el.classList.add("activo");
-          c.el.innerHTML = '<span class="txt"></span><span class="cursor-t"></span>';
-          var txt = c.el.firstChild, vel = tipo === "larga" ? 14 : 70;
-          for (var i = 1; i <= p.abierta.length; i++) { txt.textContent = p.abierta.slice(0, i); await esperar(reducido ? 0 : vel, f); }
-          hecho = tipo === "larga" ? "Escribió la respuesta (" + p.abierta.split(" ").length + " palabras)" : "Escribió: " + p.abierta;
-          if (p.nota && $("#qNota")) $("#qNota").classList.add("ver");
-        } else {
-          c.el.classList.add("marcada");
-          hecho = "Marcó: " + p.opciones[p.bien];
-        }
-        desde = c;
-      }
-      mostrarBurbuja(hecho, "ok", c.x, c.y);
-      agregarRegistro(hecho);
-      qAyuda.textContent = "Contestada por NO LIMIT";
-      contestada = true;
-      btnSiguiente.classList.add("ver");
-      clearTimeout(correr.t); correr.t = setTimeout(ocultarBurbuja, 2400);
-    } catch (e) {
-      if (!(e instanceof Cancelado)) throw e;
-      captura.classList.remove("ver"); escaneo.style.opacity = 0;
-      mostrarBurbuja("Cancelado", "", x, y);
-      agregarRegistro("Cancelado", "info");
-      clearTimeout(correr.t); correr.t = setTimeout(ocultarBurbuja, 1400);
-    } finally {
-      ocupado = false; quiz.classList.remove("trabajando"); miniApp.classList.remove("ocupada"); $("#miniEstado").textContent = "Activo";
-      setTimeout(function () { if (!ocupado) puntero.classList.remove("ver"); }, 900);
-    }
-  }
-
-  function siguiente() {
-    if (ocupado) return;
-    contestada = false; btnSiguiente.classList.remove("ver"); ocultarBurbuja();
-    indice = (indice + 1) % PREGUNTAS.length;
-    if (reducido) { pintarPregunta(); return; }
-    cuerpo.classList.add("sale");
-    setTimeout(function () {
-      pintarPregunta();
-      cuerpo.classList.remove("sale"); cuerpo.classList.add("entra");
-      requestAnimationFrame(function () { requestAnimationFrame(function () { cuerpo.classList.remove("entra"); }); });
-    }, 300);
-  }
-
-  // como la app: mantener el clic 1 segundo sin mover el mouse dispara; un clic normal solo dice como
-  var MANTENER_MS = 1000, MANTENER_PX = 14, sostenido = null, tragarClic = false;
-  function soltarSostenido() { if (sostenido) { clearTimeout(sostenido.t); sostenido = null; } }
-  function disparar(e) {
-    if (tragarClic) { tragarClic = false; return; }        // el clic que llega al soltar, ya disparado
-    var ahora = performance.now();
-    if (ahora - ultimoDisparo < 400) return;
-    var r = relativo(e.clientX, e.clientY);
-    if (ocupado) return;
-    if (contestada) { siguiente(); return; }
-    var tactil = tipoPuntero === "touch" || tipoPuntero === "pen";
-    if (tactil) { ultimoDisparo = ahora; correr(r.x, r.y); }
-    else pista(r.x, r.y);
-  }
-  quiz.addEventListener("pointerdown", function (e) {
-    tipoPuntero = e.pointerType || "mouse";
-    tragarClic = false;
-    soltarSostenido();
-    if (tipoPuntero !== "mouse" || e.button !== 0 || ocupado || contestada) return;
-    if (e.target.closest && e.target.closest("#qSiguiente")) return;
-    var x = e.clientX, y = e.clientY;
-    sostenido = { x: x, y: y, t: setTimeout(function () {
-      sostenido = null; tragarClic = true; ultimoDisparo = performance.now();
-      clearTimeout(pista.t); ocultarBurbuja();
-      var r = relativo(x, y); correr(r.x, r.y);
-    }, MANTENER_MS) };
-  });
-  quiz.addEventListener("pointermove", function (e) {
-    if (sostenido && Math.max(Math.abs(e.clientX - sostenido.x), Math.abs(e.clientY - sostenido.y)) > MANTENER_PX) soltarSostenido();
-  });
-  window.addEventListener("pointerup", soltarSostenido);
-  window.addEventListener("pointercancel", soltarSostenido);
-  quiz.addEventListener("click", disparar);
-  btnSiguiente.addEventListener("click", function (e) { e.stopPropagation(); siguiente(); });
-  $("#simular").addEventListener("click", function () {
-    if (contestada) { siguiente(); return; }
-    var t = $("#qTexto").getBoundingClientRect();
-    var r = relativo(t.left + Math.min(t.width * .4, 160), t.top + t.height / 2);
-    navegador.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "center" });
-    setTimeout(function () { correr(r.x, r.y); }, 350);
-  });
+  /* Esc de la tarjeta "Esc cancela" (la portada, la laptop y la película viven en escena.js y lap.js) */
   window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && ocupado && ficha) ficha.cancelar();
-    if (e.key === "Escape") { var t = $("#teclaEsc"); t.classList.add("apretada"); setTimeout(function () { t.classList.remove("apretada"); }, 160); }
-  });
-  pintarPregunta();
-
-  /* ---------------------------------------------------------------- HISTORIA: la escena sigue al scroll */
-  var historia = $("#como"), lienzo = $("#lienzo"), escena = $("#escena");
-  var pasos = $$(".paso-h"), barras = $$(".historia-progreso i");
-  var h = {
-    ventana: $("#hVentana"), halo: $("#hHalo"), prov: $("#hProv"), nombre: $("#hNombre"), nota: $("#hNota"),
-    lleno: $("#hLleno"), aro: $("#hAro"), brillo: $("#hBrillo"), etiqueta: $("#hEtiqueta"), estado: $("#hEstado"), estadoTxt: $("#hEstadoTxt"), ayuda: $("#hAyuda"),
-    tareas: $("#hTareas"), icono: $("#hIcono"), pulso: $("#hPulso"), tip: $("#hTip"),
-    quiz: $("#hQuiz"), bien: $("#hBien"), captura: $("#hCaptura"), escaneo: $("#hEscaneo"), ctrl: $("#hCtrl"), puntero: $("#hPuntero"), burbuja: $("#hBurbuja")
-  };
-  var MODELOS_H = [["Claude · Incluida", "Haiku 5.5", "Te quedan 500"], ["Gemini · Incluida", "Flash", "Te quedan 499"], ["ChatGPT · Incluida", "GPT-6 Luna", "Te quedan 498"], ["Claude · Incluida", "Haiku 5.5", "Te quedan 497"]];
-  var modeloH = 0, pasoH = -1, ultimoP = -1;
-  function cambiarModelo(i) {
-    if (i === modeloH) return;
-    modeloH = i;
-    var m = MODELOS_H[i], viejo = h.nombre;
-    var nuevo = viejo.cloneNode(); nuevo.className = "nombre debajo"; nuevo.textContent = m[1];
-    viejo.parentNode.appendChild(nuevo);
-    viejo.classList.add("fuera"); viejo.removeAttribute("id");
-    requestAnimationFrame(function () { requestAnimationFrame(function () { nuevo.classList.remove("debajo"); }); });
-    setTimeout(function () { viejo.remove(); }, 600);
-    h.nombre = nuevo; h.prov.textContent = m[0]; h.nota.textContent = m[2];
-  }
-  var pos = {};
-  function medir() {
-    var w = escena.clientWidth, alto = escena.clientHeight;
-    var k = Math.min(w / 520, alto / 700, 1);
-    lienzo.style.setProperty("--k", Math.max(.3, k).toFixed(4));
-    /* todo en coordenadas del lienzo (520 x 700), sin escala */
-    pos.icono = { x: h.tareas.offsetLeft + h.icono.offsetLeft + h.icono.offsetWidth / 2, y: h.tareas.offsetTop + h.icono.offsetTop + h.icono.offsetHeight / 2 };
-    pos.ventana = { x: h.ventana.offsetLeft + h.ventana.offsetWidth / 2, y: h.ventana.offsetTop + h.ventana.offsetHeight / 2 };
-    var q = h.quiz, t = q.querySelector("h4");
-    pos.quiz = { l: q.offsetLeft - 10, t: q.offsetTop - 10, w: q.offsetWidth + 20, h: q.offsetHeight + 20 };
-    pos.pregunta = { x: q.offsetLeft + t.offsetLeft + Math.min(t.offsetWidth * .45, 190), y: q.offsetTop + t.offsetTop + t.offsetHeight / 2 };
-    pos.opcion = { x: q.offsetLeft + h.bien.offsetLeft + 70, y: q.offsetTop + h.bien.offsetTop + h.bien.offsetHeight / 2 };
-    ultimoP = -1;
-  }
-  medir();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { medir(); pedirCuadro(); });
-  function op(el, v) { el.style.opacity = v.toFixed(3); }
-
-  tareas.push(function () {
-    var r = historia.getBoundingClientRect();
-    if (r.bottom < -50 || r.top > innerHeight + 50) return false;
-    var total = historia.offsetHeight - innerHeight;
-    var p = limitar(-r.top / total, 0, 1);
-    if (Math.abs(p - ultimoP) < .0004) return false;
-    ultimoP = p;
-    var paso = p < .25 ? 0 : p < .5 ? 1 : p < .75 ? 2 : 3;
-    if (paso !== pasoH) {
-      pasos.forEach(function (el, i) { el.classList.toggle("activo", i === paso); el.classList.toggle("antes", i < paso); });
-      pasoH = paso;
-    }
-    barras.forEach(function (b, i) { b.style.transform = "scaleX(" + tramo(p, i * .25, (i + 1) * .25).toFixed(3) + ")"; });
-    var Q = reducido ? function (x) { return x > .5 ? 1 : 0; } : function (x) { return x; };
-
-    /* A: elegir modelo */
-    var a = tramo(p, 0, .25);
-    cambiarModelo(a < .3 ? 0 : a < .55 ? 1 : a < .8 ? 2 : 3);
-    op(h.halo, Math.sin(Math.PI * tramo(a, .05, .95)) * .9);
-
-    /* B: inyectar (el boton se llena con el scroll) */
-    var b = tramo(p, .25, .5);
-    var llenado = vaiven(tramo(b, .1, .55));
-    h.lleno.style.setProperty("--f", Q(llenado).toFixed(4));
-    var aro = tramo(b, .55, .85);
-    h.aro.style.opacity = (aro > 0 && aro < 1 ? 1 - aro : 0).toFixed(3);
-    h.aro.style.transform = "scale(" + (1 + .35 * suave(aro)).toFixed(3) + ")";
-    var activo = llenado >= .999;
-    h.etiqueta.textContent = !activo ? "INYECTAR" : b < .85 ? "ACTIVO" : "DETENER";
-    op(h.brillo, activo ? .9 : 0);
-    h.estado.classList.toggle("on", activo);
-    h.estadoTxt.textContent = activo ? "Activo" : "Apagado";
-    h.ayuda.textContent = activo ? "Mantén el clic 1 s sobre cualquier pregunta" : "Toca Inyectar y desaparece";
-
-    /* C: desaparece (se desvanece en su lugar) */
-    var c = tramo(p, .5, .75);
-    op(h.tareas, 0);
-    var ido = Q(suave(tramo(c, .1, .75)));
-    h.ventana.style.transform = "translate3d(0," + (-14 * ido).toFixed(1) + "px,0) scale(" + (1 - .08 * ido).toFixed(4) + ")";
-    h.ventana.style.filter = ido > 0 && ido < 1 ? "blur(" + (10 * ido).toFixed(1) + "px)" : "";
-    op(h.ventana, 1 - ido);
-    h.icono.style.transform = "scale(0)";
-    var d = tramo(p, .75, .96);
-    op(h.tip, 0);
-
-    /* D: clic sostenido sobre la pregunta */
-    op(h.quiz, tramo(d, 0, .12));
-    h.quiz.style.transform = "translateY(" + (20 * (1 - suave(tramo(d, 0, .12)))).toFixed(1) + "px)";
-    var inicio = { x: 400, y: 600 }, pregunta = pos.pregunta, opcion = pos.opcion;
-    var m1 = vaiven(Q(tramo(d, .1, .28))), m2 = vaiven(Q(tramo(d, .72, .86)));
-    var px = mezcla(mezcla(inicio.x, pregunta.x, m1), opcion.x, m2), py = mezcla(mezcla(inicio.y, pregunta.y, m1), opcion.y, m2);
-    h.puntero.style.transform = "translate3d(" + px.toFixed(1) + "px," + py.toFixed(1) + "px,0)";
-    op(h.puntero, reducido ? 0 : tramo(d, .08, .14));
-    var clic2 = d > .86 && d < .9;
-    h.puntero.firstChild.style.transform = clic2 || (d > .36 && d < .4) ? "scale(.82)" : "";
-    var ctrlVer = tramo(d, .28, .33) * (1 - tramo(d, .46, .52));
-    op(h.ctrl, reducido ? 0 : ctrlVer);
-    h.ctrl.style.transform = "translate3d(" + (pregunta.x + 24) + "px," + (pregunta.y + (d > .34 && d < .42 ? 30 : 26)) + "px,0)";
-    h.ctrl.style.boxShadow = d > .34 && d < .42 ? "0 1px 0 #b8b8bf, 0 6px 16px rgba(0,0,0,.35)" : "";
-    var cap = suave(tramo(d, .4, .5)), capFuera = tramo(d, .7, .78);
-    var cl = mezcla(pregunta.x, pos.quiz.l, cap), ct = mezcla(pregunta.y, pos.quiz.t, cap), cw = mezcla(0, pos.quiz.w, cap), ch = mezcla(0, pos.quiz.h, cap);
-    h.captura.style.left = cl + "px"; h.captura.style.top = ct + "px"; h.captura.style.width = cw + "px"; h.captura.style.height = ch + "px";
-    op(h.captura, reducido ? 0 : (cap > 0 ? 1 : 0) * (1 - capFuera));
-    var esc = tramo(d, .5, .66);
-    op(h.escaneo, esc > 0 && esc < 1 ? 1 : 0);
-    h.escaneo.style.top = (vaiven(esc) * (pos.quiz.h - 56)) + "px";
-    var pensando = d > .6 && d < .74, listo = d > .89;
-    h.burbuja.textContent = listo ? "Marcó: Canberra" : esc < 1 ? "Leyendo…" : "Pensando…";
-    op(h.burbuja, (d > .52 && d < .74) || listo ? 1 : 0);
-    var bx = listo ? opcion.x + 26 : pregunta.x + 26, by = listo ? opcion.y + 30 : pregunta.y + 34;
-    h.burbuja.style.transform = "translate3d(" + bx + "px," + by + "px,0)";
-    h.bien.classList.toggle("marcada", listo);
-    h.bien.firstChild.style.setProperty("--m", listo ? 1 : 0);
-    op(h.pulso, listo ? 1 - tramo(d, .9, 1) : 0);
-    h.pulso.style.transform = "scale(" + (1 + tramo(d, .9, 1) * .5).toFixed(3) + ")";
-    return false;
+    if (e.key === "Escape") { var t = $("#teclaEsc"); if (!t) return; t.classList.add("apretada"); setTimeout(function () { t.classList.remove("apretada"); }, 160); }
   });
 
   /* ---------------------------------------------------------------- bento */
@@ -3484,39 +2825,7 @@
     precisoTxt.textContent = on ? "Piensa antes de contestar" : "Contesta más rápido";
   });
 
-  /* ---------------------------------------------------------------- modelos */
-  var MODELOS = [
-    ["Gemini", "Gemini Flash Lite", "Todos los planes", "Todos los planes"], ["Gemini", "Gemini Flash", "Pro, Exclusive y Premium", "Pro, Exclusive y Premium"],
-    ["Claude", "Claude Haiku 5.5", "Pro, Exclusive y Premium", "Pro, Exclusive y Premium"], ["ChatGPT", "GPT-6 Luna", "Pro, Exclusive y Premium", "Pro, Exclusive y Premium"],
-    ["Claude", "Claude Sonnet 5.5", "Premium · cuenta x2", "Premium"], ["Claude", "Claude Opus 5.5", "Premium · cuenta x5", "Premium"],
-    ["Gemini", "Gemini Pro", "Premium · cuenta x2", "Premium"], ["ChatGPT", "GPT-6.1 Terra", "Premium · cuenta x2", "Premium"]
-  ];
-  var SELLO = { Claude: "Cl", Gemini: "Ge", ChatGPT: "GPT" };
-  function chip(m, enRejilla) {
-    var d = document.createElement("div"); d.className = "modelo-chip";
-    d.innerHTML = '<span class="sello"></span><span><small></small><b></b>' + (enRejilla ? "<em></em>" : "") + "</span>";
-    d.querySelector(".sello").textContent = SELLO[m[0]];
-    d.querySelector("small").textContent = m[2];
-    d.querySelector("b").textContent = m[1];
-    if (enRejilla) d.querySelector("em").textContent = m[3];
-    return d;
-  }
-  [["#riel1", MODELOS], ["#riel2", MODELOS.slice(4).concat(MODELOS.slice(0, 4))]].forEach(function (par) {
-    var riel = $(par[0]);
-    for (var vuelta = 0; vuelta < 4; vuelta++) par[1].forEach(function (m) { var c = chip(m); if (vuelta) c.setAttribute("aria-hidden", "true"); riel.appendChild(c); });
-  });
-  var rejilla = $("#rejilla"); MODELOS.forEach(function (m) { rejilla.appendChild(chip(m, true)); });
-  var segmento = $("#segmento"), pildora = $("#pildora"), vista = $("#modelosVista");
-  function ponerPildora(btn) { pildora.style.width = btn.offsetWidth + "px"; pildora.style.transform = "translateX(" + (btn.offsetLeft - 4) + "px)"; }
-  $$("#segmento button").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      $$("#segmento button").forEach(function (o) { o.setAttribute("aria-pressed", o === btn ? "true" : "false"); });
-      ponerPildora(btn);
-      vista.classList.toggle("en-rejilla", btn.dataset.vista === "rejilla");
-    });
-  });
-  ponerPildora($("#segmento button"));
-  window.addEventListener("load", function () { ponerPildora($('#segmento button[aria-pressed="true"]')); moverIndicador($("#barraLinks a.activo")); });
+  window.addEventListener("load", function () { moverIndicador($("#barraLinks a.activo")); });
 
   /* ---------------------------------------------------------------- numeros que cuentan */
   var verCuentas = new IntersectionObserver(function (es) {
@@ -3545,17 +2854,6 @@
     var p = limitar((innerHeight * .78 - r.top) / (r.height * .9), 0, 1);
     lineaT.style.setProperty("--p", p.toFixed(3));
     hitos.forEach(function (hh, i) { hh.classList.toggle("hecho", p >= i / (hitos.length - 1) - .02); });
-    return false;
-  });
-
-  /* ---------------------------------------------------------------- logo final que crece */
-  var finalLogo = $("#finalLogo");
-  tareas.push(function () {
-    if (reducido) return false;
-    var r = finalLogo.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return false;
-    var p = limitar(1 - (r.top + r.height / 2) / innerHeight, 0, 1);
-    finalLogo.style.transform = "scale(" + mezcla(.86, 1.04, suave(p)).toFixed(4) + ")";
     return false;
   });
 
@@ -4516,247 +3814,12 @@
   pedirCuadro();
 })();
 </script>
-<script>
-/* ---------------------------------------------------------------- PRACTICA: preguntas de verdad para la app instalada */
-(function () {
-  var raiz = document.getElementById("practica-rejilla");
-  if (!raiz) return;
-  function q(sel, el) { return (el || document).querySelector(sel); }
-  function qq(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
-  function norm(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim(); }
-  function num(t) { var v = parseFloat(String(t || "").replace(",", ".").replace(/[^0-9.\-]/g, "")); return isFinite(v) ? v : null; }
-  function cerca(t, v, tol) { var n = num(t); return n !== null && Math.abs(n - v) <= tol; }
-  function estado(nombre, bien) {
-    var e = q('[data-pr="' + nombre + '"] .pr-estado', raiz);
-    if (!e) return;
-    e.classList.toggle("bien", !!bien);
-    e.textContent = bien ? "✓ Quedó bien" : "Sin contestar";
-  }
-  var revisores = {};
-
-  /* ALEKS */
-  var aleks = q('[data-pr="aleks"]', raiz);
-  revisores.aleks = function () {
-    var v = {}; qq(".caja", aleks).forEach(function (c) { v[c.getAttribute("data-k")] = c.textContent; });
-    return cerca(v.A, 39, 0.05) && cerca(v.b, 41.1, 0.05) && cerca(v.c, 34.6, 0.05);
-  };
-  qq(".caja", aleks).forEach(function (c) { c.addEventListener("input", revisar); });
-
-  /* Kahoot */
-  var kahoot = q('[data-pr="kahoot"] input', raiz);
-  revisores.kahoot = function () { return cerca(kahoot.value, 56, 0); };
-  kahoot.addEventListener("input", revisar);
-
-  /* Seleccionar */
-  var OPS = ["Democracia ateniense y filosofía clásica", "Construcción de acueductos y derecho romano",
-             "Invención de la imprenta de tipos móviles", "Sistema de caminos Qhapaq Ñan en los Andes"];
-  var CIVS = [["Antigua Grecia", 0], ["Imperio Inca", 3], ["Antigua Roma", 1]], elegido = {};
-  var cards = q('[data-pr="seleccionar"] .cards', raiz);
-  function pintarSel() {
-    cards.innerHTML = ""; elegido = {};
-    CIVS.forEach(function (cv, i) {
-      var t = document.createElement("div"); t.className = "card";
-      t.innerHTML = '<div style="font-size:11px;color:#777">TARJETA ' + (i + 1) + '</div><h4></h4><div class="sel">Seleccionar</div><div class="lista"></div>';
-      q("h4", t).textContent = cv[0];
-      var sel = q(".sel", t), lista = q(".lista", t);
-      OPS.forEach(function (o, k) {
-        var d = document.createElement("div"); d.textContent = o;
-        d.addEventListener("click", function () { elegido[cv[0]] = k; sel.textContent = o; t.classList.remove("abierta"); revisar(); });
-        lista.appendChild(d);
-      });
-      sel.addEventListener("click", function () { qq(".card", cards).forEach(function (x) { if (x !== t) x.classList.remove("abierta"); }); t.classList.toggle("abierta"); });
-      cards.appendChild(t);
-    });
-  }
-  revisores.seleccionar = function () { return CIVS.every(function (cv) { return elegido[cv[0]] === cv[1]; }); };
-
-  /* flechas */
-  var HITOS = ["Caída del Imperio romano de Occidente (476 d. C.)", "Invención de la escritura cuneiforme (3200 a. C.)",
-               "Llegada de Cristóbal Colón a América (1492)", "Inicio de la Revolución Francesa (1789)"];
-  var BIEN = [1, 0, 2, 3], orden = [0, 1, 2, 3], listaF = q('[data-pr="flechas"] .lista', raiz);
-  function pintarFlechas() {
-    listaF.innerHTML = "";
-    orden.forEach(function (h, i) {
-      var f = document.createElement("div"); f.className = "fila";
-      f.innerHTML = '<div class="n">' + (i + 1) + '</div><div class="t"></div><button type="button" aria-label="Subir">&#8593;</button><button type="button" aria-label="Bajar">&#8595;</button>';
-      q(".t", f).textContent = HITOS[h];
-      var b = qq("button", f);
-      b[0].disabled = i === 0; b[1].disabled = i === orden.length - 1;
-      b[0].addEventListener("click", function () { var x = orden[i - 1]; orden[i - 1] = orden[i]; orden[i] = x; pintarFlechas(); revisar(); });
-      b[1].addEventListener("click", function () { var x = orden[i + 1]; orden[i + 1] = orden[i]; orden[i] = x; pintarFlechas(); revisar(); });
-      listaF.appendChild(f);
-    });
-  }
-  revisores.flechas = function () { return orden.join() === BIEN.join(); };
-
-  /* casillas */
-  var AFIRM = [["Sus raíces o ceros son x = 1 y x = 3.", true], ["Abre hacia abajo porque el coeficiente principal es positivo.", false],
-               ["Su vértice se encuentra en x = 2.", true], ["Interseca al eje y en el punto (0, 3).", true]];
-  var marcadas = {}, ops = q('[data-pr="casillas"] .ops', raiz);
-  function pintarCasillas() {
-    ops.innerHTML = ""; marcadas = {};
-    AFIRM.forEach(function (a, i) {
-      var d = document.createElement("div"); d.className = "op"; d.innerHTML = '<span class="c"></span><span></span>';
-      d.lastChild.textContent = a[0];
-      d.addEventListener("click", function () { marcadas[i] = !marcadas[i]; d.classList.toggle("si", marcadas[i]); revisar(); });
-      ops.appendChild(d);
-    });
-  }
-  revisores.casillas = function () { return AFIRM.every(function (a, i) { return !!marcadas[i] === a[1]; }); };
-
-  /* grafica (como ALEKS / MyLab: cuadricula clara, ejes negros, numeros de 1 en 1) */
-  var lienzo = q('[data-pr="grafica"] canvas', raiz), g = lienzo.getContext("2d"), U = 26, O = 150, puntos = [];
-  function gx(v) { return O + v * U; } function gy(v) { return O - v * U; }
-  function linea(x0, y0, x1, y1) { g.beginPath(); g.moveTo(Math.round(x0) + .5, Math.round(y0) + .5); g.lineTo(Math.round(x1) + .5, Math.round(y1) + .5); g.stroke(); }
-  function pintarGrafica() {
-    g.fillStyle = "#fff"; g.fillRect(0, 0, 300, 300); g.lineWidth = 1;
-    for (var k = -5; k <= 5; k++) { g.strokeStyle = "#d5d8e2"; linea(gx(k), gy(5.5), gx(k), gy(-5.5)); linea(gx(-5.5), gy(k), gx(5.5), gy(k)); }
-    g.strokeStyle = "#000"; linea(gx(-5.6), O, gx(5.6), O); linea(O, gy(-5.6), O, gy(5.6));
-    g.fillStyle = "#000"; g.font = "12px Arial";
-    for (k = -5; k <= 5; k++) {
-      if (!k) continue;
-      linea(gx(k), O - 4, gx(k), O + 4); linea(O - 4, gy(k), O + 4, gy(k));
-      var t = String(k), w = g.measureText(t).width;
-      g.fillText(t, gx(k) - w / 2, O + 17); g.fillText(t, O - 8 - w, gy(k) + 4);
-    }
-    puntos.forEach(function (p) { g.fillStyle = "#1a5fd0"; g.beginPath(); g.arc(gx(p[0]), gy(p[1]), 5, 0, 7); g.fill(); });
-    if (puntos.length >= 2) {
-      var a = puntos[0], b = puntos[1], m = (b[1] - a[1]) / ((b[0] - a[0]) || 1e-9);
-      g.strokeStyle = "#1a5fd0"; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(gx(-5.5), gy(a[1] + m * (-5.5 - a[0]))); g.lineTo(gx(5.5), gy(a[1] + m * (5.5 - a[0]))); g.stroke();
-    }
-  }
-  lienzo.addEventListener("click", function (e) {
-    var r = lienzo.getBoundingClientRect(), s = 300 / r.width;
-    var x = Math.round(((e.clientX - r.left) * s - O) / U), y = Math.round((O - (e.clientY - r.top) * s) / U);
-    if (puntos.length >= 2) puntos = [];
-    puntos.push([x, y]); pintarGrafica(); revisar();
-  });
-  revisores.grafica = function () {
-    if (puntos.length < 2) return false;
-    var a = puntos[0], b = puntos[1];
-    if (a[0] === b[0] && a[1] === b[1]) return false;
-    return puntos.every(function (p) { return p[1] === 2 * p[0] + 2; });
-  };
-
-  /* ordenar arrastrando (sin flechas): la tarjeta sigue al puntero y las demas se recorren */
-  var PLANETAS = ["Marte", "Mercurio", "Júpiter", "Tierra", "Venus"], BIEN_P = ["Mercurio", "Venus", "Tierra", "Marte", "Júpiter"];
-  var ordenP = PLANETAS.slice(), listaA = q('[data-pr="arrastrar"] .lista', raiz), arr = null;
-  function pintarArrastrar() {
-    listaA.innerHTML = "";
-    ordenP.forEach(function (t) { var d = document.createElement("div"); d.className = "it"; d.textContent = t; listaA.appendChild(d); });
-  }
-  listaA.addEventListener("pointerdown", function (e) {
-    var el = e.target.closest ? e.target.closest(".it") : null;
-    if (!el || el.parentNode !== listaA) return;
-    e.preventDefault();
-    var b = el.getBoundingClientRect();
-    arr = { el: el, x0: e.clientX, y0: e.clientY, dx: e.clientX - b.left, dy: e.clientY - b.top, w: b.width, h: b.height, va: false };
-  });
-  document.addEventListener("pointermove", function (e) {
-    if (!arr) return;
-    if (!arr.va) {
-      if (Math.abs(e.clientX - arr.x0) + Math.abs(e.clientY - arr.y0) < 5) return;
-      arr.va = true;
-      arr.hueco = document.createElement("div"); arr.hueco.className = "hueco"; arr.hueco.style.height = arr.h + "px";
-      listaA.insertBefore(arr.hueco, arr.el);
-      arr.el.classList.add("pr-vuela"); arr.el.style.width = arr.w + "px"; document.body.appendChild(arr.el);
-    }
-    arr.el.style.left = (e.clientX - arr.dx) + "px"; arr.el.style.top = (e.clientY - arr.dy) + "px";
-    var antes = null;
-    qq(".it", listaA).some(function (o) { var b = o.getBoundingClientRect(); if (e.clientY < b.top + b.height / 2) { antes = o; return true; } return false; });
-    if (antes) listaA.insertBefore(arr.hueco, antes); else listaA.appendChild(arr.hueco);
-  });
-  function soltarArrastre() {
-    if (!arr) return;
-    if (arr.va) {
-      var nuevo = [];
-      Array.prototype.forEach.call(listaA.children, function (c) { nuevo.push(c === arr.hueco ? arr.el.textContent : c.textContent); });
-      ordenP = nuevo;
-      if (arr.el.parentNode) arr.el.parentNode.removeChild(arr.el);
-      pintarArrastrar(); revisar();
-    }
-    arr = null;
-  }
-  document.addEventListener("pointerup", soltarArrastre);
-  document.addEventListener("pointercancel", soltarArrastre);
-  revisores.arrastrar = function () { return ordenP.join() === BIEN_P.join(); };
-
-  /* arrastrar etiquetas a su lugar (como H5P o Wordwall); un clic en una ya puesta la regresa */
-  var ORGANOS = ["Riñones", "Corazón", "Pulmones"];
-  var FUNCIONES = [["Bombea la sangre a todo el cuerpo", "Corazón"], ["Intercambian oxígeno y dióxido de carbono", "Pulmones"],
-                   ["Filtran la sangre y forman la orina", "Riñones"]];
-  var puesto = {}, tarjE = q('[data-pr="etiquetas"]', raiz), bancoE = q(".banco", tarjE), colsE = q(".cols", tarjE), et = null;
-  function pintarEtiquetas() {
-    bancoE.innerHTML = ""; colsE.innerHTML = "";
-    ORGANOS.forEach(function (o) {
-      if (Object.keys(puesto).some(function (k) { return puesto[k] === o; })) return;
-      var d = document.createElement("div"); d.className = "et"; d.textContent = o; bancoE.appendChild(d);
-    });
-    FUNCIONES.forEach(function (f, i) {
-      var fila = document.createElement("div"); fila.className = "fila";
-      fila.innerHTML = '<div class="d"></div><div class="zona"></div>';
-      q(".d", fila).textContent = f[0];
-      var z = q(".zona", fila); z.setAttribute("data-i", i);
-      if (puesto[i]) {
-        var d = document.createElement("div"); d.className = "et"; d.textContent = puesto[i]; z.appendChild(d);
-        d.addEventListener("click", function () { delete puesto[i]; pintarEtiquetas(); revisar(); });
-      } else z.textContent = "Suelta aquí";
-      colsE.appendChild(fila);
-    });
-  }
-  bancoE.addEventListener("pointerdown", function (e) {
-    var el = e.target.closest ? e.target.closest(".et") : null;
-    if (!el) return;
-    e.preventDefault();
-    var b = el.getBoundingClientRect();
-    et = { el: el, x0: e.clientX, y0: e.clientY, dx: e.clientX - b.left, dy: e.clientY - b.top, va: false };
-  });
-  document.addEventListener("pointermove", function (e) {
-    if (!et) return;
-    if (!et.va) {
-      if (Math.abs(e.clientX - et.x0) + Math.abs(e.clientY - et.y0) < 4) return;
-      et.va = true; et.el.classList.add("pr-vuela"); document.body.appendChild(et.el);
-    }
-    et.el.style.left = (e.clientX - et.dx) + "px"; et.el.style.top = (e.clientY - et.dy) + "px";
-  });
-  function soltarEtiqueta(e) {
-    if (!et) return;
-    if (et.va) {
-      var z = null;
-      (document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : []).some(function (x) {
-        if (x.classList && x.classList.contains("zona") && colsE.contains(x)) { z = x; return true; } return false; });
-      if (z && !puesto[z.getAttribute("data-i")]) puesto[z.getAttribute("data-i")] = et.el.textContent;
-      if (et.el.parentNode === document.body) document.body.removeChild(et.el);
-    }
-    et = null; pintarEtiquetas(); revisar();
-  }
-  document.addEventListener("pointerup", soltarEtiqueta);
-  document.addEventListener("pointercancel", function () {
-    if (et && et.el.parentNode === document.body) document.body.removeChild(et.el);
-    et = null; pintarEtiquetas();
-  });
-  revisores.etiquetas = function () { return FUNCIONES.every(function (f, i) { return puesto[i] === f[1]; }); };
-
-  /* menu y abierta */
-  var menu = q('[data-pr="menu"] select', raiz), abierta = q('[data-pr="abierta"] input', raiz);
-  revisores.menu = function () { return menu.value === "100 °C"; };
-  revisores.abierta = function () { return /j[uú]piter/.test(norm(abierta.value)); };
-  menu.addEventListener("change", revisar);
-  abierta.addEventListener("input", revisar);
-
-  function revisar() { Object.keys(revisores).forEach(function (k) { estado(k, revisores[k]()); }); }
-  function empezar() {
-    qq(".caja", aleks).forEach(function (c) { c.textContent = ""; });
-    kahoot.value = ""; menu.value = ""; abierta.value = ""; orden = [0, 1, 2, 3]; puntos = []; ordenP = PLANETAS.slice(); puesto = {};
-    pintarSel(); pintarFlechas(); pintarCasillas(); pintarGrafica(); pintarArrastrar(); pintarEtiquetas(); revisar();
-  }
-  var btn = document.getElementById("prReiniciar");
-  if (btn) btn.addEventListener("click", empezar);
-  empezar();
-})();
-</script>
-<script src="plus.js" defer></script>
-<script src="cursor.js?v=2" defer></script>
+<script src="gota.js?v=3" defer></script>
+<script src="lap.js?v=3" defer></script>
+<script src="escena.js?v=3" defer></script>
+<script src="practica.js?v=3" defer></script>
+<script src="carrusel.js?v=3" defer></script>
+<script src="plus.js?v=3" defer></script>
+<script src="cursor.js?v=3" defer></script>
 </body>
 </html>

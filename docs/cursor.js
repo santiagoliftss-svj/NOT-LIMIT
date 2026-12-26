@@ -24,7 +24,7 @@
     ".nlm-cruz::after { top: 5px; left: 0; height: 1px; width: 11px; }",
     ".nlm.sobre ~ .nlm-cruz { opacity: 0; }",
     // las 4 esquinas
-    ".nlm { filter: drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 6px rgba(0,0,0,.35)); }",
+    ".nlm { mix-blend-mode: difference; }",                       // (en lo blanco se ve negra y en lo negro, blanca)
     ".nlm i { position: absolute; width: 7px; height: 7px; border: 0 solid #fff; transition: width .3s, height .3s, opacity .2s; }",
     ".nlm i:nth-child(1) { left: 0; top: 0; border-left-width: 1.5px; border-top-width: 1.5px; }",
     ".nlm i:nth-child(2) { right: 0; top: 0; border-right-width: 1.5px; border-top-width: 1.5px; }",
@@ -135,7 +135,7 @@
     xy.textContent = "X " + pad4(mx) + "  Y " + pad4(my);
 
     var t = e.target && e.target.closest ? e.target : null;
-    var escribe = t && t.closest(ESCRIBIR);
+    var escribe = t && t.closest(ESCRIBIR + ", [data-sin-mira]");      // (la laptop trae su propia flecha)
     [caja, cruz, xy].forEach(function (n) { n.classList.toggle("oculto", Boolean(escribe)); });
     var nuevo = !escribe && t ? t.closest(CLIC) : null;
     if (nuevo !== objetivo) {
