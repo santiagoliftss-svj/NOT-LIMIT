@@ -15,7 +15,7 @@
   function arriba(n) { var y = 0; while (n) { y += n.offsetTop; n = n.offsetParent; } return y; }
   S.arriba = arriba;
   /* cadena.js pesa y solo se usa al pagar: se baja cuando hace falta */
-  var bajando = null; S.cadena = function () { if (window.NLCadena) return Promise.resolve(); return bajando || (bajando = new Promise(function (ok, no) { var n = document.createElement("script"); n.src = "cadena.js?v=7"; n.onload = function () { NLCadena.fotos().then(ok, ok); }; n.onerror = function () { bajando = null; no(new Error("cadena.js")); }; document.head.appendChild(n); })); };
+  var bajando = null; S.cadena = function () { if (window.NLCadena) return Promise.resolve(); return bajando || (bajando = new Promise(function (ok, no) { var n = document.createElement("script"); n.src = "cadena.js?v=8"; n.onload = function () { NLCadena.fotos().then(ok, ok); }; n.onerror = function () { bajando = null; no(new Error("cadena.js")); }; document.head.appendChild(n); })); };
 
   /* ------------------------------------------------------------ títulos que caen letra por letra */
   var verT = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visto-t"); verT.unobserve(e.target); } }); }, { threshold: .3 });

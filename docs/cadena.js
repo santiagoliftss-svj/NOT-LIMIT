@@ -74,24 +74,25 @@
   var LUZ = "uniform vec2 uLuz; uniform float uDest;\n" +
     "float cj(vec3 r, vec3 c, vec3 ux, vec3 uy, vec2 m, float b){ float t = dot(r, c); if (t < .02) return 0.; vec2 q = abs(vec2(dot(r, ux), dot(r, uy)) / t); vec2 s = 1. - smoothstep(m - b, m + b, q); return s.x * s.y; }\n" +
     // estudio negro con cajas de luz: es lo que hace que el metal se lea como metal pulido
-    "float est(vec3 r, float a){ float b = .05 + a; float l = uLuz.x * .30, k = uLuz.y * .22;\n" +
-    "  float c = mix(.030, .20, smoothstep(-.5, 1., r.y)); c += .10 * smoothstep(.2, 1., -r.y);\n" +
-    "  c += 2.10 * cj(r, normalize(vec3(-.42 + l, .74 + k, .52)), normalize(vec3(.78, 0., .63)), normalize(vec3(-.36, .60, -.60) + vec3(0., .2, 0.)), vec2(.52, .26), b);\n" +
-    "  c += 1.15 * cj(r, normalize(vec3(.70 + l, .34 + k, .62)), normalize(vec3(.66, 0., -.75)), vec3(0., 1., 0.), vec2(.16, .62), b);\n" +
-    "  c += .80 * cj(r, normalize(vec3(-.93 + l, -.10, .36)), normalize(vec3(.36, 0., .93)), vec3(0., 1., 0.), vec2(.12, .8), b);\n" +
-    "  c += .42 * cj(r, normalize(vec3(.12 + l, -.80, .58)), vec3(1., 0., 0.), normalize(vec3(0., .58, .80)), vec2(.8, .10), b);\n" +
-    "  c += 1.05 * cj(r, normalize(vec3(-.06 + l * .7, .10 + k, 1.)), vec3(1., 0., 0.), vec3(0., 1., 0.), vec2(.46, .30), .10 + b * 1.5);\n" +
+    "float est(vec3 r, float a){ float b = .018 + a; float l = uLuz.x * .30, k = uLuz.y * .22;\n" +
+    "  float c = mix(.040, .25, smoothstep(-.05 - a, .75 + a, r.y)); c += .18 * smoothstep(.10 - a * .5, .55 + a, -r.y);\n" +
+    "  c += 2.75 * cj(r, normalize(vec3(-.42 + l, .74 + k, .52)), normalize(vec3(.78, 0., .63)), normalize(vec3(-.36, .60, -.60) + vec3(0., .2, 0.)), vec2(.52, .26), b);\n" +
+    "  c += 1.75 * cj(r, normalize(vec3(.70 + l, .34 + k, .62)), normalize(vec3(.66, 0., -.75)), vec3(0., 1., 0.), vec2(.16, .62), b);\n" +
+    "  c += 1.15 * cj(r, normalize(vec3(-.93 + l, -.10, .36)), normalize(vec3(.36, 0., .93)), vec3(0., 1., 0.), vec2(.12, .8), b);\n" +
+    "  c += .62 * cj(r, normalize(vec3(.12 + l, -.80, .58)), vec3(1., 0., 0.), normalize(vec3(0., .58, .80)), vec2(.8, .10), b);\n" +
+    "  c += .92 * cj(r, normalize(vec3(-.06 + l * .7, .16 + k, 1.)), vec3(1., 0., 0.), normalize(vec3(.35, 1., 0.)), vec2(.62, .21), .05 + b) + .60 * cj(r, normalize(vec3(.05 + l * .7, -.20 + k, 1.)), vec3(1., 0., 0.), normalize(vec3(.35, 1., 0.)), vec2(.75, .09), .04 + b);\n" +
+    "  c += .85 * cj(r, normalize(vec3(-.52 + l, .06 + k, .85)), normalize(vec3(.85, 0., .52)), vec3(0., 1., 0.), vec2(.10, .75), .03 + b) + .85 * cj(r, normalize(vec3(.40 + l, -.12 + k, .90)), normalize(vec3(.90, 0., -.40)), vec3(0., 1., 0.), vec2(.09, .75), .03 + b);\n" +
     "  return c; }\n" +
     "vec3 oro(vec3 n, vec3 v, float asp, float ao){ vec3 u = vec3(n.x, -n.y, n.z), w = vec3(v.x, -v.y, v.z), r = reflect(-w, u); float nv = clamp(dot(u, w), 0., 1.), f = pow(1. - nv, 5.);\n" +
-    "  vec3 F0 = vec3(.86, .485, .355), F = F0 + (1. - F0) * f * .8; float e = est(r, asp); vec3 c = e * F * mix(.62, 1.22, smoothstep(.12, 1.25, e)); c += est(u, .9) * F0 * F0 * .34; c += vec3(.050, .017, .010) * (1.2 - e * .4);\n" +
+    "  vec3 F0 = vec3(.83, .455, .335), F = F0 + (1. - F0) * f * .8; float e = est(r, asp); vec3 c = e * F * mix(.60, 1.25, smoothstep(.10, 1.25, e)); c += est(u, .9) * F0 * F0 * .16; c += vec3(.030, .010, .006);\n" +
     "  c *= mix(vec3(ao * .8, ao * ao * .8, ao * ao * .74), vec3(1.), ao); return c + pow(max(e - 1.5, 0.), 2.) * uDest * vec3(1., .86, .78); }\n" +
     "vec3 tono(vec3 c){ c = c * (1. + c * .20) / (1. + c * .50); return pow(max(c, 0.), vec3(.4545)); }\n";
   var FS_E = "#version 300 es\nprecision highp float;\ncentroid in vec3 vP, vN, vL; centroid in float vX; flat in vec4 vQ; out vec4 o; uniform float uLima, uPieza; uniform vec4 uCam, uSom; uniform mat4 uMod; uniform float uAl;\n" + LUZ +
     "vec3 gira(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }\n" +
     "float az(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n" +
     "void main(){ if (uSom.w > 0.) { o = vec4(0., 0., 0., 1.); return; }\n" +
-    "  vec3 n = normalize(vN), v = normalize(vec3(0., 0., uCam.w) - vP); float ao = 1., asp = .10; vec3 dia = vec3(0.); float esD = 0.;\n" +
-    "  if (uLima > 0.) { float z = abs(vL.z), px = fwidth(vL.z) + .012, k = smoothstep(uLima - px, uLima + px, z); vec3 cara = normalize(mat3(uMod) * gira(vQ, vec3(vL.x * .16, vL.y * .20, sign(vL.z)))); n = normalize(mix(n, cara, k)); asp = mix(.09, .13, k);\n" +
+    "  vec3 n = normalize(vN), v = normalize(vec3(0., 0., uCam.w) - vP); float ao = 1., asp = .035; if (uPieza > .5 && uPieza < 1.5) n = normalize(n + mat3(uMod) * gira(vQ, vec3(vL.x * .16, vL.y * .22, 0.))); vec3 dia = vec3(0.); float esD = 0.;\n" +
+    "  if (uLima > 0.) { float z = abs(vL.z), px = fwidth(vL.z) + .012, k = smoothstep(uLima - px, uLima + px, z); vec3 cara = normalize(mat3(uMod) * gira(vQ, vec3(vL.x * .36, vL.y * .50, sign(vL.z)))); n = normalize(mix(n, cara, k)); asp = mix(.03, .035, k);\n" +
     "    ao = mix(mix(.30, 1., smoothstep(-.20, uLima * .95, z)) * mix(.55, 1., smoothstep(-.9, .5, vX)), 1., k); ao *= mix(.62, 1., smoothstep(1.12, .60, abs(vL.x)) ); }\n" +
     "  else if (uPieza > .5 && uPieza < 1.5 && vL.z > .57 && abs(vL.x) < .55 && abs(vL.y) < .51) {\n" +                       // broche: placa de diamantes
     "    vec2 g = vec2(vL.x / .55, vL.y / .51) * vec2(2.5, 2.); vec2 c = floor(g + vec2(.5, 0.)), q = fract(g + vec2(.5, 0.)) - .5; float r = length(q); float a = atan(q.y, q.x); float fa = floor((a / 6.28319 + .5) * 8.); float h = az(c + fa * 7.1);\n" +
@@ -104,7 +105,7 @@
   var FS_D = "#version 300 es\nprecision highp float;\nin vec2 vU; in vec3 vP; flat in float vS; out vec4 o; uniform sampler2D uRel, uFoto; uniform vec4 uCam; uniform mat4 uMod; uniform float uAl;\n" + LUZ +
     "void main(){ vec4 f = texture(uFoto, vU); float bo = clamp((f.a - .5) / max(fwidth(f.a), .02) + .5, 0., 1.); if (bo < .04) discard; vec3 t = texture(uRel, vU).rgb; vec2 xy = t.bg * 2. - 1.; vec3 n = vec3(xy.x, -xy.y, sqrt(max(1. - dot(xy, xy), .02))); n.z *= vS; n = normalize(mat3(uMod) * n);\n" +
     "  vec3 v = normalize(vec3(0., 0., uCam.w) - vP); vec3 g = pow(f.rgb, vec3(2.2)); float lu = dot(g, vec3(.3, .55, .15)); float ao = smoothstep(.0, .22, t.r) * .55 + .45;\n" +
-    "  vec3 c = oro(n, v, .15 + length(fwidth(n)) * .3, ao); c = mix(c * 1.12, g * 2.1, .42); o = vec4(tono(c), 1.) * uAl * bo; }";
+    "  vec3 c = oro(n, v, .05 + length(fwidth(n)) * .3, ao); c = mix(c * 1.12, g * 1.8, .34); o = vec4(tono(c), 1.) * uAl * bo; }";
   /* la tarjeta: solo tapa lo que va por atrás y recibe la sombra */
   var VS_T = "#version 300 es\nlayout(location=0) in vec3 aP;\n" + PRO + "uniform mat4 uMod; uniform vec3 uTar; out vec2 vC; void main(){ vC = aP.xy * uTar.xy; gl_Position = pro((uMod * vec4(vC, 0., 1.)).xyz); }";
   var FS_T = "#version 300 es\nprecision highp float; in vec2 vC; out vec4 o; uniform vec3 uTar; uniform float uSo; uniform sampler2D uSomb;\n" +
