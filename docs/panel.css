@@ -329,3 +329,9 @@ html.con-panel .pn, html.con-panel .pn * { cursor: default !important; }
 html.con-panel .pn button:not(:disabled), html.con-panel .pn button:not(:disabled) *, html.con-panel .pn a, html.con-panel .pn summary, html.con-panel .pn select, html.con-panel .pn .clic, html.con-panel .pn .clic *, html.con-panel .pn .pn-ajuste, html.con-panel .pn .pn-ajuste *, html.con-panel .pn .nx-msg img { cursor: pointer !important; }
 html.con-panel .pn input:not([type="checkbox"]), html.con-panel .pn textarea { cursor: text !important; }
 html.con-panel .pn button:disabled { cursor: default !important; }
+
+/* ---------------------------------------------------------------- oferta relámpago */
+.pn-of { padding: 18px 24px; } .pn-of-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 26px; } .pn-of-que { flex: 1 1 250px; } .pn-of-que p { color: var(--t3); font-size: 14px; margin-top: 3px; text-wrap: balance; } .pn .pn-of-i { width: 98px; min-height: 42px; border-radius: 99px; padding: 8px 14px; font-size: 14.8px; }
+.pn .pn-of .pn-hold { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.6); } .pn .pn-of .pn-hold span { opacity: 1; font-weight: 700; } .pn-of-hace { margin-left: auto; } .pn-of-reloj { font-size: 46px; font-weight: 820; letter-spacing: -.045em; line-height: 1; }
+.pn-of.viva { background: linear-gradient(100deg, #4a2015, #8e4a33 38%, #d9977a 58%, #8b4731 82%, #5a2a1b); color: #fff; } .pn-of.viva .pn-of-que p { color: rgba(255,255,255,.9); } .pn .pn-of.viva .pn-b { background: #fff; color: #000; } .pn-of.viva .pn-tabla { color: #fff; } .pn-of .pn-tabla { margin-top: 12px; }
+@media (max-width: 899px) { .pn-of { padding: 18px 17px; } .pn-of .pn-chips { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); } .pn .pn-of .pn-chips .pn-b { padding: 0 6px; } .pn .pn-of-i { width: 100%; padding: 8px 10px; text-align: center; } .pn-of .pn-chips.pn-of-hace { grid-template-columns: 1fr 1.25fr; } .pn-of-hace .pn-b { flex: 1; } }

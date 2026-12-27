@@ -291,6 +291,8 @@
     var a = t.actual, m = el("div.pn-malla"), st = a.stripe, parte = a.entro > 0 ? Math.max(0, a.ganancia / a.entro) : 0;
     v.appendChild(barraMes(t, [boton("Anotar", function () { anotar(); }, { si: true, ico: "mas" })])); franjas(t, m);
 
+    m.appendChild(cartaOferta());
+
     /* el tanque: lo que te queda de lo que entro */
     var lz = el("canvas", { "aria-hidden": "true" }), p = dinero(a.ganancia).split("."), ant = t.historia.filter(function (h) { return h.mes === mover(t.mes, -1); })[0], porCobrar = 0, cobros = 0;
     if (t.suscripciones && a.abierto) t.suscripciones.proximos.forEach(function (x) { if (isoDe(x.fecha).slice(0, 7) === t.mes) { porCobrar += x.monto; cobros++; } });
@@ -323,6 +325,30 @@
     /* stripe y lo que viene */
     m.appendChild(ultimo(t)); m.appendChild(el("div.pn-c.c5", { style: "background:none;padding:0;display:grid;gap:14px;grid-template-rows:auto 1fr" }, [saldo(t), proximos(t)]));
     v.appendChild(m);
+  }
+  /* la oferta relámpago: se prende y se apaga aquí. El servidor crea el cupón en Stripe y manda el tiempo */
+  var OF = { pct: 9.45, minutos: 10, j: null, des: 0, caja: null, tic: 0 };
+  function reloj5(ms) { var t = Math.ceil(ms / 1000), a = Math.floor(t / 60), b = t % 60; return (a < 10 ? "0" : "") + a + ":" + (b < 10 ? "0" : "") + b; }
+  async function pideOferta(cuerpo) {
+    var r = await api("/panel/oferta", cuerpo ? { cuerpo: cuerpo } : undefined); if (!r.ok) { if (cuerpo) aviso((r.j && r.j.mensaje) || "No se pudo. Intenta otra vez."); if (OF.caja) pintaOferta(); return false; }
+    OF.j = r.j; OF.des = r.j.ahora - Date.now(); pintaOferta(); if (cuerpo && window.NLOferta) NLOferta.pregunta(); return true;
+  }
+  function cartaOferta() { OF.caja = el("section.pn-c.pn-of", { "aria-label": "Oferta relámpago" }); pintaOferta(); if (!OF.j || Date.now() - (OF.pedida || 0) > 15000) { OF.pedida = Date.now(); pideOferta(); } return OF.caja; }
+  function pintaOferta() {
+    var c = OF.caja, l = OF.j ? OF.j.ofertas : [], o = l[0], ahora = Date.now() + OF.des, viva = o && o.fin > ahora; clearInterval(OF.tic); c.textContent = ""; c.classList.toggle("viva", !!viva);
+    if (viva) {
+      var n = el("b.pn-of-reloj.pn-num", { texto: reloj5(o.fin - ahora) });
+      c.appendChild(el("div.pn-of-fila", {}, [el("div.pn-of-que", {}, [el("h3", { texto: "Oferta prendida: \u2212" + o.pct + "%" }), el("p", { texto: o.ventas ? n1(o.ventas, "venta", "ventas") + " por " + dinero(o.monto) + " con esta oferta" : "Todos los que entren a la página la están viendo." })]), n,
+        boton("Apagar ya", async function (e) { e.currentTarget.disabled = true; if (await pideOferta({ apagar: true })) aviso("Oferta apagada. Los precios ya son los normales."); })]));
+      var vez = 0; OF.tic = setInterval(function () { if (!c.isConnected) { clearInterval(OF.tic); return; } var q = o.fin - Date.now() - OF.des; if (q <= 0) { pideOferta(); clearInterval(OF.tic); return; } n.textContent = reloj5(q); if (++vez % 40 === 0) pideOferta(); }, 500);
+    } else {
+      var otro = el("input.pn-i.pn-of-i", { type: "number", min: "1", max: "50", step: "0.01", inputmode: "decimal", placeholder: "Otro %", "aria-label": "Otro porcentaje", value: [9.45, 10, 15].indexOf(OF.pct) < 0 ? String(OF.pct) : null, on: { input: function (e) { var v = Number(e.target.value); if (v > 0) { OF.pct = v; $$(".pn-of-pct .pn-b", c).forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); } } } });
+      c.appendChild(el("div.pn-of-fila", {}, [el("div.pn-of-que", {}, [el("h3", { texto: "Oferta relámpago" }), el("p", { texto: "Baja Básico, Pro y Premium unos minutos. El descuento se pone solo en Stripe." })]),
+        el("div.pn-chips.pn-of-pct", { role: "group", "aria-label": "Descuento" }, [9.45, 10, 15].map(function (p) { return boton(p + "%", function () { OF.pct = p; pintaOferta(); }, { puesto: OF.pct === p }); }).concat(otro)),
+        el("div.pn-chips", { role: "group", "aria-label": "Cuánto dura" }, [5, 10, 15, 30].map(function (t) { return boton(t + " min", function () { OF.minutos = t; pintaOferta(); }, { puesto: OF.minutos === t }); })),
+        el("div.pn-chips.pn-of-hace", {}, [boton("Ver cómo se ve", function () { if (window.NLOferta) NLOferta.demo(OF.pct, OF.minutos); }), mantener("Mantén para prender", async function (b) { if (await pideOferta({ pct: OF.pct, minutos: OF.minutos })) aviso("Oferta prendida: \u2212" + OF.pct + "% por " + OF.minutos + " minutos."); else b.disabled = false; })])]));
+    }
+    var pas = l.filter(function (x) { return x !== o || !viva; }); if (pas.length) c.appendChild(el("details.pn-tabla", {}, [el("summary", { texto: "Ofertas que ya hiciste" }), tabla(["Cuándo", ">Descuento", ">Duró", ">Ventas", ">Cobrado"], pas.map(function (x) { return el("tr", {}, [celda(diaA(x.inicio) + ", " + new Date(x.inicio - MX).toISOString().slice(11, 16)), celda(x.pct + "%", "der"), celda(Math.max(1, Math.round((x.fin - x.inicio) / 60000)) + " min", "der"), celda(ent(x.ventas), "der"), celda(dinero(x.monto), "der")]); }))]));
   }
   function cifra(titulo, valor, nota) { return el("div.pn-cifra", {}, [el("span", { texto: titulo }), el("b", { texto: valor }), nota ? el("small", { texto: nota }) : null]); }
   function pasosCascada(a) {

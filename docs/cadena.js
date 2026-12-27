@@ -1,8 +1,9 @@
 /* NO LIMIT · cadena.js
    La cadena cubana de oro rosado, en 3D de verdad (WebGL2, sin librerías): eslabones torcidos y limados, broche de caja con
-   diamantes y el dije del logo con relieve. La usan dos escenas:
+   diamantes y el dije del logo con relieve. La usan tres escenas:
      NLCadena.Amarre(canvas)    la cadena amarrada a la tarjeta de pago (de forma distinta en cada plan)
-     NLCadena.Estreno(listo)    la animación al terminar de pagar
+     NLCadena.Colgada(canvas)   el collar puesto sobre la ventana de la oferta
+     NLCadena.Estreno(listo)    al terminar de pagar: te pones la cadena, llueven billetes y ya eres miembro
    Se baja hasta que alguien abre la ventana de pago (o regresa de pagar).                                                   */
 (function () {
   "use strict";
@@ -100,8 +101,8 @@
     "    float e = est(reflect(-w, u), .02); float d = smoothstep(.49, .44, r); dia = vec3(.30 + h * .34) + e * vec3(1., 1.02, 1.08) * .9; dia += pow(max(sin(dot(reflect(-w, u), vec3(31., 47., 23.)) + h * 40.), 0.), 14.) * 1.6; esD = d; ao = .55; }\n" +
     "  asp = min(1., asp + length(fwidth(n)) * .32); vec3 c = oro(n, v, asp, ao); c = mix(c, dia, esD); o = vec4(tono(c) * uAl, uAl); }";
   /* el dije: rejilla levantada con el relieve; la foto da el color y el estudio los reflejos que se mueven */
-  var VS_D = "#version 300 es\nlayout(location=0) in vec3 aP;\n" + PRO + "uniform mat4 uMod; uniform sampler2D uRel; uniform vec4 uDije; out vec2 vU; out vec3 vP; flat out float vS;\n" +
-    "void main(){ vU = aP.xy; vS = aP.z; float h = texture(uRel, aP.xy).r * uDije.z; vec4 w = uMod * vec4((aP.x - uDije.x) * uDije.w, (aP.y * uDije.y - .02) * uDije.w, h * aP.z * uDije.w, 1.); vP = w.xyz; gl_Position = pro(w.xyz); }";
+  var VS_D = "#version 300 es\nlayout(location=0) in vec3 aP;\n" + PRO + "uniform mat4 uMod; uniform sampler2D uRel; uniform vec4 uDije, uSom; out vec2 vU; out vec3 vP; flat out float vS;\n" +
+    "void main(){ vU = aP.xy; vS = aP.z; float h = texture(uRel, aP.xy).r * uDije.z; vec4 w = uMod * vec4((aP.x - uDije.x) * uDije.w, (aP.y * uDije.y - .02) * uDije.w, h * aP.z * uDije.w, 1.); vP = w.xyz; if (uSom.w > 0.) { gl_Position = vec4((w.xy + w.z * vec2(.16, .42)) / uSom.xy, 0., 1.); return; } gl_Position = pro(w.xyz); }";
   var FS_D = "#version 300 es\nprecision highp float;\nin vec2 vU; in vec3 vP; flat in float vS; out vec4 o; uniform sampler2D uRel, uFoto; uniform vec4 uCam; uniform mat4 uMod; uniform float uAl;\n" + LUZ +
     "void main(){ vec4 f = texture(uFoto, vU); float bo = clamp((f.a - .5) / max(fwidth(f.a), .02) + .5, 0., 1.); if (bo < .04) discard; vec3 t = texture(uRel, vU).rgb; vec2 xy = t.bg * 2. - 1.; vec3 n = vec3(xy.x, -xy.y, sqrt(max(1. - dot(xy, xy), .02))); n.z *= vS; n = normalize(mat3(uMod) * n);\n" +
     "  vec3 v = normalize(vec3(0., 0., uCam.w) - vP); vec3 g = pow(f.rgb, vec3(2.2)); float lu = dot(g, vec3(.3, .55, .15)); float ao = smoothstep(.0, .22, t.r) * .55 + .45;\n" +
@@ -110,6 +111,15 @@
   var VS_T = "#version 300 es\nlayout(location=0) in vec3 aP;\n" + PRO + "uniform mat4 uMod; uniform vec3 uTar; out vec2 vC; void main(){ vC = aP.xy * uTar.xy; gl_Position = pro((uMod * vec4(vC, 0., 1.)).xyz); }";
   var FS_T = "#version 300 es\nprecision highp float; in vec2 vC; out vec4 o; uniform vec3 uTar; uniform float uSo; uniform sampler2D uSomb;\n" +
     "void main(){ vec2 q = abs(vC) - uTar.xy + uTar.z; if (length(max(q, 0.)) > uTar.z) discard; vec2 u = vC / uTar.xy * .5 + .5; float s = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * 2.4, r = sqrt(float(i) + .5) * .0105; s += textureLod(uSomb, u + vec2(cos(a) * r * uTar.y / uTar.x, sin(a) * r), 2.2).a; } s /= 12.; s = max(s, textureLod(uSomb, u, 1.).a * .55); o = vec4(.10, .03, .02, 1.) * s * uSo; o.rgb *= .5; }";
+
+  /* los billetes: una hojita que se dobla; por los dos lados, con luz de lado y más borrosos si están lejos o pegados a ti */
+  var VS_B = "#version 300 es\nlayout(location=0) in vec3 aP; layout(location=3) in vec4 iP; layout(location=4) in vec4 iQ; layout(location=5) in vec3 iB;\n" + PRO +
+    "out vec2 vU; out vec3 vN; flat out vec3 vB; out float vZ; vec3 gira(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }\n" +
+    "void main(){ vec2 a = aP.xy; float s = a.x * 2., o = iB.z, z = iB.x * (s * s - .35) * .5 + .035 * sin(a.x * 9. + o) + .03 * sin(a.y * 7. + a.x * 4. + o * 1.7); float dx = iB.x * 2. * s + .315 * cos(a.x * 9. + o), dy = .21 * cos(a.y * 7. + a.x * 4. + o * 1.7);\n" +
+    "  vec3 l = vec3(a.x * (1. - abs(iB.x) * s * s * .14), a.y * .43, z); vec3 w = gira(iQ, l * iP.w) + iP.xyz; vN = gira(iQ, normalize(vec3(-dx * .9, -dy, 1.))); vU = vec2(a.x + .5, (a.y + .5 + iB.y) * .5); vB = iB; vZ = w.z; gl_Position = pro(w); }";
+  var FS_B = "#version 300 es\nprecision highp float; in vec2 vU; in vec3 vN; flat in vec3 vB; in float vZ; out vec4 o; uniform sampler2D uFoto; uniform vec4 uCam; uniform float uAl, uOs;\n" +
+    "void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; if (n.z < 0.) n = -n; float d = uCam.w, le = clamp(-vZ / (d * .8), 0., 1.), ce = clamp((vZ - d * .2) / (d * .32), 0., 1.); vec2 q = vU; if (gl_FrontFacing) q.x = 1. - q.x; vec3 t = texture(uFoto, q, le * .6 + ce * 2.6).rgb; t = pow(t, vec3(2.2));\n" +
+    "  float k = max(dot(n, normalize(vec3(-.45, -.62, .64))), 0.), e = pow(max(dot(n, normalize(vec3(.35, -.35, .87))), 0.), 22.), r = pow(1. - n.z, 2.); vec3 c = t * (.20 + 1.05 * k + .18 * n.z) + vec3(1., .82, .70) * (e * .12 + r * .10); c *= mix(1., .38, le * uOs); o = vec4(pow(c, vec3(.4545)), 1.) * uAl; }";
 
   function imagen(u) { return new Promise(function (ok, no) { var i = new Image(); i.decoding = "async"; i.onload = function () { ok(i); }; i.onerror = no; i.src = BASE + u; }); }
   var fotos = null; NL.fotos = function () { return fotos || (fotos = Promise.all([imagen("assets/dije.webp"), imagen("assets/dije-n.webp")])); };
@@ -133,9 +143,15 @@
     function simple(v, i) { var a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); return { a: a, n: i.length }; }
     var mD = simple(vD, iD), mT = simple([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 1, 3, 2]), tF = null, tR = null;
     function tex(img) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
-    NL.fotos().then(function (f) { if (gl.isContextLost()) return; tF = tex(f[0]); tR = tex(f[1]); yo.dije = true; }, function () {});
+    NL.fotos().then(function (f) { NL.imgDije = f[0]; if (gl.isContextLost()) return; tF = tex(f[0]); tR = tex(f[1]); yo.dije = true; }, function () {});
     var SW = 512, SH = 320, tS = gl.createTexture(), fS = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, tS); gl.texStorage2D(gl.TEXTURE_2D, 5, gl.RGBA8, SW, SH); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, fS); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tS, 0);
     yo.ok = true;
+    /* billetes: programa y malla solo si se piden */
+    var BP = null, mBi = null, tB = null, bufB = null, dB = null, MB = 96;
+    yo.billetes = function (img) {
+      BP = prog(VS_B, FS_B); tB = tex(img); var v = [], ix = [], NX = 12, NY = 4, i, j; for (j = 0; j <= NY; j++) for (i = 0; i <= NX; i++) v.push(i / NX - .5, j / NY - .5, 0); for (j = 0; j < NY; j++) for (i = 0; i < NX; i++) { var k = j * (NX + 1) + i; ix.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1); }
+      mBi = simple(v, ix); gl.bindVertexArray(mBi.a); bufB = gl.createBuffer(); dB = new Float32Array(MB * 11); gl.bindBuffer(gl.ARRAY_BUFFER, bufB); gl.bufferData(gl.ARRAY_BUFFER, dB.byteLength, gl.DYNAMIC_DRAW); [[3, 4, 0], [4, 4, 16], [5, 3, 32]].forEach(function (q) { gl.enableVertexAttribArray(q[0]); gl.vertexAttribPointer(q[0], q[1], gl.FLOAT, false, 44, q[2]); gl.vertexAttribDivisor(q[0], 1); });
+    };
     yo.medir = function (w, h, d) {
       W = w; H = h; dpr = d; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); canvas.style.width = w + "px"; canvas.style.height = h + "px";
       if (!FB) { FB = gl.createFramebuffer(); RC = gl.createRenderbuffer(); RD = gl.createRenderbuffer(); } var m = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
@@ -148,14 +164,20 @@
       if (gl.isContextLost()) return; var ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], M = e.mod || ID; gl.enable(gl.BLEND); gl.disable(gl.CULL_FACE);
       function com(P) { gl.useProgram(P.p); gl.uniform4f(P.u.uCam, e.cx, e.cy, 0, e.d); gl.uniform2f(P.u.uLienzo, W, H); if (P.u.uLuz) gl.uniform2f(P.u.uLuz, e.luz[0], e.luz[1]); if (P.u.uDest) gl.uniform1f(P.u.uDest, e.dest || 0); if (P.u.uAl) gl.uniform1f(P.u.uAl, e.al === undefined ? 1 : e.al); }
       function grupo(m, L, lima, pieza, mod) { if (!L.length) return; var n = sube(L); gl.uniform1f(E.u.uLima, lima); gl.uniform1f(E.u.uPieza, pieza); gl.uniformMatrix4fv(E.u.uMod, false, mod); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, n); }
+      function elDije(m, w, som) { com(D); gl.uniform4f(D.u.uSom, som ? som[0] : 0, som ? som[1] : 0, 0, som ? 1 : 0); gl.uniformMatrix4fv(D.u.uMod, false, m); gl.uniform4f(D.u.uDije, .405, 302 / 720, .044, w); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tF); gl.uniform1i(D.u.uFoto, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tR); gl.uniform1i(D.u.uRel, 1); gl.bindVertexArray(mD.a); gl.drawElements(gl.TRIANGLES, mD.n, gl.UNSIGNED_SHORT, 0); }
       if (e.tar) {                                       // sombra de la cadena sobre la tarjeta
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fS); gl.viewport(0, 0, SW, SH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); com(E); gl.uniform4f(E.u.uSom, e.tar[0], e.tar[1], 0, 1); grupo(mE, e.es, LIMA, 0, M); if (e.br.length) grupo(mB, e.br, 0, 1, M);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fS); gl.viewport(0, 0, SW, SH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); com(E); gl.uniform4f(E.u.uSom, e.tar[0], e.tar[1], 0, 1); grupo(mE, e.es, LIMA, 0, M); if (e.br.length) grupo(mB, e.br, 0, 1, M); if (e.dije && e.dije.l && tF) elDije(e.dije.l, e.dije.w, e.tar);
         gl.bindTexture(gl.TEXTURE_2D, tS); gl.generateMipmap(gl.TEXTURE_2D);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, FB); gl.viewport(0, 0, canvas.width, canvas.height); gl.depthMask(true); var f = e.fondo || 0; gl.clearColor(0, 0, 0, f); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if (e.tar) { com(T); gl.uniformMatrix4fv(T.u.uMod, false, M); gl.uniform3f(T.u.uTar, e.tar[0], e.tar[1], e.tar[2]); gl.uniform1f(T.u.uSo, .62); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tS); gl.uniform1i(T.u.uSomb, 0); gl.bindVertexArray(mT.a); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); }
+      if (e.tar) { com(T); gl.uniformMatrix4fv(T.u.uMod, false, M); gl.uniform3f(T.u.uTar, e.tar[0], e.tar[1], e.tar[2]); gl.uniform1f(T.u.uSo, e.sombra || .62); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tS); gl.uniform1i(T.u.uSomb, 0); gl.bindVertexArray(mT.a); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); }
       com(E); gl.uniform4f(E.u.uSom, 0, 0, 0, 0); grupo(mE, e.es, LIMA, 0, M); if (e.br.length) grupo(mB, e.br, 0, 1, M); if (e.ar) { grupo(mA, e.ar.filter(function (a) { return !a.r; }), 0, 2, ID); grupo(mR, e.ar.filter(function (a) { return a.r; }), 0, 2, ID); }
-      if (e.dije && tF) { com(D); gl.uniformMatrix4fv(D.u.uMod, false, e.dije.m); gl.uniform4f(D.u.uDije, .405, 302 / 720, .044, e.dije.w); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tF); gl.uniform1i(D.u.uFoto, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tR); gl.uniform1i(D.u.uRel, 1); gl.bindVertexArray(mD.a); gl.drawElements(gl.TRIANGLES, mD.n, gl.UNSIGNED_SHORT, 0); }
+      if (e.dije && tF) elDije(e.dije.m, e.dije.w);
+      if (e.bi && e.bi.length && BP) {
+        var nb = Math.min(MB, e.bi.length); for (var i = 0; i < nb; i++) { var b = e.bi[i], k = i * 11, ca = Math.cos(b.a / 2), sa = Math.sin(b.a / 2), cb = Math.cos(b.b / 2), sb = Math.sin(b.b / 2), cc = Math.cos(b.c / 2), sc = Math.sin(b.c / 2), q0 = sa * cb, q1 = ca * sb, q2 = sa * sb, q3 = ca * cb;      // giro: z(c) · y(b) · x(a)
+          dB[k] = b.x; dB[k + 1] = b.y; dB[k + 2] = b.z; dB[k + 3] = b.e; dB[k + 4] = cc * q0 - sc * q1; dB[k + 5] = cc * q1 + sc * q0; dB[k + 6] = -cc * q2 + sc * q3; dB[k + 7] = cc * q3 + sc * q2; dB[k + 8] = b.k; dB[k + 9] = b.t; dB[k + 10] = b.ph; }
+        com(BP); gl.uniform1f(BP.u.uAl, e.alBi === undefined ? 1 : e.alBi); gl.uniform1f(BP.u.uOs, e.osc === undefined ? 1 : e.osc); gl.bindBuffer(gl.ARRAY_BUFFER, bufB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dB, 0, nb * 11); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tB); gl.uniform1i(BP.u.uFoto, 0); gl.bindVertexArray(mBi.a); gl.drawElementsInstanced(gl.TRIANGLES, mBi.n, gl.UNSIGNED_SHORT, 0, nb);
+      }
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, FB); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     };
     yo.cerrar = function () { yo.ok = false; var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); };
@@ -263,40 +285,146 @@
     yo.cerrar = function () { M.cerrar(); yo.ok = false; };
     yo.estado = function () { return { plan: plan, fase: fase, n: lazos.map(function (l) { return l.n; }) }; };
   };
-  /* ================================================================== ESTRENO: cae el collar, se columpia y la cámara pasa por en medio */
+  /* ================================================================== una cuerda de puntos (Verlet) sin generar basura */
+  function Cuerda(n, paso, cerrada) {
+    var x = new Float64Array(n * 3), o = new Float64Array(n * 3), w = new Float64Array(n).fill(1); this.n = n; this.x = x; this.w = w;
+    this.p = function (i) { i *= 3; return [x[i], x[i + 1], x[i + 2]]; };
+    this.pon = function (i, a, b, c) { i *= 3; x[i] = o[i] = a; x[i + 1] = o[i + 1] = b; x[i + 2] = o[i + 2] = c; };
+    this.corre = function (dx, dy, dz) { for (var i = 0; i < n * 3; i += 3) { x[i] += dx; o[i] += dx; x[i + 1] += dy; o[i + 1] += dy; x[i + 2] += dz; o[i + 2] += dz; } };
+    this.empuja = function (i, a, b, c) { i *= 3; o[i] -= a; o[i + 1] -= b; o[i + 2] -= c; };
+    this.paso = function (h, gx, gy, gz, amort, vueltas) {
+      var i, k, a = gx * h * h, b = gy * h * h, c = gz * h * h, m = cerrada ? n : n - 1;
+      for (i = 0; i < n; i++) { k = i * 3; if (!w[i]) continue; var vx = (x[k] - o[k]) * amort + a, vy = (x[k + 1] - o[k + 1]) * amort + b, vz = (x[k + 2] - o[k + 2]) * amort + c; o[k] = x[k]; o[k + 1] = x[k + 1]; o[k + 2] = x[k + 2]; x[k] += vx; x[k + 1] += vy; x[k + 2] += vz; }
+      while (vueltas--) for (i = 0; i < m; i++) { k = i * 3; var j = (i + 1) % n, q = j * 3, s = w[i] + w[j]; if (!s) continue; var dx = x[q] - x[k], dy = x[q + 1] - x[k + 1], dz = x[q + 2] - x[k + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, e = (l - paso) / l / s, f = e * w[i], g = e * w[j]; x[k] += dx * f; x[k + 1] += dy * f; x[k + 2] += dz * f; x[q] -= dx * g; x[q + 1] -= dy * g; x[q + 2] -= dz * g; }
+    };
+  }
+  function ejes(m) { return [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]]; }
+
+  /* ================================================================== COLGADA: el collar puesto sobre la ventana de la oferta */
+  NL.Colgada = function (canvas) {
+    var yo = this, M = new Motor(canvas); yo.ok = M.ok; if (!M.ok) return;
+    var g = null, C = null, u = 1, zf = 1, N = 0, bajo = 0, xa = 0, T = 0, resto = 0, ant = null, pg = 0, pgv = 0, vx0 = 0, brI = 0;
+    /* pw, ph: la ventana; cae: cuánto baja la cadena desde la orilla de arriba */
+    yo.medir = function (W, H, dpr, cx, cy, pw, ph, r, cae, dw) {
+      M.medir(W, H, dpr); g = { W: W, H: H, cx: cx, cy: cy, pw: pw, ph: ph, r: r, dw: dw }; u = Math.max(8.6, Math.min(15.5, pw * .0272)); zf = LIMA * u + 1.4; xa = pw * .325;
+      var paso = PASO * u, L = 0, x, y, px = -xa, py = 0, i; for (i = 1; i <= 60; i++) { x = mez(-xa, xa, i / 60); y = cae * (1 - Math.pow(Math.abs(x) / xa, 2.1)); L += Math.sqrt((x - px) * (x - px) + (y - py) * (y - py)); px = x; py = y; }
+      N = Math.round(L / paso); if (N % 2) N++; N++; C = new Cuerda(N, L / (N - 1), false); bajo = (N - 1) / 2; brI = Math.round(N * .2);
+      for (i = 0; i < N; i++) { x = mez(-xa, xa, i / (N - 1)); C.pon(i, x, -ph / 2 + cae * (1 - Math.pow(Math.abs(x) / xa, 2.1)), zf); } C.w[0] = C.w[N - 1] = 0; C.w[bajo] = .25;
+      for (i = 0; i < 400; i++) C.paso(1 / 120, 0, 3400, 0, .97, 18);
+    };
+    yo.dije = function () { return M.dije; };
+    /* mod: matriz de la ventana; ac: su aceleración [x, y] en px/s2 (la cadena se queda atrás); giro: rz */
+    yo.cuadro = function (dt, mod, ac, giro, luz, quieta) {
+      if (!C || !M.ok) return; T += dt; if (!quieta) { resto = Math.min(resto + dt, .1); while (resto >= 1 / 120) { resto -= 1 / 120; var s = Math.sin(giro), c0 = Math.cos(giro), ax = -lim(ac[0], -9000, 9000), ay = 3400 - lim(ac[1], -9000, 9000); C.paso(1 / 120, ax * c0 + ay * s, -ax * s + ay * c0, 0, .985, 16); } }
+      var es = [], br = [], i, b = C.p(bajo), Y = -g.ph / 2;
+      for (i = 0; i < N - 1; i++) { var A = C.p(i), B = C.p(i + 1), m = por(sum(A, B), .5), o = { p: m, q: marco(res(B, A), [0, 0, 1]), e: u }; (i === brI ? br : es).push(o); }
+      [-1, 1].forEach(function (s) { es.push({ p: [s * (xa + u * .16), Y - zf * .72, 0], q: marco([s * .10, .25, -1], [0, -1, -.1]), e: u }, { p: [s * (xa + u * .2), Y + u * .5, -zf - 1], q: marco([s * .1, 1, 0], [0, 0, -1]), e: u }); });     // la vuelta por la orilla
+      var c = sum(b, [0, LIMA * u * .5, zf * .35]); if (ant !== null) { var vx = (b[0] - ant) / Math.max(dt, .004); pgv += lim((vx - vx0) * -.004, -1.2, 1.2); vx0 = vx; } ant = b[0];
+      pgv += (-(pg + giro * .9) * 44 - pgv * 2.2) * dt; pg = lim(pg + pgv * dt, -.8, .8); if (quieta) pg = 0;
+      var G = rz(pg + (quieta ? 0 : Math.sin(T * 1.25) * .022)); function abajo(d, z) { return sum(c, aplica(G, [0, d * u, z || 0])); }
+      var mw = function (l) { return mult(mod, l); }, e1 = ejes(mw(mult(G, ry(.12)))), e2 = ejes(mw(mult(G, ry(1.2)))), gy = (quieta ? 0 : Math.sin(T * .85) * .10) + luz[0] * .12, e3 = ejes(mult(G, ry(gy))), dl = matriz(abajo(2.0, zf * .4), e3[0], e3[1], e3[2]);
+      M.cuadro({ cx: g.cx, cy: g.cy, d: 1300, luz: luz, dest: .6, mod: mod, tar: [g.pw / 2, g.ph / 2, g.r], sombra: .5, es: es, br: br, ar: [{ p: aplica(mod, abajo(.5, 2)), q: quat(e1[0], e1[2]), e: u * .80 }, { p: aplica(mod, abajo(1.72, 4)), q: quat(e2[0], e2[2]), e: u * .42, r: 1 }], dije: { m: mult(mod, dl), l: dl, w: g.dw } });
+    };
+    yo.cerrar = function () { M.cerrar(); yo.ok = false; };
+  };
+
+  /* ================================================================== billetes de NO LIMIT (dibujo propio: valen ∞) */
+  function billete(dije) {
+    var W = 768, H = 330, c = document.createElement("canvas"); c.width = W; c.height = H * 2; var x = c.getContext("2d");
+    [["#e3efd2", "#a9cd97", "#17613a", "#0b3f24"], ["#fbe9df", "#f0c9b4", "#a3553a", "#7a3421"]].forEach(function (k, f) {
+      x.save(); x.translate(0, f * H); x.beginPath(); x.rect(0, 0, W, H); x.clip(); var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, k[0]); g.addColorStop(.5, k[1]); g.addColorStop(1, k[0]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.strokeStyle = k[2]; x.globalAlpha = .34; x.lineWidth = 1.3; for (var a = 0; a < 26; a++) { x.beginPath(); for (var i = 0; i <= W; i += 6) { var y = H / 2 + Math.sin(i * .017 + a * .24) * (18 + a * 4.6) * Math.cos(i * .0041 + .6); if (i) x.lineTo(i, y); else x.moveTo(i, y); } x.stroke(); }
+      x.globalAlpha = 1; x.lineWidth = 9; x.strokeRect(19, 19, W - 38, H - 38); x.lineWidth = 2.5; x.strokeRect(32, 32, W - 64, H - 64);
+      x.fillStyle = k[0]; x.beginPath(); x.ellipse(W / 2, H / 2, 214, 108, 0, 0, 7); x.fill(); x.lineWidth = 5; x.stroke(); x.lineWidth = 1.6; x.beginPath(); x.ellipse(W / 2, H / 2, 200, 96, 0, 0, 7); x.stroke();
+      var l = document.createElement("canvas"); l.width = 340; l.height = 143; var q = l.getContext("2d"); q.drawImage(dije, 0, 0, 340, 143); q.globalCompositeOperation = "source-in"; q.fillStyle = k[3]; q.fillRect(0, 0, 340, 143); x.drawImage(l, W / 2 - 160, H / 2 - 66, 320, 135);
+      x.fillStyle = k[3]; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "900 92px Arial, sans-serif"; x.fillText("\u221e", 104, 78); x.fillText("\u221e", W - 104, 78); x.fillText("\u221e", 104, H - 84); x.fillText("\u221e", W - 104, H - 84); x.restore();
+    });
+    return c;
+  }
+
+  /* ================================================================== ESTRENO: te pones la cadena y ya eres miembro
+     1) cae el collar y se columpia  2) viene hacia ti y te pasa por la cabeza  3) te cae en el pecho, con su golpe
+     4) llueven billetes  5) "Gracias por comprar con nosotros" y "Ya eres miembro NO LIMIT"  6) se abre el ¡Listo!          */
   NL.Estreno = function (al_abrir) {
     return new Promise(function (fin) {
-      var cv = document.createElement("canvas"); cv.className = "estreno"; cv.setAttribute("aria-hidden", "true"); document.body.appendChild(cv);
-      var M = null; try { M = new Motor(cv); } catch (e) {} function fuera() { if (M) M.cerrar(); cv.remove(); fin(); } if (!M || !M.ok) { al_abrir(); fuera(); return; }
-      var W = innerWidth, H = innerHeight, angosto = W < H * .8, mece = angosto ? .30 : 1, R = Math.min(H * .94, W * 1.26), D = 1150, u = R * .066 / ANCHO, paso = PASO * u; M.medir(W, H, Math.min(devicePixelRatio || 1, W < 900 ? 2 : 1.5));
-      var a = R * .215, hondo = R * .50, nb = Math.round(a * 2.12 / paso), nf = Math.round(2 * Math.sqrt(a * a + hondo * hondo) * 1.13 / paso); if (nf % 2) nf++; var N = nb + nf, P = [], bajo = nb + nf / 2, i, y1 = -H * .5 + Math.max(H * .115, (H - R * .80) * .5);
-      for (i = 0; i < N; i++) { var q; if (i <= nb) { var t = i / nb; q = [mez(-a, a, t), Math.sin(t * Math.PI) * R * .05, -R * .06]; } else { t = (i - nb) / nf; q = [a * Math.cos(t * Math.PI), Math.sin(t * Math.PI) * hondo, 0]; } P.push({ x: q, o: q.slice() }); }
-      var pyA = 0, golpe = false;
-      function pasoF(dt, px, py) {
-        var baja = (py - pyA) * .86; pyA = py; if (baja) P.forEach(function (p) { p.x[1] += baja; p.o[1] += baja; });       // cae colgando, no hecha bola
-        for (var i = 0; i < N; i++) { var p = P[i]; if (i === 0 || i === nb) { p.o = p.x; p.x = [(i ? a : -a) + px, py, -R * .05]; continue; } for (var k = 0; k < 3; k++) { var v = (p.x[k] - p.o[k]) * .992; p.o[k] = p.x[k]; p.x[k] += v + (k === 1 ? 3400 * dt * dt : 0); } }
-        for (var it = 0; it < 26; it++) for (i = 0; i < N; i++) { var A = P[i], B = P[(i + 1) % N], d = res(B.x, A.x), l = Math.sqrt(pun(d, d)) || 1, ma = i === 0 || i === nb ? 0 : i === bajo ? .22 : 1, j = (i + 1) % N, mb = j === 0 || j === nb ? 0 : j === bajo ? .22 : 1, s = ma + mb; if (!s) continue; var e = (l - paso) / l / s; A.x = sum(A.x, por(d, e * ma)); B.x = sum(B.x, por(d, -e * mb)); }
+      var caja = document.createElement("div"); caja.className = "estreno"; caja.innerHTML = '<div class="es-fondo"></div><canvas aria-hidden="true"></canvas><p class="es-voz" role="status"></p><div class="es-txt" aria-hidden="true"></div><button type="button" class="es-saltar">Saltar</button>'; document.body.appendChild(caja);
+      var cv = caja.querySelector("canvas"), txt = caja.querySelector(".es-txt"), fondo = caja.querySelector(".es-fondo"), voz = caja.querySelector(".es-voz"), M = null, abierto = false, cerrado = false; try { M = new Motor(cv); } catch (e) {} if (M && !M.ok) M = null;
+      function abre() { if (!abierto) { abierto = true; caja.classList.add("sale"); al_abrir(); } }
+      function fuera() { if (cerrado) return; cerrado = true; removeEventListener("keydown", tecla, true); if (M) M.cerrar(); caja.remove(); fin(); }
+      function letras(lineas) {                              // cada letra cae flotando; las de antes se van hacia arriba
+        var v = txt.firstChild; if (v) { v.classList.add("va"); setTimeout(function () { v.remove(); }, 620); } if (!lineas) return;
+        var i = 0, n = document.createElement("div"); n.className = "es-frase"; lineas.forEach(function (l) { var d = document.createElement("div"); d.className = "es-ln" + (l[1] ? " " + l[1] : ""); l[0].split(" ").forEach(function (p, k) { if (k) d.appendChild(document.createTextNode(" ")); var w = document.createElement("span"); w.className = "es-p"; p.split("").forEach(function (c) { var s = document.createElement("span"); s.className = "es-c"; s.style.setProperty("--i", i++); s.textContent = c; w.appendChild(s); }); d.appendChild(w); }); n.appendChild(d); });
+        if (v) txt.insertBefore(n, v); else txt.appendChild(n);
       }
-      for (i = 0; i < 260; i++) pasoF(1 / 90, 0, 0); P.forEach(function (p) { p.x[1] -= H * 1.12; p.o = p.x.slice(); }); pyA = -H * 1.12;
-      var T = 0, ult = 0, resto = 0, ang = 0, angv = 0, xb = null, vxb = 0, abierto = false, CAE = .80, VA = 2.05, DUR = 2.85, salta = false, listoF = false; cv.addEventListener("pointerdown", function () { salta = true; }); function tecla(e) { if (e.key === "Escape" || e.key === "Enter") salta = true; } addEventListener("keydown", tecla);
+      var W = innerWidth, H = innerHeight, angosto = W < H * .8, F1 = angosto ? [["Gracias por"], ["comprar con"], ["nosotros"]] : [["Gracias por comprar"], ["con nosotros"]], F2 = [["Ya eres miembro", "chica"], ["NO LIMIT", "marca"]];
+      var saltar = false; function salta(e) { if (e) e.preventDefault(); if (T > .25) saltar = true; } function tecla(e) { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { e.stopPropagation(); salta(e); } } caja.addEventListener("click", salta); addEventListener("keydown", tecla, true); voz.textContent = "Gracias por comprar con nosotros. Ya eres miembro NO LIMIT.";
+      /* sin 3D o en una compu muy lenta: nada más las letras */
+      function sencillo() { if (M) { M.cerrar(); M = null; } cv.remove(); caja.classList.add("sencillo"); T = 1; letras(F1); var t0 = performance.now(), dos = false; (function ve() { var t = performance.now() - t0; if (!dos && (t > 1700 || saltar)) { dos = true; if (!saltar) letras(F2); } if (t > 3900 || saltar) { letras(null); abre(); fondo.style.opacity = 0; setTimeout(fuera, 480); return; } setTimeout(ve, 60); })(); }
+      var T = 0; if (!M) { sencillo(); return; }
+
+      var mece = angosto ? .30 : 1, R = Math.min(H * .94, W * 1.26), D = 1150, u = R * .066 / ANCHO, paso = PASO * u, i, t; M.medir(W, H, Math.min(devicePixelRatio || 1, W < 900 ? 2 : 1.5));
+      /* --- 1 y 2: el collar completo */
+      var a = R * .215, hondo = R * .50, nb = Math.round(a * 2.12 / paso), nf = Math.round(2 * Math.sqrt(a * a + hondo * hondo) * 1.13 / paso); if (nf % 2) nf++; var N = nb + nf, A1 = new Cuerda(N, paso, true), bajo = nb + nf / 2, y1 = -H * .5 + Math.max(H * .115, (H - R * .80) * .5), pyA = 0, golpe = false;
+      for (i = 0; i < N; i++) { if (i <= nb) { t = i / nb; A1.pon(i, mez(-a, a, t), Math.sin(t * Math.PI) * R * .05, -R * .06); } else { t = (i - nb) / nf; A1.pon(i, a * Math.cos(t * Math.PI), Math.sin(t * Math.PI) * hondo, 0); } } A1.w[0] = A1.w[nb] = 0; A1.w[bajo] = .22;
+      function pasoA(h, px, py) { var b = (py - pyA) * .86; pyA = py; if (b) A1.corre(0, b, 0); A1.pon(0, -a + px, py, -R * .05); A1.pon(nb, a + px, py, -R * .05); A1.paso(h, 0, 3400, 0, .992, 26); }
+      for (i = 0; i < 260; i++) pasoA(1 / 90, 0, 0); A1.corre(0, -H * 1.12, 0); pyA = -H * 1.12;
+      /* --- 3: ya puesto. Las dos tiras salen de junto a tu cuello (al lado de la cámara) y bajan hasta el pecho */
+      var zc = D * .74, esc = D / (D - zc), axC = (angosto ? W * .78 : W * .84) / esc, ayC = -H * .60 / esc, dirY = angosto ? .56 : .80, dirZ = angosto ? -.83 : -.60, zb = angosto ? D * .20 : D * .40, LC = (zc - zb) / -dirZ, nC = Math.round(2 * Math.sqrt(LC * LC + axC * axC) * 1.02 / paso); if (nC % 2) nC++; nC++;
+      var C1 = new Cuerda(nC, paso, false), bajoC = (nC - 1) / 2, subeC = 0, lejosC = H * .95, yb = 0; C1.w[0] = C1.w[nC - 1] = 0; C1.w[bajoC] = angosto ? .18 : .45; for (i = 0; i < nC; i++) { t = i / (nC - 1); var f = 1 - Math.abs(t * 2 - 1); C1.pon(i, mez(-axC, axC, t), ayC + LC * dirY * f, zc + LC * dirZ * f); }
+      function anclaC(dy) { C1.pon(0, -axC, ayC + dy, zc); C1.pon(nC - 1, axC, ayC + dy, zc); } anclaC(0); for (i = 0; i < 420; i++) C1.paso(1 / 90, 0, 3400 * dirY, 3400 * dirZ, .97, 26);
+      /* se acomoda para que el dije quede siempre a la misma altura de la pantalla */
+      yb = C1.p(bajoC); var quiero = (angosto ? .07 : .12) * H * (D - yb[2]) / D, mueve = quiero - yb[1]; ayC += mueve; C1.corre(0, mueve - lejosC, 0); subeC = -lejosC; anclaC(subeC);
+      var dwC = Math.min(H * .60, W * (angosto ? .74 : .40)) * (D - yb[2]) / D;
+
+      /* --- 4: billetes */
+      var BI = [], tope = angosto ? 44 : 78, bw = angosto ? 116 : 158; function az(p, q) { return p + Math.random() * (q - p); }
+      function nuevo(b, modo) {                              // modo 0: lluvia; 1: brota de abajo
+        b.z = Math.random() < .16 ? az(D * .22, D * .50) : az(-D * .75, D * .16); var h = (D - b.z) / D; b.x = az(-.56, .56) * W * h; b.y = -(H * .5 * h + bw * az(.6, 2.4)); b.vx = az(-60, 60); b.vy = az(120, 320); b.vz = 0;
+        if (modo) { var s = Math.random() < .5 ? -1 : 1; b.z = az(-D * .35, D * .30); h = (D - b.z) / D; b.x = s * az(.30, .58) * W * h; b.y = H * .5 * h + bw * az(.4, 1.2); b.vx = -s * az(120, 760); b.vy = -az(1500, 2900) * Math.sqrt(H / 900) * h; }
+        b.a = az(0, 6.3); b.b = az(0, 6.3); b.c = az(-.9, .9); b.wa = az(1.6, 4.6) * (Math.random() < .5 ? -1 : 1); b.wb = az(-1.2, 1.2); b.wc = az(-.5, .5); b.ph = az(0, 6.3); b.f = az(1.4, 2.6); b.k = az(.10, .34) * (Math.random() < .5 ? -1 : 1); b.t = Math.random() < .3 ? 1 : 0; b.e = bw * az(.88, 1.12); return b;
+      }
+      function billetes(dt, llueve, cuantos) {
+        for (var i = BI.length - 1; i >= 0; i--) {
+          var b = BI[i], h = (D - b.z) / D, fr = 1 - Math.exp(-2.4 * dt); b.vy += (330 * (.75 + .35 * Math.abs(Math.sin(b.a))) - b.vy) * fr; b.vx += (-b.vx * .9 + Math.sin(T * b.f + b.ph) * 260) * dt * 1.4; b.x += b.vx * dt; b.y += b.vy * dt; var viv = 1 + Math.min(2.2, Math.abs(b.vy) / 700); b.a += b.wa * dt * viv; b.b += b.wb * dt * viv; b.c += b.wc * dt;
+          if (b.y > H * .5 * h + b.e && b.vy > 0) { if (llueve && BI.length <= cuantos) nuevo(b, 0); else BI.splice(i, 1); }
+        }
+        if (llueve && BI.length < cuantos && Math.random() < dt * 26) BI.push(nuevo({}, 0));
+      }
+
+      var ult = 0, resto = 0, ang = 0, angv = 0, xb = null, vxb = 0, tiro = 0, imp = 0, frase = 0, CAE = .80, VA = 1.80, PASA = 2.52, CAEC = 2.60, SUELO = 3.00, L1 = 3.30, L2 = 5.15, FIN = 7.75, COLA = 9.9, tFin = 0, ini = 0, n = 0, limite = performance.now() + 1800;
+      function pend(dt, v) { if (xb !== null) angv += lim((v - vxb) * -.0016, -1.2, 1.2); vxb = v; angv += (-ang * 34 - angv * 1.9) * dt; ang += angv * dt; }
       function cuadro(ms) {
-        var dt = Math.min(.1, ult ? (ms - ult) / 1000 : .016); ult = ms; if (!M.dije && T === 0 && ms < cuadro.lim) { requestAnimationFrame(cuadro); return; }
-        // compu muy lenta: no se alarga, se va directo al final
-        if (!cuadro.ini) cuadro.ini = ms; if (++cuadro.n === 7 && ms - cuadro.ini > 780) salta = true; T += dt; if (ms - cuadro.ini > 4300) T = Math.max(T, DUR); if (salta && T < VA) { T = VA; }
-        resto += dt; var h = 1 / 120; while (resto >= h) { resto -= h; var tt = lim(T / CAE, 0, 1), y = mez(-H * 1.12, 0, 1 - Math.pow(1 - tt, 2.2)); if (!golpe && tt > .74) { golpe = true; P.forEach(function (p, i) { var c = lim(p.x[1] - P[0].x[1], 0, hondo) / hondo; p.o[1] -= R * .011 * c; p.o[0] += R * .006 * c * mece; p.o[2] -= R * .004 * c; }); } pasoF(h, Math.sin(tt * Math.PI) * -R * .10 * mece, y); }
-        var b = P[bajo].x; if (xb) { var v = (b[0] - xb) / Math.max(dt, .004); angv += lim((v - vxb) * -.0016, -1.2, 1.2); vxb = v; } xb = b[0]; angv += (-ang * 34 - angv * 1.9) * dt; ang += angv * dt;
-        var z = lim((T - VA) / (DUR - VA), 0, 1), zz = z * z * (1.6 * z + .4) / 2, yaw = (1 - Math.pow(lim(T / 1.7, 0, 1), .6)) * -1.05 + Math.sin(T * 1.5) * .07, cy = H * .5 + y1, ojo = hondo * .47;
-        var kc = lim(z * 1.9, 0, 1); kc = kc * kc * (3 - 2 * kc); var c0 = mez(cy, H * .5, kc), mod = mult([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -ojo * kc, zz * D * 1.5, 1], ry(yaw));
-        var es = [], br = [], k = N - Math.round(nf * .17);
-        for (i = 0; i < N; i++) { var A = P[i].x, B = P[(i + 1) % N].x, t = uni(res(B, A)), m = por(sum(A, B), .5), ce = [0, hondo * .42, 0], rad = uni([m[0] - ce[0], m[1] - ce[1], 0]), n = i < nb ? [0, -.25, .97] : [rad[0] * .5, rad[1] * .32, .9]; (i === k ? br : es).push({ p: m, q: marco(t, n), e: u * (i === k ? 1.08 : 1.0) }); }
-        var c = aplica(mod, sum(b, [0, LIMA * u * .6, 0])), G = mult(rz(ang), rx(Math.sin(T * 2.1) * .06)), gy = yaw * .9 + Math.sin(T * 1.9) * .16; function abajo(d) { return sum(c, aplica(G, [0, d * u, 0])); } function ej(m) { return [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]]; }
-        var e1 = ej(mult(G, ry(gy * .5 + .1))), e2 = ej(mult(G, ry(gy + 1.35))), e3 = ej(mult(G, ry(gy)));
-        var fo = Math.min(lim(T / .22, 0, 1) * .95, .95 * (1 - lim((z - .18) / .42, 0, 1))), barr = lim((T - .85) / 1.0, 0, 1);
-        M.cuadro({ cx: W / 2, cy: c0, d: D, luz: [mez(-2.2, 2.2, barr) * (barr < 1 ? 1 : 0) + (barr >= 1 ? .2 * Math.sin(T * 2) : 0), 0], dest: .7, mod: mod, es: es, br: br, ar: [{ p: abajo(.45), q: quat(e1[0], e1[2]), e: u * .86 }, { p: abajo(1.75), q: quat(e2[0], e2[2]), e: u * .42, r: 1 }], dije: { m: matriz(abajo(2.02), e3[0], e3[1], e3[2]), w: R * .56 }, fondo: fo });
-        if (!abierto && (z > .22 || T >= DUR)) { abierto = true; al_abrir(); }
-        if (T < DUR) requestAnimationFrame(cuadro); else { removeEventListener("keydown", tecla); fuera(); }
+        if (cerrado) return; var dt = Math.min(.1, ult ? (ms - ult) / 1000 : .016); ult = ms; if (!M.dije && T === 0 && ms < limite) { requestAnimationFrame(cuadro); return; }
+        if (!ini) { ini = ms; if (NL.imgDije) M.billetes(billete(NL.imgDije)); } if (++n === 9 && ms - ini > 1150) { sencillo(); return; }          // compu muy lenta
+        if (n > 9 && T < 1 && dt > .09) tope = Math.min(tope, 26); T += dt; if (!tFin && ms - ini > 11500) saltar = true; if (saltar && !tFin) { tFin = T; T = Math.max(T, .3); }
+        var z = lim((T - VA) / (PASA - VA), 0, 1), enA = T < PASA && !tFin, sal = tFin ? lim((T - tFin) / .55, 0, 1) : 0, es = [], br = [], ar = [], dije = null, mod = null, cx = W / 2, cy = H / 2, luz = [0, 0], barr;
+        resto += dt; var h = 1 / 120;
+        if (enA) {
+          while (resto >= h) { resto -= h; var tt = lim(T / CAE, 0, 1), y = mez(-H * 1.12, 0, 1 - Math.pow(1 - tt, 2.2)); if (!golpe && tt > .74) { golpe = true; var y0 = A1.p(0)[1]; for (i = 0; i < N; i++) { var c0 = lim(A1.p(i)[1] - y0, 0, hondo) / hondo; A1.empuja(i, R * .006 * c0 * mece, -R * .011 * c0, -R * .004 * c0); } } pasoA(h, Math.sin(tt * Math.PI) * -R * .10 * mece, y); }
+          var b = A1.p(bajo); pend(dt, xb === null ? 0 : (b[0] - xb) / Math.max(dt, .004)); xb = b[0];
+          /* antes de ponértela se hace tantito para atrás; luego se abre, se inclina y pasa por tu cabeza */
+          var toma = Math.sin(lim((T - VA + .30) / .42, 0, 1) * Math.PI) * -.07, zz = toma + z * z * (1.7 * z + .3) / 2, yaw = (1 - Math.pow(lim(T / 1.5, 0, 1), .6)) * -1.05 + Math.sin(T * 1.5) * .07 * (1 - z), ojo = hondo * .47, kc = lim(z * 1.8, 0, 1); kc = kc * kc * (3 - 2 * kc); cy = mez(H * .5 + y1, H * .5, kc);
+          mod = mult(mult([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -ojo * kc, zz * D * 1.5, 1], mult(ry(yaw), rx(-.42 * kc * kc))), [1 + .38 * z * z, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+          var kb = N - Math.round(nf * .17); for (i = 0; i < N; i++) { var A = A1.p(i), B = A1.p((i + 1) % N), m = por(sum(A, B), .5), rad = uni([m[0], m[1] - hondo * .42, 0]), nn = i < nb ? [0, -.25, .97] : [rad[0] * .5, rad[1] * .32, .9]; (i === kb ? br : es).push({ p: m, q: marco(res(B, A), nn), e: u * (i === kb ? 1.08 : 1) }); }
+          colgar(aplica(mod, sum(b, [0, LIMA * u * .6, 0])), yaw * .9 + Math.sin(T * 1.9) * .16, R * .56, 1); barr = lim((T - .75) / .95, 0, 1); luz[0] = mez(-2.2, 2.2, barr) * (barr < 1 ? 1 : 0);
+        } else {
+          /* te cae en el pecho */
+          var cae = lim((T - CAEC) / (SUELO - CAEC), 0, 1), yq = -lejosC * (1 - cae * cae), arriba = sal ? -H * .9 * sal * sal : 0; if (tFin && T < SUELO) arriba = -9999;
+          while (resto >= h) { resto -= h; var d = yq + arriba - subeC, dd = d * Math.min(1, h * 60); subeC += dd; if (dd) { C1.corre(0, dd * .9, 0); } anclaC(subeC); C1.paso(h, 0, 3400 * dirY, 3400 * dirZ, .968, 26); }
+          if (cae >= 1 && !tiro && !tFin) { tiro = 1; imp = 1; for (i = 0; i < nC; i++) { var kk = 1 - Math.abs(i / (nC - 1) * 2 - 1); C1.empuja(i, 1.6 * kk, -4.6 * kk, 2.6 * kk); } for (i = 0; i < tope * .62; i++) BI.push(nuevo({}, 1)); }
+          var q = C1.p(bajoC); if (!enA && xb !== null && T - PASA < .15) { xb = q[0]; vxb = 0; } pend(dt, (q[0] - xb) / Math.max(dt, .004)); xb = q[0]; imp *= Math.exp(-dt * 6.5); cx += Math.sin(T * 71) * 9 * imp; cy += Math.sin(T * 57 + 1) * 15 * imp;
+          if (T > CAEC - .05 && arriba > -9000) { for (i = 0; i < nC - 1; i++) { var A2 = C1.p(i), B2 = C1.p(i + 1), m2 = por(sum(A2, B2), .5), lado = lim(m2[0] / axC, -1, 1); if (m2[2] > D * .97) continue; es.push({ p: m2, q: marco(res(B2, A2), uni([-lado * .25, -m2[1] / D * .4, 1])), e: u }); } colgar(sum(q, [0, LIMA * u * .6, LIMA * u * .5]), Math.sin(T * 1.15) * .13 + ang * .4, dwC, dwC / (R * .56)); }
+          barr = (T - SUELO - .1) % 2.1 / 1.1; luz[0] = barr < 1 ? mez(-2.2, 2.2, lim(barr, 0, 1)) : .15 * Math.sin(T * 2);
+        }
+        function colgar(c, gy, w, k) { var G = mult(rz(ang), rx(Math.sin(T * 2.1) * .05)), j = lim(k, .72, 1); function ab(d) { return sum(c, aplica(G, [0, d * u * j, 0])); } var e1 = ejes(mult(G, ry(gy * .5 + .1))), e2 = ejes(mult(G, ry(gy + 1.35))), e3 = ejes(mult(G, ry(gy))); ar.push({ p: ab(.45), q: quat(e1[0], e1[2]), e: u * .86 * j }, { p: ab(1.75), q: quat(e2[0], e2[2]), e: u * .42 * j, r: 1 }); dije = { m: matriz(ab(2.02), e3[0], e3[1], e3[2]), w: w }; }
+        /* dinero: empieza poquito, revienta con el golpe y sigue cayendo cuando ya se abrió el ¡Listo! */
+        var hasta = tFin ? tFin + 1.5 : COLA - 1.4; billetes(dt, T > .5 && T < hasta, T < SUELO ? Math.round(tope * .28) : T < FIN && !tFin ? tope : Math.round(tope * .6));
+        if (!tFin) { if (frase < 1 && T > L1) { frase = 1; letras(F1); } if (frase < 2 && T > L2) { frase = 2; letras(F2); } if (T > FIN) tFin = T; } if (tFin && !abierto && T > tFin + .12) { letras(null); abre(); }
+        var velo = Math.min(lim(T / .22, 0, 1), 1 - lim((T - tFin - .05) / .5, 0, 1) * (tFin ? 1 : 0)); fondo.style.opacity = (velo * .965).toFixed(3); var fuga = tFin ? lim((tFin + 2.15 - T) / .5, 0, 1) : 1;
+        M.cuadro({ cx: cx, cy: cy, d: D, luz: luz, dest: .7, mod: mod, es: es, br: br, ar: ar, dije: dije, bi: BI, al: 1, alBi: fuga, osc: velo });
+        if (tFin && T > tFin + 2.2) { fuera(); return; } requestAnimationFrame(cuadro);
       }
-      cuadro.n = 0; cuadro.lim = performance.now() + 1800; if (NL.prueba) NL.prueba.cuadro = cuadro; else requestAnimationFrame(cuadro);
+      if (NL.prueba) NL.prueba.cuadro = cuadro; else requestAnimationFrame(cuadro);
     });
   };
   NL.mult = mult; NL.rx = rx; NL.ry = ry; NL.rz = rz; NL.aplica = aplica;

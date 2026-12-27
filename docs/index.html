@@ -1369,9 +1369,9 @@
   }
 
 </style>
-<link rel="stylesheet" href="v3.css?v=8">
-<link rel="stylesheet" href="v4.css?v=8">
-<link rel="stylesheet" href="plus.css?v=8">
+<link rel="stylesheet" href="v3.css?v=9">
+<link rel="stylesheet" href="v4.css?v=9">
+<link rel="stylesheet" href="plus.css?v=9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -2396,7 +2396,8 @@
           <div class="pg-escena" id="pgEscena"><div class="pg-carta" id="pgCarta" data-plan="pro">
             <div class="pg-cara"><img src="assets/marca.webp" alt="" width="1400" height="592"><b id="pgPlan">Pro</b><code>NL-••••-••••-••••</code><span id="pgPreg">400 preguntas al mes</span><i class="pg-luz" aria-hidden="true"></i><i class="pg-barrido" aria-hidden="true"></i><i class="pg-chispas" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><u></u></i></div>
           </div></div>
-          <div class="pg-total"><b id="pgMonto">$319</b><span id="pgPer">al mes</span></div>
+          <div class="pg-total"><s id="pgAntes" hidden></s><b id="pgMonto">$319</b><span id="pgPer">al mes</span></div>
+          <p class="pg-oferta" id="pgOferta" hidden><b id="pgOfertaPct"></b> Se acaba en <span class="js-of-reloj"></span></p>
           <p class="pg-det" id="pgDet"></p>
         </div>
         <div class="pg-der">
@@ -2523,7 +2524,7 @@
       </article>
       <article data-doc="terminos" hidden>
         <h3>Términos de uso</h3>
-        <p class="fecha">Última actualización: 8 de diciembre de 2026</p>
+        <p class="fecha">Última actualización: 27 de diciembre de 2026</p>
         <h4>Aceptación</h4>
         <p>Al marcar “Acepto los Términos”, completar un pago o tocar <b>Empezar</b> dentro de la app, aceptas estos Términos de uso, el Aviso de privacidad y la política de Reembolsos. Si no estás de acuerdo, no debes descargar, instalar ni usar NO LIMIT.</p>
         <p>Si eres menor de 18 años, declaras contar con el permiso y la supervisión de tu mamá, papá o tutor legal, quienes asumen la responsabilidad por el uso que hagas de la aplicación y por los pagos realizados.</p>
@@ -2543,6 +2544,7 @@
         <ul>
           <li>Planes (pesos mexicanos): <b>Básico $159</b> al mes con 150 preguntas, <b>Pro $319</b> con 400, <b>NO LIMIT EXCLUSIVE $529</b> con 350 (con Claude Sonnet, para Mac y Windows 11) y <b>Premium $949</b> con 600; o <b>3 meses por adelantado</b> con descuento (Básico $399, Pro $829, EXCLUSIVE $1,429, Premium $2,529). Las preguntas se reinician cada mes y las que no uses no se acumulan.</li>
           <li>Si los precios cambian, el periodo que ya pagaste se respeta con lo que compraste. El precio nuevo aplica cuando renuevas.</li>
+          <li>A veces hay una <b>oferta por tiempo limitado</b> en Básico, Pro y Premium. El porcentaje y el tiempo que le queda salen en la página, el descuento se pone solo al pagar y vale para ese pago. Si tu plan se renueva solo, los siguientes meses se cobran al precio normal.</li>
           <li>El código llega al instante al pagar y es personal: funciona en <b>1 sola computadora</b> (Premium: hasta 2 computadoras tuyas). Si cambias de equipo, puedes pedir liberación en soporte; si se comparte o se abusa del código, se puede suspender o bloquear sin reembolso.</li>
           <li>Se paga en la página con tarjeta u OXXO (Stripe). Ya no hay transferencias ni efectivo. Con tarjeta puedes elegir el <b>cobro automático cada mes</b>: se cobra el mismo día de cada mes hasta que lo canceles en Mi cuenta → Administrar suscripción (o desde el portal de Stripe), y lo que ya pagaste se respeta hasta el final del mes. Si pagas un solo mes o con OXXO, no hay cargos automáticos: si no renuevas, la app se pausa sola al vencer tu periodo.</li>
         </ul>
@@ -3085,20 +3087,30 @@
                                            : "Menos de $" + Math.ceil(p / 30) + " al día";
     });
   }
+  function pintarPrecios(soloOferta) {
+    $$("#planes .plan").forEach(function (art) {
+      var plan = ["basico", "pro", "exclusive", "premium"].filter(function (k) { return art.classList.contains(k); })[0], m = $(".js-monto", art), s = $(".js-antes", art), a = $(".ahorro", art), o = enOferta(plan), p = enPesos(precioDe(plan, periodoPlanes)).slice(1).split(".");
+      if (soloOferta && !o && !art.classList.contains("en-oferta")) return;                 // (los que no entran en la oferta ni se tocan)
+      m.innerHTML = "<small>$</small>" + p[0] + (p[1] ? '<small class="cts">.' + p[1] + "</small>" : "");
+      if (!reducido) { m.classList.remove("anima-precio"); void m.offsetWidth; m.classList.add("anima-precio"); }
+      if (o || art.classList.contains("en-oferta")) {
+        if (!a._antes) { a._antes = a.textContent; s._antes = [s.textContent, s.getAttribute("aria-label")]; }
+        s.textContent = o ? enPesos(PRECIOS[plan][periodoPlanes]) : s._antes[0]; s.setAttribute("aria-label", o ? "Precio normal" : s._antes[1]); a.textContent = o ? "\u2212" + o.pct + "% en tu primer pago" : a._antes;
+      }
+      art.classList.toggle("en-oferta", !!o); $(".js-per", art).textContent = periodoPlanes === 3 ? "/ 3 meses" : o ? "el primer mes" : "/ mes";
+    });
+    ponerAnclas();
+  }
   $$("#periodo button").forEach(function (b) {
     b.addEventListener("click", function () {
       periodoPlanes = +b.getAttribute("data-periodo");
       $("#periodo").setAttribute("data-periodo", periodoPlanes);
       $("#planes").setAttribute("data-periodo", periodoPlanes);
       $$("#periodo button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
-      $$("#planes .js-monto").forEach(function (m) {
-        m.innerHTML = "<small>$</small>" + (+m.getAttribute("data-" + periodoPlanes)).toLocaleString("es-MX");
-        if (!reducido) { m.classList.remove("anima-precio"); void m.offsetWidth; m.classList.add("anima-precio"); }
-      });
       $$("#planes .js-per").forEach(function (e) { e.textContent = periodoPlanes === 3 ? "/ 3 meses" : "/ mes"; });
       $$("#planes .js-antes[data-1]").forEach(function (e) { e.textContent = "$" + (+e.getAttribute("data-" + periodoPlanes)).toLocaleString("es-MX"); });
       $$("#planes .ahorro[data-1]").forEach(function (e) { e.textContent = e.getAttribute("data-" + periodoPlanes); });
-      ponerAnclas();
+      pintarPrecios(false);
     });
   });
 
@@ -3113,6 +3125,12 @@
   var P = { paso: 1, metodo: "", tipo: "nuevo", folio: "", venceAntes: null, via: "", reloj: null, abierto: false, empujado: false,
             plan: "pro", periodo: 1 };
   var PRECIOS = { basico: { 1: 159, 3: 399 }, pro: { 1: 319, 3: 829 }, exclusive: { 1: 529, 3: 1429 }, premium: { 1: 949, 3: 2529 } };
+  /* la oferta que esta corriendo (o null). Se redondea a centavos igual que Stripe */
+  var OFERTA = null;
+  function enOferta(plan) { return OFERTA && OFERTA.planes.indexOf(plan) >= 0 ? OFERTA : null; }
+  function precioDe(plan, per) { var n = PRECIOS[plan][per], o = enOferta(plan); return o ? (n * 100 - Math.round(Math.round(n * o.pct * 100) / 100)) / 100 : n; }
+  function enPesos(n) { return "$" + n.toLocaleString("es-MX", n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); }
+  document.addEventListener("nl:oferta", function (e) { OFERTA = e.detail; pintarPrecios(true); ponerPlan(); });
   /* contador del EXCLUSIVE: se reinicia solo cada dia. Termina a las 12:00 a.m. hora de Mexico y en ese
      momento vuelve a empezar en 24 horas, sin fin. */
   (function () {
@@ -3134,7 +3152,7 @@
     pinta(); setInterval(pinta, 1000);
   })();
   var NOMBRE_PLAN = { basico: "Básico", pro: "Pro", exclusive: "EXCLUSIVE", premium: "Premium" };
-  var TERMINOS = "versión del 8 de diciembre de 2026";
+  var TERMINOS = "versión del 27 de diciembre de 2026";
   function textoPlan() {
     return "Plan " + NOMBRE_PLAN[P.plan] + " · $" + PRECIOS[P.plan][P.periodo].toLocaleString("es-MX") + (P.periodo === 3 ? " por 3 meses" : " al mes");
   }
@@ -3144,7 +3162,7 @@
     $$("#pagoPlan button").forEach(function (b) {
       var k = b.getAttribute("data-plan");
       b.setAttribute("aria-checked", k === P.plan ? "true" : "false");
-      b.lastChild.textContent = "$" + PRECIOS[k][P.periodo].toLocaleString("es-MX");
+      b.lastChild.textContent = enPesos(precioDe(k, P.periodo));
     });
     $$("#pagoPeriodo button").forEach(function (b) { b.setAttribute("aria-checked", +b.getAttribute("data-periodo") === P.periodo ? "true" : "false"); });
     if ($("#pagoOjoPlan")) $("#pagoOjoPlan").textContent = "NO LIMIT · " + textoPlan();
@@ -3225,12 +3243,12 @@
     ["#pagoNombre", "#pagoContacto", "#pagoNota"].forEach(function (sel) { var l = $(sel).closest("label"); if (l) l.hidden = t; });
     $("#pagoAutoCaja").hidden = !t || P.periodo !== 1;
     if (!$("#pagoSeguir").disabled) rotuloPagar();
-    document.dispatchEvent(new CustomEvent("nl:pago-cambio", { detail: { plan: P.plan, nombre: NOMBRE_PLAN[P.plan], periodo: P.periodo, monto: PRECIOS[P.plan][P.periodo], mes: PRECIOS[P.plan][1], auto: P.periodo === 1 && $("#pagoAuto").checked } }));
+    document.dispatchEvent(new CustomEvent("nl:pago-cambio", { detail: { plan: P.plan, nombre: NOMBRE_PLAN[P.plan], periodo: P.periodo, monto: precioDe(P.plan, P.periodo), normal: PRECIOS[P.plan][P.periodo], oferta: enOferta(P.plan), mes: PRECIOS[P.plan][1], auto: P.periodo === 1 && $("#pagoAuto").checked } }));
   }
   /* lo que dice el botón: siempre cuánto se cobra y si es cada mes */
   function rotuloPagar(carga) {
     var b = $("#pagoSeguir"), n = $("span", b);
-    n.textContent = carga || (P.metodo !== "Tarjeta" ? "Seguir" : "Pagar $" + PRECIOS[P.plan][P.periodo].toLocaleString("es-MX") + (P.periodo === 1 && $("#pagoAuto").checked ? " al mes" : ""));
+    n.textContent = carga || (P.metodo !== "Tarjeta" ? "Seguir" : "Pagar " + enPesos(precioDe(P.plan, P.periodo)) + (P.periodo === 1 && $("#pagoAuto").checked && !enOferta(P.plan) ? " al mes" : ""));
     b.classList.toggle("cargando", !!carga);
   }
   function refGuardado() {
@@ -3259,9 +3277,10 @@
       var hp = { "content-type": "application/json" }, ses = guardado("nolimit_sesion");
       if (ses) hp.authorization = "Bearer " + ses;
       var r = await fetch(SERVIDOR + "/pago/crear", { method: "POST", headers: hp,
-        body: JSON.stringify({ plan: P.plan, periodo: P.periodo, auto: P.periodo === 1 && $("#pagoAuto").checked, ref: refGuardado(), renovar: renovar }) });
+        body: JSON.stringify({ plan: P.plan, periodo: P.periodo, auto: P.periodo === 1 && $("#pagoAuto").checked, ref: refGuardado(), renovar: renovar, oferta: enOferta(P.plan) ? OFERTA.id : undefined }) });
       var j = await r.json();
       if (r.ok && j.url) { location.href = j.url; return; }
+      if (j && j.terminada && window.NLOferta) NLOferta.termina();
       $("#pagoError").textContent = (j && j.mensaje) || "No se pudo abrir el pago. Intenta otra vez.";
     } catch (e) {
       $("#pagoError").textContent = "Sin conexión. Revisa tu internet e intenta otra vez.";
@@ -3868,15 +3887,16 @@
   pedirCuadro();
 })();
 </script>
-<script src="gota.js?v=8" defer></script>
-<script src="maquina.js?v=8" defer></script>
-<script src="lap.js?v=8" defer></script>
-<script src="escena.js?v=8" defer></script>
-<script src="practica.js?v=8" defer></script>
-<script src="carrusel.js?v=8" defer></script>
-<script src="secciones.js?v=8" defer></script>
-<script src="bandera.js?v=8" defer></script>
-<script src="plus.js?v=8" defer></script>
-<script src="cursor.js?v=8" defer></script>
+<script src="gota.js?v=9" defer></script>
+<script src="maquina.js?v=9" defer></script>
+<script src="lap.js?v=9" defer></script>
+<script src="escena.js?v=9" defer></script>
+<script src="practica.js?v=9" defer></script>
+<script src="carrusel.js?v=9" defer></script>
+<script src="secciones.js?v=9" defer></script>
+<script src="bandera.js?v=9" defer></script>
+<script src="plus.js?v=9" defer></script>
+<script src="oferta.js?v=9" defer></script>
+<script src="cursor.js?v=9" defer></script>
 </body>
 </html>

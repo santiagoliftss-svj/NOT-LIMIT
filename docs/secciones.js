@@ -15,7 +15,7 @@
   function arriba(n) { var y = 0; while (n) { y += n.offsetTop; n = n.offsetParent; } return y; }
   S.arriba = arriba;
   /* cadena.js pesa y solo se usa al pagar: se baja cuando hace falta */
-  var bajando = null; S.cadena = function () { if (window.NLCadena) return Promise.resolve(); return bajando || (bajando = new Promise(function (ok, no) { var n = document.createElement("script"); n.src = "cadena.js?v=8"; n.onload = function () { NLCadena.fotos().then(ok, ok); }; n.onerror = function () { bajando = null; no(new Error("cadena.js")); }; document.head.appendChild(n); })); };
+  var bajando = null; S.cadena = function () { if (window.NLCadena) return Promise.resolve(); return bajando || (bajando = new Promise(function (ok, no) { var n = document.createElement("script"); n.src = "cadena.js?v=9"; n.onload = function () { NLCadena.fotos().then(ok, ok); }; n.onerror = function () { bajando = null; no(new Error("cadena.js")); }; document.head.appendChild(n); })); };
 
   /* ------------------------------------------------------------ títulos que caen letra por letra */
   var verT = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visto-t"); verT.unobserve(e.target); } }); }, { threshold: .3 });
@@ -262,18 +262,20 @@
     var err = $("#pagoError"); new MutationObserver(function () { if (err.textContent && innerWidth < 900 && !pago.hidden) err.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" }); }).observe(err, { childList: true, characterData: true, subtree: true });
     /* la tarjeta con tu plan */
     var c = $("#pgCarta"), cara = $(".pg-cara", c), D = null, num = 0, nraf = 0, rx = 0, ry = 0, rxv = 0, ryv = 0, dedo = false;
-    function pesos(n) { return "$" + Math.round(n).toLocaleString("es-MX"); }
+    function pesos(n) { var c = Math.round(n * 100) % 100; return "$" + (c ? (Math.round(n * 100) / 100).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(n).toLocaleString("es-MX")); }
+    function monto(n) { return D.oferta && pesos(n).indexOf(".") > 0 ? pesos(n).replace(/\.(\d\d)$/, "<small>.$1</small>") : pesos(n); }      // (los centavos, chiquitos)
     function pon() { c.setAttribute("data-plan", D.plan); $("#pgPlan").textContent = D.nombre; $("#pgPreg").textContent = ($("#planes ." + D.plan) || { getAttribute: function () { return ""; } }).getAttribute("data-preguntas") + " preguntas al mes"; }
     function carta(yaMismo, cambio) {
-      if (!D) return; $("#pgPer").textContent = D.periodo === 3 ? "por 3 meses" : D.auto ? "al mes" : "este mes";
-      $("#pgDet").textContent = D.periodo === 3 ? "Un solo pago por 3 meses. Te sale en " + pesos(D.monto / 3) + " al mes: ahorras " + pesos(D.mes * 3 - D.monto) + "." : D.auto ? "Se cobra " + pesos(D.monto) + " cada mes a tu tarjeta hasta que la canceles." : "Un solo pago. Cuando se acabe tu mes renuevas, si quieres.";
-      cancelAnimationFrame(nraf); var de = num || D.monto, a = D.monto, t0 = performance.now(), n = $("#pgMonto"); if (yaMismo || quieto || de === a) { num = a; n.textContent = pesos(a); } else (function paso(t) { var p = lim((t - t0) / 420, 0, 1); num = mez(de, a, sal(p)); n.textContent = pesos(num); if (p < 1) nraf = requestAnimationFrame(paso); })(t0);
+      if (!D) return; var of = D.oferta, an = $("#pgAntes"); $("#pgPer").textContent = D.periodo === 3 ? "por 3 meses" : D.auto ? (of ? "este primer mes" : "al mes") : "este mes";
+      an.hidden = !of; an.textContent = of ? pesos(D.normal) : ""; $("#pgOferta").hidden = !of; if (of) $("#pgOfertaPct").textContent = "\u2212" + of.pct + "%";
+      $("#pgDet").textContent = D.periodo === 3 ? "Un solo pago por 3 meses. Te sale en " + pesos(Math.round(D.monto / 3)) + " al mes: ahorras " + pesos(D.mes * 3 - D.monto) + "." : D.auto && of ? "Hoy pagas " + pesos(D.monto) + ". Después se cobran " + pesos(D.normal) + " cada mes a tu tarjeta hasta que la canceles." : D.auto ? "Se cobra " + pesos(D.monto) + " cada mes a tu tarjeta hasta que la canceles." : "Un solo pago. Cuando se acabe tu mes renuevas, si quieres.";
+      cancelAnimationFrame(nraf); var de = num || D.monto, a = D.monto, t0 = performance.now(), n = $("#pgMonto"); if (yaMismo || quieto || de === a) { num = a; n.innerHTML = monto(a); } else (function paso(t) { var p = lim((t - t0) / 420, 0, 1); num = mez(de, a, sal(p)); if (p < 1) n.textContent = pesos(Math.round(num)); else n.innerHTML = monto(a); if (p < 1) nraf = requestAnimationFrame(paso); })(t0);
       if (cambio && !yaMismo && !quieto && cara.animate) { cara.getAnimations().forEach(function (x) { x.cancel(); }); cara.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(90deg)" }], { duration: 150, easing: "cubic-bezier(.5,0,.9,.5)" }).onfinish = function () { pon(); cara.animate([{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0deg)" }], { duration: 420, easing: "cubic-bezier(.23,1,.32,1)" }); }; } else pon();
     }
     document.addEventListener("nl:pago-cambio", function (e) { var antes = D; D = e.detail; carta(pago.hidden, antes && antes.plan !== D.plan); pildoras(); if (am) { am.plan(D.plan, quieto); sucio = 1; } });
     pago.addEventListener("pointermove", function (e) { if (e.pointerType !== "mouse") return; dedo = true; ryv = (e.clientX / innerWidth - .3) * 26; rxv = -(e.clientY / innerHeight - .5) * 20; });
     /* la cadena de oro rosado: se baja al acercarse a los planes y se amarra a la tarjeta (cadena.js) */
-    var am = null, cq = null, amT = 0, sucio = 0, espC = 0;
+    S.pesos = pesos; var am = null, cq = null, amT = 0, sucio = 0, espC = 0;
     function relativo(n, h) { var x = 0, y = 0; while (n && n !== h) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; }
     function ponCadena() {
       if (pago.hidden || !D || am) return; S.cadena().then(function () {
@@ -307,8 +309,8 @@
     function visto(s) { try { if (sessionStorage.getItem(cual) === s) return true; sessionStorage.setItem(cual, s); } catch (e) {} return false; }
     function estrena(abre) {
       var hecho = false; function abrir() { if (hecho) return; hecho = true; abre(); }
-      if (quieto) { abrir(); return; } var tope = setTimeout(abrir, 5200);
-      S.cadena().then(function () { if (hecho) return; html.classList.add("con-pago"); return NLCadena.Estreno(abrir); }).then(function () { clearTimeout(tope); abrir(); html.classList.remove("con-pago"); document.dispatchEvent(new CustomEvent("nl:panel-fuera")); }, function () { clearTimeout(tope); html.classList.remove("con-pago"); abrir(); });
+      if (quieto) { abrir(); return; } var tope = setTimeout(abrir, 5200);      // (si no baja la cadena, no se queda esperando)
+      S.cadena().then(function () { if (hecho) return; clearTimeout(tope); tope = setTimeout(abrir, 14000); html.classList.add("con-pago"); return NLCadena.Estreno(abrir); }).then(function () { clearTimeout(tope); abrir(); html.classList.remove("con-pago"); document.dispatchEvent(new CustomEvent("nl:panel-fuera")); }, function () { clearTimeout(tope); html.classList.remove("con-pago"); abrir(); });
     }
     document.addEventListener("nl:pagado", function (e) { if (quieto || visto(e.detail.sesion)) return; li.classList.add("espera"); estrena(function () { li.classList.remove("espera"); }); });
     if (/[?&]pago=cs_/.test(location.search) || !li.hidden) S.cadena().then(function () {}, function () {});
