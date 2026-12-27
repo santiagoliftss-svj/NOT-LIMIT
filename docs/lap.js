@@ -48,11 +48,15 @@
     var kbAnt = "", libreListo = false, misiones = [0, 0, 0, 0], z = 10, retenido = null, tragar = false, dentro = false, quedan = 600;
 
     caja.innerHTML =
-      '<div class="lap"><div class="lap-cuerpo"><div class="lap-base"><div class="lap-teclas"></div><div class="lap-raton"></div></div><div class="lap-canto"></div>' +
-      '<div class="lap-tapa"><div class="lap-cara lap-atras"><img src="' + MARCA + '" alt="" width="1400" height="592"></div>' +
+      '<canvas class="lap-gl" aria-hidden="true"></canvas><div class="lap"><div class="lap-cuerpo"><div class="lap-base"><div class="lap-teclas"></div><div class="lap-raton"></div></div><div class="lap-canto"></div>' +
+      '<div class="lap-tapa"><div class="lap-cara lap-atras"></div>' +
       '<div class="lap-cara lap-frente"><i class="lap-camara"></i><div class="lap-pantalla" data-sin-mira><div class="so" id="so"></div></div></div></div></div></div>';
     var lap = $(".lap", caja), cuerpo = $(".lap-cuerpo", caja), tapa = $(".lap-tapa", caja), base = $(".lap-base", caja), canto = $(".lap-canto", caja), panta = $(".lap-pantalla", caja);
     so = $(".so", caja);
+    /* la carcasa de verdad la dibuja maquina.js debajo de la pantalla; si no hay WebGL se queda la de CSS */
+    var lienzo = $(".lap-gl", caja), maq = null, pose = null;
+    try { if (window.NLMaquina) { maq = new NLMaquina(lienzo); if (!maq.ok) maq = null; } } catch (e) { maq = null; if (window.console) console.error(e); }
+    if (maq) { lap.classList.add("de-verdad"); lienzo.addEventListener("webglcontextlost", function () { maq = null; lap.classList.remove("de-verdad"); lienzo.style.display = "none"; }); } else lienzo.style.display = "none";
 
     /* ------------------------------------------------------------ armar el escritorio */
     function filas() {
@@ -480,7 +484,11 @@
       var fondo = D + (G.LH - 4 - D) * (1 - lim(c.tapa * 2.4, 0, 1)), kb = (fondo / D).toFixed(4);
       if (kb !== kbAnt) { kbAnt = kb; base.style.transform = "rotateX(90deg) scaleY(" + kb + ")"; canto.style.transform = "translateZ(" + fondo.toFixed(1) + "px)"; }
       lap.style.visibility = c.ver === false ? "hidden" : "visible";
+      pose = c; if (maq) maq.cuadro(c);
     };
+    /* el lienzo de la carcasa: w y h en px de CSS */
+    yo.lienzo = function (w, h, cal) { if (!maq) return; lienzo.style.width = w + "px"; lienzo.style.height = h + "px"; maq.medir({ LW: G.LW, LH: G.LH, D: D, B: B, movil: G.movil }, w, h, cal); if (pose) maq.cuadro(pose); };
+    yo.maq = function () { return maq; };
     yo.G = function () { return G; };
     yo.esc = function () { return E; };
     yo.pinta = pinta;

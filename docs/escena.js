@@ -64,9 +64,9 @@
     logoE.style.setProperty("--lw", lw.toFixed(1) + "px"); logoE.style.setProperty("--lx0", L.lx0.toFixed(1) + "px"); logoE.style.setProperty("--ly0", y0.toFixed(1) + "px");
     texto.style.setProperty("--ty", L.ty.toFixed(1) + "px");
     $("#como").style.top = Math.round(L.total * T.pasos0 + 4) + "px"; $("#demo").style.top = Math.round(L.total * .955) + "px";
-    if (!liquido) {
+    if (liquido) lap.lienzo(W, H, NLGota.calidad < .8 ? .75 : 1); else {
       var k = Math.min((W - (movil ? 20 : 120)) / G.LW, movil ? 1 : .92); corteLap.style.setProperty("--lap-alto", Math.round(G.LH * k + 70) + "px");
-      lap.colocar({ x: W / 2, y: G.LH * k + 6, k: k, tapa: 1, ojo: movil ? 300 : 420 }); lap.libre();
+      lap.lienzo(W, Math.round(G.LH * k + 90)); lap.colocar({ x: W / 2, y: G.LH * k + 6, k: k, tapa: 1, ojo: movil ? 300 : 420, luz: 1 }); lap.libre();
     }
   }
   /* la línea del tiempo, de 0 a 1 en todo el escenario */
@@ -114,7 +114,7 @@
     // sale parada, con la tapa y el logo de frente; ya afuera se acuesta y se abre
     var flota = Math.sin(t * .9) * 3 * (1 - li) * sa, acu = va(tr(p, T.abre[0] - .03, T.abre[1] - .02));
     var rx = mez(mez(-66, -8, acu), -4, entra) * (1 - li), ry = mez(mez(mez(-16, -4, sal(sa)), -7, acu), L.movil ? 0 : 5, entra) * (1 - li) * (L.movil ? .6 : 1), zc = (1 - acu) * G.LH * .5; if (Math.abs(rx) < .02) rx = 0; if (Math.abs(ry) < .02) ry = 0;
-    lap.colocar({ x: x, y: y + flota, k: k, tapa: mez(.012, 1, ab), ojo: ojo, rx: rx, ry: ry, zc: zc, ver: sa > 0 });
+    lap.colocar({ x: x, y: y + flota, k: k, tapa: mez(.012, 1, ab), ojo: ojo, rx: rx, ry: ry, zc: zc, ver: sa > 0, luz: en * ab, espejo: sa >= .96 && !L.movil ? con : 0, lx: fino && mouse.on ? lim((mouse.x - W / 2) / (W * .5), -1, 1) * (1 - .6 * li) : 0 });
     L.lx = x; L.lw2 = G.LW * k; L.ly = y;
     corteLap.style.height = sa < .96 ? (con + 1).toFixed(1) + "px" : "100%"; corteLap.style.overflow = sa < .96 ? "hidden" : "visible";
     var lib = p > .885; fija.classList.toggle("libre", lib); html.classList.toggle("en-escena", p > .3 && p < 1);
@@ -146,11 +146,13 @@
   var techos = [];
   if (liquido) $$("canvas.techo").forEach(function (c, i) {
     var tinta = c.getAttribute("data-techo") === "tinta", fondo = tinta ? [0, 0, 0] : [.953, .953, .965];
-    techos.push({ c: c, op: { tinta: tinta, fondo: fondo, base: 24, semilla: i * 3.7 + 1.4, progreso: function () { var r = c.getBoundingClientRect(); return 1.12 - r.top / innerHeight; } }, t: null });
+    var k = { c: c, t: null }; k.op = { tinta: tinta, fondo: fondo, base: 24, semilla: i * 3.7 + 1.4, progreso: function () { var r = k.c.getBoundingClientRect(); return 1.12 - r.top / innerHeight; } }; techos.push(k);
   });
   function cuadroTechos(dt) {
     techos.forEach(function (k) {
-      var r = k.c.getBoundingClientRect(); if (r.bottom < -60 || r.top > innerHeight + 60) return;
+      var r = k.c.getBoundingClientRect(), H = innerHeight;
+      if (k.t && k.t.cerrar && (r.bottom < -H * 1.5 || r.top > H * 2.5)) { k.t.cerrar(); var n = k.c.cloneNode(false); k.c.parentNode.replaceChild(n, k.c); k.c = n; k.t = null; return; }     // (el navegador solo aguanta unos cuantos WebGL a la vez)
+      if (r.bottom < -60 || r.top > H + 60) return;
       if (!k.t) { k.t = new NLGota.Techo(k.c, k.op); if (!k.t.cuadro) { k.t = { cuadro: function () {} }; k.c.style.display = "none"; } }
       k.t.cuadro(dt);
     });
@@ -173,7 +175,7 @@
   /* ------------------------------------------------------------ un solo reloj */
   var ult = 0, corre = false;
   function reloj(ms) {
-    if (document.hidden || html.classList.contains("con-panel")) { corre = false; return; }      // (con el panel del dueño abierto no se dibuja lo de atrás)
+    if (document.hidden || html.classList.contains("con-panel") || html.classList.contains("con-pago")) { corre = false; return; }      // (con el panel del dueño abierto no se dibuja lo de atrás)
     var dt = Math.min(.05, ult ? (ms - ult) / 1000 : .016), t = ms / 1000; ult = ms;
     if (liquido) { var vio = cuadroEscena(dt, t); cuadroTechos(dt); cuadroFinal(dt); if (vio) cuidar(dt); }
     requestAnimationFrame(reloj);
@@ -182,7 +184,7 @@
   var lento = 0, cuenta = 0;
   function cuidar(dt) {
     cuenta++; lento += dt; if (cuenta < 50) return; var m = lento / cuenta; cuenta = 0; lento = 0;
-    if (m > .0265 && NLGota.calidad > .5) { NLGota.calidad = NLGota.calidad > .8 ? .72 : .5; E.medir(); techos.forEach(function (k) { if (k.t && k.t.medir) k.t.medir(); }); medirFinal(); }
+    if (m > .0265 && NLGota.calidad > .5) { NLGota.calidad = NLGota.calidad > .8 ? .72 : .5; E.medir(); lap.lienzo(L.W, L.H, NLGota.calidad); techos.forEach(function (k) { if (k.t && k.t.medir) k.t.medir(); }); medirFinal(); }
   }
   function arranca() { if (!corre) { corre = true; ult = 0; requestAnimationFrame(reloj); } }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) arranca(); });

@@ -74,7 +74,8 @@ h1, h2, h3 { text-wrap: balance; }
 .lap-cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px 22px 10px 10px; }
 .lap-frente { background: #08080a; box-shadow: inset 0 0 0 1.6px #6b6b75, inset 0 0 0 4px #020203, inset 0 0 0 5px #19191d; }
 .lap-atras { transform: rotateY(180deg) translateZ(1px); background: linear-gradient(196deg, #5a5a64 0%, #2a2a2f 22%, #131316 52%, #0e0e11 72%, #33333a 100%); box-shadow: inset 0 0 0 1.6px rgba(255,255,255,.30); display: grid; place-items: center; }
-.lap-atras img { width: 58%; opacity: .97; transform: rotate(180deg); }
+.lap-gl { position: absolute; left: 0; top: 0; pointer-events: none; display: block; }
+.lap.de-verdad .lap-base, .lap.de-verdad .lap-canto, .lap.de-verdad .lap-atras { display: none; } .lap.de-verdad .lap-frente { background: none; box-shadow: none; } .lap.de-verdad .lap-camara { display: none; }
 .lap-camara { position: absolute; left: 50%; top: 7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #1c1c22; box-shadow: 0 0 0 1.5px #101014; }
 .lap-pantalla { position: absolute; overflow: hidden; background: #000; border-radius: 9px; transform: translateZ(.1px); }
 .lap-base { position: absolute; transform-origin: 50% 0; border-radius: 0 0 26px 26px; background: linear-gradient(#3a3a41 0, #26262b 12%, #1b1b1f 60%, #2b2b31 100%); box-shadow: inset 0 0 0 1.6px rgba(255,255,255,.20); backface-visibility: hidden; -webkit-backface-visibility: hidden; }

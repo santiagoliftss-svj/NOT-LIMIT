@@ -512,6 +512,7 @@
       }
     };
     yo.luz = function (x, y) { luz = [x, y]; };
+    yo.cerrar = function () { var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); };
     yo.cuadro = function (dt) {
       if (gl.isContextLost()) return;
       T += dt; pr += (limitar(op.progreso ? op.progreso() : 1, 0, 1) - pr) * Math.min(1, dt * 5);
@@ -538,6 +539,39 @@
       gl.uniform4fv(u.uD, buf); gl.uniform1i(u.uN, D.length); gl.uniform4f(u.uCaja, 0, 0, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     yo.medir();
+  };
+
+  /* ================================================================== MANCHA: una gota de porcelana que crece desde donde picaste
+     hasta tapar la pantalla (y de regreso). x, y: centro; R: radio; t: segundos */
+  var FS_MANCHA = [
+    "#version 300 es",
+    "precision highp float; in vec2 p; out vec4 o;",
+    "uniform vec4 uC[12]; uniform float uT, uDpr, uBorde; uniform vec3 uPapel;",
+    MATERIAL,
+    "float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }",
+    "float campo(vec2 q){ vec2 d = q - uC[0].xy; float a = atan(d.y, d.x), R = uC[0].z; float r = length(d) - R * (1. + .030 * sin(a * 3. + uT * 2.1) + .022 * sin(a * 5. - uT * 2.7 + 1.) + .014 * sin(a * 9. + uT * 3.4));",
+    "  for (int i = 1; i < 12; i++) r = smin(r, length(q - uC[i].xy) - uC[i].z, uC[i].w); return r; }",
+    "void main(){",
+    "  float d = campo(p); if (d > 46.) discard;",
+    "  if (d > 1.) { float s = .42 * exp(-d / 13.); o = vec4(0., 0., 0., s * (1. - smoothstep(30., 46., d))); if (d > 2.5) return; }",
+    "  vec2 e = vec2(1.4, 0.); vec2 g = vec2(campo(p + e.xy) - campo(p - e.xy), campo(p + e.yx) - campo(p - e.yx)); g /= max(length(g), 1e-4);",
+    "  float k = clamp(1. + d / uBorde, 0., 1.); vec3 n = normalize(vec3(g.x * k, -g.y * k, sqrt(max(1. - k * k, 0.)) + .02));",
+    "  vec3 c = mix(uPapel, porcelana(n), smoothstep(.02, .30, k)); float a = 1. - smoothstep(-.8 / uDpr, .8 / uDpr, d);",
+    "  o = mix(o, vec4(c, 1.), a); }"
+  ].join("\n");
+  NL.Mancha = function (canvas) {
+    var gl = contexto(canvas); if (!gl) return null;
+    var yo = this, m = programa(gl, VS, FS_MANCHA), W = innerWidth, H = innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.5) * NL.calidad, S = [], b = new Float32Array(48);
+    cuadro(gl); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (var i = 0; i < 11; i++) S.push({ a: i / 11 * 6.283 + Math.random() * .5, d: .05 + Math.random() * .30, r: 9 + Math.random() * 24, s: Math.random() });
+    yo.cubre = function (x, y) { return Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * 1.13 + 50; };
+    yo.cuadro = function (x, y, R, t) {
+      if (gl.isContextLost()) return; b[0] = x; b[1] = y; b[2] = R; b[3] = 1;
+      S.forEach(function (g, i) { var q = Math.min(1, R / 260), D = R * (1 + g.d * q) + g.r * .6 + 20 * g.s; b[4 + i * 4] = x + Math.cos(g.a + t * .12) * D; b[5 + i * 4] = y + Math.sin(g.a + t * .12) * D; b[6 + i * 4] = g.r * Math.min(1, R / 90) * (1 + R / 1600); b[7 + i * 4] = 34 + R * .07; });
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(m.p); gl.uniform4fv(m.u.uC, b); gl.uniform1f(m.u.uT, t); gl.uniform1f(m.u.uDpr, dpr); gl.uniform1f(m.u.uBorde, Math.min(54, 14 + R * .16)); gl.uniform3f(m.u.uPapel, .953, .953, .965); gl.uniform2f(m.u.uLuz, 0, 0);
+      gl.uniform2f(m.u.uLienzo, W, H); gl.uniform4f(m.u.uCaja, 0, 0, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    yo.cerrar = function () { var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); };
   };
 
   /* ================================================================== CORTINA: tapa la pantalla y la destapa escurriendo */

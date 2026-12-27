@@ -1369,8 +1369,9 @@
   }
 
 </style>
-<link rel="stylesheet" href="v3.css?v=3">
-<link rel="stylesheet" href="plus.css?v=3">
+<link rel="stylesheet" href="v3.css?v=4">
+<link rel="stylesheet" href="v4.css?v=4">
+<link rel="stylesheet" href="plus.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -1656,9 +1657,8 @@
   <section class="seccion con-techo" id="funciones">
     <canvas class="techo" data-techo="porcelana" aria-hidden="true"></canvas>
     <div class="envoltura">
-      <header class="cabeza" data-revela>
-        <span class="ojo">Funciones</span>
-        <h2 class="titulo plata">Todo lo que hace.<br>Sin que lo veas.</h2>
+      <header class="cabeza-g">
+        <h2 class="titulo plata gotea">Todo lo que hace.<br><span class="escondido">Sin que lo veas.</span></h2>
       </header>
 
       <div class="bento" id="bento">
@@ -1777,33 +1777,35 @@
         </article>
       </div>
 
-      <div class="tipos" id="tipos">
-        <div class="tipos-cabeza" data-revela>
-          <h3 class="plata">Todo lo que contesta</h3>
-          <p>Preguntas o instrucciones, en cualquier página que se vea en tu pantalla.</p>
+      <div class="rodillo" id="tipos">
+        <div class="rod-fija">
+          <div class="rod-izq">
+            <div class="rod-cab"><h3>Todo lo que contesta</h3><p>Preguntas o instrucciones, en cualquier página que se vea en tu pantalla.</p></div>
+            <ul class="rod-lista" id="rodLista">
+              <li><b>Opción múltiple</b><span>Una sola respuesta: marca la correcta.</span></li>
+              <li><b>Varias casillas</b><span>"Selecciona todas": ni una de más ni una de menos.</span></li>
+              <li><b>Verdadero o falso</b><span>También sí o no.</span></li>
+              <li><b>Completar espacios</b><span>Llena cada hueco del texto, en orden.</span></li>
+              <li><b>Menús desplegables</b><span>Abre el menú y elige, también dentro de un párrafo.</span></li>
+              <li><b>Relacionar columnas</b><span>Con menús, arrastrando o escribiendo letras.</span></li>
+              <li><b>Preguntas abiertas</b><span>Corta si pide un dato; un párrafo si pide explicar.</span></li>
+              <li><b>Problemas con números</b><span>Aunque los números cambien; cuenta comprobada.</span></li>
+              <li><b>Ecuaciones</b><span>Fracciones, exponentes y raíces en editores de ecuaciones.</span></li>
+              <li class="nuevo"><b>Trazar gráficas</b><span>Rectas, segmentos, rayos, parábolas, círculos, valor absoluto.</span></li>
+              <li class="nuevo"><b>Desigualdades</b><span>Línea continua o punteada y el lado que se sombrea.</span></li>
+              <li class="nuevo"><b>Puntos en el plano</b><span>Lee los números de los ejes y los pone exactos.</span></li>
+              <li><b>Leer gráficas y tablas</b><span>Saca los datos de barras, líneas y tablas.</span></li>
+              <li><b>Clic en una imagen</b><span>Una parte de un mapa, diagrama o dibujo.</span></li>
+              <li><b>Ordenar</b><span>Arrastra la lista hasta que quede en orden.</span></li>
+              <li><b>Arrastrar etiquetas</b><span>A un esquema, mapa o categorías.</span></li>
+              <li><b>Matrices</b><span>Tablas de filas y columnas con círculos o casillas.</span></li>
+              <li class="nuevo"><b>Juegos de preguntas</b><span>Cajas de cualquier color o forma, como las de los juegos.</span></li>
+              <li class="nuevo"><b>Instrucciones</b><span>"Grafica…", "Completa…", "Ordena…": las sigue tal cual.</span></li>
+              <li class="nuevo"><b>Solo una parte</b><span>Señala un cuadro o inciso y contesta solo ese.</span></li>
+            </ul>
+          </div>
+          <div class="rod-der" aria-hidden="true"><div class="hoja-e" id="hojaE"></div><p class="hoja-pie" id="hojaPie"></p></div>
         </div>
-        <ul class="tipos-lista" data-revela>
-          <li><b>Opción múltiple</b><span>Una sola respuesta: marca la correcta.</span></li>
-          <li><b>Varias casillas</b><span>"Selecciona todas": ni una de más ni una de menos.</span></li>
-          <li><b>Verdadero o falso</b><span>También sí o no.</span></li>
-          <li><b>Completar espacios</b><span>Llena cada hueco del texto, en orden.</span></li>
-          <li><b>Menús desplegables</b><span>Abre el menú y elige, también dentro de un párrafo.</span></li>
-          <li><b>Relacionar columnas</b><span>Con menús, arrastrando o escribiendo letras.</span></li>
-          <li><b>Preguntas abiertas</b><span>Corta si pide un dato; un párrafo si pide explicar.</span></li>
-          <li><b>Problemas con números</b><span>Aunque los números cambien; cuenta comprobada.</span></li>
-          <li><b>Ecuaciones</b><span>Fracciones, exponentes y raíces en editores de ecuaciones.</span></li>
-          <li class="nuevo"><b>Trazar gráficas</b><span>Rectas, segmentos, rayos, parábolas, círculos, valor absoluto.</span></li>
-          <li class="nuevo"><b>Desigualdades</b><span>Línea continua o punteada y el lado que se sombrea.</span></li>
-          <li class="nuevo"><b>Puntos en el plano</b><span>Lee los números de los ejes y los pone exactos.</span></li>
-          <li><b>Leer gráficas y tablas</b><span>Saca los datos de barras, líneas y tablas.</span></li>
-          <li><b>Clic en una imagen</b><span>Una parte de un mapa, diagrama o dibujo.</span></li>
-          <li><b>Ordenar</b><span>Arrastra la lista hasta que quede en orden.</span></li>
-          <li><b>Arrastrar etiquetas</b><span>A un esquema, mapa o categorías.</span></li>
-          <li><b>Matrices</b><span>Tablas de filas y columnas con círculos o casillas.</span></li>
-          <li class="nuevo"><b>Juegos de preguntas</b><span>Cajas de cualquier color o forma, como las de los juegos.</span></li>
-          <li class="nuevo"><b>Instrucciones</b><span>"Grafica…", "Completa…", "Ordena…": las sigue tal cual.</span></li>
-          <li class="nuevo"><b>Solo una parte</b><span>Señala un cuadro o inciso y contesta solo ese.</span></li>
-        </ul>
       </div>
     </div>
   </section>
@@ -1835,19 +1837,29 @@
   </section>
 
   <!-- ============================================================ numeros + precio -->
-  <section class="seccion" id="precio">
+  <section class="seccion papel con-techo" id="precio">
+    <canvas class="techo" data-techo="tinta" aria-hidden="true"></canvas>
     <div class="envoltura">
-      <header class="cabeza" data-revela>
-        <span class="ojo">Precio</span>
-        <h2 class="titulo plata">Un mes.<br>IA incluida.</h2>
-        <p class="sub">Pagas una vez al mes y ya. Tu código es tu cuenta: con él entras a la app y a esta página. La IA corre por nuestra cuenta, no por la tuya.</p>
+      <header class="cabeza-g">
+        <h2 class="titulo gotea">Un mes.<br>IA incluida.</h2>
+        <p class="sub" data-revela>Pagas una vez al mes y ya. Tu código es tu cuenta: con él entras a la app y a esta página. La IA corre por nuestra cuenta, no por la tuya.</p>
       </header>
 
-      <div class="numeros" data-revela>
-        <div class="numero"><b class="plata"><span class="cuenta" data-desde="100" data-hasta="0">0</span>%</b><span>de CPU escondida</span></div>
-        <div class="numero"><b class="plata"><span class="cuenta" data-desde="0" data-hasta="8">8</span></b><span>IAs incluidas, 0 claves</span></div>
-        <div class="numero"><b class="plata"><span class="cuenta" data-desde="0" data-hasta="1">1</span></b><span>segundo y queda contestada</span></div>
-        <div class="numero"><b class="plata"><span class="cuenta" data-desde="0" data-hasta="2">2</span></b><span>sistemas: Windows y Mac</span></div>
+      <div class="numeros" id="numeros">
+        <div class="numero"><b class="odo" data-n="0" data-u="%">0%</b><span>de CPU escondida</span></div>
+        <div class="numero"><b class="odo" data-n="8">8</b><span>IAs incluidas, 0 claves</span></div>
+        <div class="numero"><b class="odo" data-n="1">1</b><span>segundo y queda contestada</span></div>
+        <div class="numero"><b class="odo" data-n="2">2</b><span>sistemas: Windows y Mac</span></div>
+      </div>
+
+      <div class="calcu" id="calcu" data-revela>
+        <div class="calcu-top"><label for="calcuR">¿Cuántas preguntas haces al mes?</label><output id="calcuN" for="calcuR">240</output></div>
+        <div class="tubo-r"><canvas id="calcuC" aria-hidden="true"></canvas><input type="range" id="calcuR" min="20" max="600" step="10" value="240"></div>
+        <div class="calcu-pie">
+          <button class="calcu-sw" type="button" role="switch" aria-checked="false" id="calcuG"><i aria-hidden="true"></i>También hago gráficas o problemas con números</button>
+          <p id="calcuTxt" aria-live="polite">Te alcanza con <b>Pro</b> y te sobran 160.</p>
+          <button class="btn-g negro js-plan" id="calcuIr" type="button" data-plan="pro">Elegir Pro</button>
+        </div>
       </div>
 
       <div class="periodo-centro" data-revela>
@@ -1858,7 +1870,7 @@
         </div>
       </div>
       <div class="planes" id="planes" data-periodo="1">
-        <article class="plan basico" data-revela data-preguntas="150">
+        <article class="plan basico" data-preguntas="150">
           <h3>Básico</h3>
           <p class="para">Lo esencial para tareas sencillas.</p>
           <div class="monto"><s class="js-antes" data-3="477" aria-label="Pagando mes por mes serían $477">$477</s><b class="js-monto" data-1="159" data-3="399"><small>$</small>159</b><span class="js-per">/ mes</span></div>
@@ -1876,7 +1888,7 @@
           </ul>
           <button class="elegir js-plan" type="button" data-plan="basico">Elegir Básico</button>
         </article>
-        <article class="plan pro" data-revela style="--retraso:.06s" data-preguntas="400">
+        <article class="plan pro" data-preguntas="400">
           <span class="insignia">Recomendado</span>
           <h3>Pro</h3>
           <p class="para">Todo lo que contesta NO LIMIT.</p>
@@ -1895,7 +1907,7 @@
           </ul>
           <button class="elegir js-plan" type="button" data-plan="pro">Elegir Pro</button>
         </article>
-        <article class="plan exclusive" data-revela style="--retraso:.09s" data-preguntas="350">
+        <article class="plan exclusive" data-preguntas="350">
           <span class="insignia">Nuevo</span>
           <h3>NO LIMIT EXCLUSIVE</h3>
           <p class="para">Con Claude Sonnet, que atina mucho mejor, y soporte directo.</p>
@@ -1916,7 +1928,7 @@
           </ul>
           <button class="elegir js-plan" type="button" data-plan="exclusive">Elegir EXCLUSIVE</button>
         </article>
-        <article class="plan premium" data-revela style="--retraso:.12s" data-preguntas="600">
+        <article class="plan premium" data-preguntas="600">
           <span class="insignia">Atención VIP</span>
           <h3>Premium</h3>
           <p class="para">Pro, más alguien que te ayuda 1 a 1.</p>
@@ -1935,10 +1947,15 @@
           <button class="elegir js-plan" type="button" data-plan="premium">Elegir Premium</button>
         </article>
       </div>
-      <p class="planes-nota">Todos los planes: la IA ya viene incluida (no pones claves ni pagas nada aparte), tu código es tu cuenta y se actualiza sola en Windows y Mac. Las preguntas se reinician cada mes y en la app ves cuántas te quedan. Las IAs más listas cuentan doble (Opus, x5). Puedes cambiar de plan cuando quieras. Precios en pesos mexicanos (MXN), sin cargos automáticos. <b>EXCLUSIVE tiene su propio instalador</b> (enfocado y rápido para Canvas LMS dentro de LockDown Browser); Básico, Pro y Premium usan el instalador general.</p>
+      <p class="planes-nota">Todos los planes: la IA ya viene incluida (no pones claves ni pagas nada aparte), tu código es tu cuenta y se actualiza sola en Windows y Mac. Las preguntas se reinician cada mes y en la app ves cuántas te quedan. Las IAs más listas cuentan doble (Opus, x5). Puedes cambiar de plan cuando quieras. Precios en pesos mexicanos (MXN). Al pagar tú eliges: que se renueve sola cada mes o pagar solo ese mes. <b>EXCLUSIVE tiene su propio instalador</b> (enfocado y rápido para Canvas LMS dentro de LockDown Browser); Básico, Pro y Premium usan el instalador general.</p>
 
       <div class="precio" data-revela>
-        <div class="acciones">
+        <div class="pagar" id="pagar">
+          <h3>Paga tu plan.</h3>
+          <p>Al pagar te sale tu código NL-XXXX-XXXX-XXXX (o se renueva el tuyo) y con él entras a la app y a esta página.</p>
+          <button class="btn-g grande js-comprar" type="button"><svg aria-hidden="true"><use href="#i-tarjeta"/></svg><span>Pagar con tarjeta u OXXO</span></button>
+        </div>
+        <div class="acciones solo-con-plan">
           <div class="par-descargas">
           <a class="liquido descarga" href="https://github.com/santiagoliftss-svj/NOT-LIMIT/releases/latest/download/NO-LIMIT-Setup.exe">
             <span class="liquido-forma" aria-hidden="true"><i class="gota g1"></i><i class="gota g2"></i><i class="gota g3"></i></span>
@@ -1949,31 +1966,31 @@
           </div>
         </div>
         <p class="nota-clave js-meta">Windows 10 y 11 · Mac con macOS 15 o más nuevo</p>
-        <div class="pagar" id="pagar">
-          <h3>Paga tu plan</h3>
-          <p>Elige tu plan arriba o aquí mismo. Al pagar te llega tu código NL-XXXX-XXXX-XXXX (o se renueva el tuyo) y entras con él en <b>Entrar</b>.</p>
-          <div class="pagar-botones">
-            <button class="pagar-tarjeta js-tarjeta" type="button" aria-disabled="true"><svg aria-hidden="true"><use href="#i-tarjeta"/></svg>Pagar con tarjeta<span class="pronto">Muy pronto</span></button>
-            <button class="vidrio-btn js-comprar" type="button"><svg aria-hidden="true"><use href="#i-efectivo"/></svg>Pagar en efectivo o transferencia</button>
-          </div>
-        </div>
       </div>
     </div>
   </section>
 
   <!-- ============================================================ instalar -->
-  <section class="seccion" id="instalar">
+  <section class="seccion con-techo" id="instalar">
+    <canvas class="techo" data-techo="porcelana" aria-hidden="true"></canvas>
     <div class="envoltura">
-      <header class="cabeza" data-revela>
-        <span class="ojo">Instalar</span>
-        <h2 class="titulo plata">Listo en un minuto.</h2>
+      <header class="cabeza-g">
+        <h2 class="titulo plata gotea">Listo en<br>un minuto.</h2>
       </header>
-      <div class="linea-tiempo" id="lineaTiempo">
-        <span class="avance" aria-hidden="true"></span>
-        <div class="hito" data-revela><span class="bola">1</span><h3>Entra y descárgala</h3><p>Toca <b>Entrar</b>, pon tu código y luego: <span class="solo-win">baja el instalador <span class="js-tam">para Windows 10 y 11</span>.</span><span class="solo-mac">baja el DMG para Mac (macOS 15 o más nuevo) y arrastra NO LIMIT a <b>Aplicaciones</b>.</span></p></div>
-        <div class="hito" data-revela style="--retraso:.08s"><span class="bola">2</span><h3>Instálala</h3><p><span class="solo-win">Si sale <em>“Windows protegió tu PC”</em>, toca <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.</span><span class="solo-mac">Abre Terminal y pega <code>xattr -dr com.apple.quarantine "/Applications/NO LIMIT.app"</code>. Ábrela y dale los permisos de <b>Accesibilidad</b> y <b>Grabación de pantalla</b>.</span></p></div>
-        <div class="hito" data-revela style="--retraso:.16s"><span class="bola">3</span><h3>Pega tu código</h3><p>Pega tu código de NO LIMIT (NL-XXXX-XXXX-XXXX) y listo. La IA ya viene incluida: no necesitas ninguna clave.</p></div>
-        <div class="hito" data-revela style="--retraso:.24s"><span class="bola">4</span><h3>INYECTAR</h3><p><span class="solo-win">Se va junto al reloj. Ahora mantén el clic 1 segundo sobre cualquier pregunta.</span><span class="solo-mac">Se queda en la barra de arriba. Ahora mantén el clic 1 segundo sobre cualquier pregunta.</span></p></div>
+      <div class="tubo" id="lineaTiempo">
+        <svg class="tubo-svg" id="tuboSvg" aria-hidden="true"><defs><linearGradient id="tuboV" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".25" stop-color="#fff" stop-opacity=".08"/><stop offset=".8" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient><radialGradient id="tuboG" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#e6e6ec"/><stop offset=".8" stop-color="#a9a9b3"/><stop offset="1" stop-color="#d8d8df"/></radialGradient></defs><path class="t-vid"/><path class="t-hue"/><path class="t-lle"/><path class="t-ref"/><g class="t-cab"><path d="M0 -34C7 -20 21 -10 21 5A21 21 0 1 1 -21 5C-21 -10 -7 -20 0 -34Z" fill="url(#tuboG)"/><path d="M-10 0C-10 -6 -6 -11 -3 -14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></g></svg>
+        <div class="hito"><span class="bola" aria-hidden="true">1</span><div class="hito-txt"><h3>Entra y descárgala</h3><p>Toca <b>Entrar</b>, pon tu código y luego: <span class="solo-win">baja el instalador <span class="js-tam">para Windows 10 y 11</span>.</span><span class="solo-mac">baja el DMG para Mac (macOS 15 o más nuevo) y arrastra NO LIMIT a <b>Aplicaciones</b>.</span></p></div>
+          <div class="hito-esc" aria-hidden="true"><div class="vent v1"><div class="v-tit"><i></i><i></i><i></i></div>
+            <div class="v1-cod"><span>NL-••••-••••-4TPA</span><em>Activo</em></div>
+            <div class="v1-btn"><u></u><b>Descargar para <span class="solo-win">Windows</span><span class="solo-mac">Mac</span></b></div>
+            <div class="v1-arch"><img src="assets/icono-180.png" alt="" width="180" height="180" loading="lazy"><div><b><span class="solo-win">NO-LIMIT-Setup.exe</span><span class="solo-mac">NO-LIMIT.dmg</span></b><i><u></u></i></div><em><svg viewBox="0 0 20 20"><path d="M5 10.5l3.5 3.5L15 6.5"/></svg></em></div><svg class="e-cur" viewBox="0 0 22 30" aria-hidden="true"><use href="#i-puntero"/></svg></div></div></div>
+        <div class="hito"><span class="bola" aria-hidden="true">2</span><div class="hito-txt"><h3>Instálala</h3><p><span class="solo-win">Si sale <em>“Windows protegió tu PC”</em>, toca <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.</span><span class="solo-mac">Abre Terminal y pega <code>xattr -dr com.apple.quarantine "/Applications/NO LIMIT.app"</code>. Ábrela y dale los permisos de <b>Accesibilidad</b> y <b>Grabación de pantalla</b>.</span></p></div>
+          <div class="hito-esc" aria-hidden="true"><div class="solo-win"><div class="vent v2"><h4>Windows protegió tu PC</h4><p>SmartScreen impidió que se abriera una aplicación que no reconoce.</p><span class="v2-mas">Más información</span><p class="v2-mas2">Aplicación: NO-LIMIT-Setup.exe</p><div class="v2-pie"><span class="v2-si">Ejecutar de todas formas</span><span>No ejecutar</span></div><svg class="e-cur" viewBox="0 0 22 30" aria-hidden="true"><use href="#i-puntero"/></svg></div></div>
+            <div class="solo-mac"><div class="vent v2m"><div class="v-tit"><i></i><i></i><i></i></div><p><span class="v2m-t">xattr -dr com.apple.quarantine</span></p><p><span class="v2m-t dos">"/Applications/NO LIMIT.app"</span></p><ul><li><i></i>Accesibilidad</li><li><i></i>Grabación de pantalla</li></ul></div></div></div></div>
+        <div class="hito"><span class="bola" aria-hidden="true">3</span><div class="hito-txt"><h3>Pega tu código</h3><p>Pega tu código de NO LIMIT (NL-XXXX-XXXX-XXXX) y listo. La IA ya viene incluida: no necesitas ninguna clave.</p></div>
+          <div class="hito-esc" aria-hidden="true"><div class="vent v3"><img src="assets/marca.webp" alt="" width="1400" height="592" loading="lazy"><div class="v3-cod"><b style="--k:0"><span>N</span></b><b style="--k:1"><span>L</span></b><b class="g">-</b><b style="--k:3"><span>A</span></b><b style="--k:4"><span>1</span></b><b style="--k:5"><span>B</span></b><b style="--k:6"><span>2</span></b><b class="g">-</b><b style="--k:8"><span>C</span></b><b style="--k:9"><span>3</span></b><b style="--k:10"><span>D</span></b><b style="--k:11"><span>4</span></b><b class="g">-</b><b style="--k:13"><span>E</span></b><b style="--k:14"><span>5</span></b><b style="--k:15"><span>F</span></b><b style="--k:16"><span>6</span></b></div><p>Pega tu código</p><p class="v3-ok"><svg viewBox="0 0 20 20"><path d="M5 10.5l3.5 3.5L15 6.5"/></svg>Listo. Tu IA ya viene incluida.</p></div></div></div>
+        <div class="hito"><span class="bola" aria-hidden="true">4</span><div class="hito-txt"><h3>INYECTAR</h3><p><span class="solo-win">Se va junto al reloj. Ahora mantén el clic 1 segundo sobre cualquier pregunta.</span><span class="solo-mac">Se queda en la barra de arriba. Ahora mantén el clic 1 segundo sobre cualquier pregunta.</span></p></div>
+          <div class="hito-esc" aria-hidden="true"><div class="vent v4"><div class="v4-hoja"><b>¿Cuánto es 12 × 12?</b><span>124</span><span class="ok">144</span><span>164</span></div><div class="v4-app"><img src="assets/marca.webp" alt="" width="1400" height="592" loading="lazy"><div class="v4-iny"><u></u><b>INYECTAR</b></div></div><div class="v4-barra"><i class="v4-ico"><img src="assets/bandeja.png" alt=""></i><span>9:41 p. m.</span></div><svg class="v4-aro" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" pathLength="1"/></svg><svg class="e-cur" viewBox="0 0 22 30" aria-hidden="true"><use href="#i-puntero"/></svg></div></div></div>
       </div>
     </div>
   </section>
@@ -2182,13 +2199,13 @@
   <!-- ============================================================ contacto -->
   <section class="seccion" id="contacto">
     <div class="envoltura">
-      <header class="cabeza" data-revela>
-        <span class="ojo">Contacto</span>
-        <h2 class="titulo plata">Te escuchamos.</h2>
-        <p class="sub">Quejas, ideas o tu calificación: llegan directo con nosotros.</p>
+      <header class="cabeza-g">
+        <h2 class="titulo plata gotea">Te escuchamos.</h2>
+        <p class="sub" data-revela>Quejas, ideas o tu calificación: llegan directo con nosotros.</p>
       </header>
       <div class="ct-grid">
-        <form class="ct-tarjeta" id="ctForm" novalidate data-revela>
+        <form class="ct-tarjeta ct-blanca" id="ctForm" novalidate>
+          <canvas class="ct-charco" id="ctCharco" aria-hidden="true"></canvas>
           <h3>Quejas y sugerencias</h3>
           <p class="sub2">Cuéntanos qué pasó o qué le falta. Lo leemos todo.</p>
           <div class="ct-tipos" id="ctTipos" role="radiogroup" aria-label="Tipo de mensaje">
@@ -2204,22 +2221,22 @@
           </div>
           <p class="pago-error" id="ctError" role="alert"></p>
           <div class="ct-botones">
-            <button class="pago-seguir" type="button" id="ctMandar">Mandar</button>
+            <button class="btn-g negro" type="button" id="ctMandar">Mandar</button>
           </div>
           <div class="ct-listo" id="ctListo" aria-live="polite">
             <div><div class="sello-ok"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M13 26.5l8 8L37.5 17"/></svg></div>
               <h4>¡Listo!</h4><p id="ctListoTexto">Lo recibimos. Te contestamos en <b>Soporte</b> (el botón de abajo a la derecha).</p><button type="button" id="ctOtro">Escribir otro</button></div>
           </div>
         </form>
-        <div class="ct-tarjeta" id="vlTarjeta" data-revela style="--retraso:.06s">
+        <div class="ct-tarjeta" id="vlTarjeta">
           <h3>Califica NO LIMIT</h3>
           <p class="sub2">¿Qué tal te ha funcionado?</p>
           <div class="vl-estrellas" id="vlEstrellas" role="radiogroup" aria-label="Calificación de 1 a 5"></div>
-          <p class="vl-texto" id="vlTexto">Toca una estrella</p>
+          <p class="vl-texto" id="vlTexto">Toca una gota</p>
           <label class="pago-campo"><span>Tu opinión</span><textarea id="vlComentario" maxlength="500"></textarea></label>
           <label class="pago-campo"><span>Tu nombre (opcional, sale en la página)</span><input id="vlNombre" maxlength="40" autocomplete="nickname"></label>
           <p class="pago-error" id="vlError" role="alert"></p>
-          <button class="vl-publicar" type="button" id="vlPublicar">Publicar en la página</button>
+          <button class="vl-publicar btn-g" type="button" id="vlPublicar">Publicar en la página</button>
           <p class="vl-o" style="display:none">o mándanosla en privado</p>
           <div class="ct-botones" style="display:none">
             <button class="pago-wa" type="button" id="vlWa"><svg aria-hidden="true"><use href="#i-chat"/></svg>Por WhatsApp</button>
@@ -2230,13 +2247,12 @@
               <h4>¡Gracias!</h4><p id="vlListoTexto">Tu calificación nos ayuda a mejorar NO LIMIT.</p><button type="button" id="vlOtro">Cambiar calificación</button></div>
           </div>
         </div>
-        <a class="ct-tarjeta ct-ig" href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener" data-revela>
-          <span class="ct-ig-icono" aria-hidden="true">@</span>
-          <div><h3>@no.limit.mx77</h3><p>Síguenos en Instagram: novedades, ejemplos y avisos de cada actualización.</p></div>
-          <span class="ct-ig-btn">Abrir Instagram →</span>
+        <a class="ct-tarjeta ct-ig" href="https://www.instagram.com/no.limit.mx77" target="_blank" rel="noopener">
+          <b class="ct-ig-gr">@no.limit.mx77</b>
+          <span class="ct-ig-pie"><span>Síguenos en Instagram: novedades, ejemplos y avisos de cada actualización.</span><span class="ct-ig-btn">Abrir Instagram</span></span>
         </a>
       </div>
-      <div class="op-bloque" id="opiniones" data-revela>
+      <div class="op-bloque" id="opiniones">
         <div class="op-cabeza">
           <h3>Lo que dicen de NO LIMIT</h3>
           <div class="op-resumen" id="opResumen" aria-live="polite"></div>
@@ -2339,9 +2355,10 @@
   </div>
 </div>
 
-<div class="cuenta-fondo" id="listo" hidden>
+<div class="cuenta-fondo" id="listo" data-estado="procesando" hidden>
   <div class="cuenta-caja" role="dialog" aria-modal="true" aria-labelledby="listoTitulo">
     <button class="cuenta-cerrar" id="listoCerrar" type="button" aria-label="Cerrar">×</button>
+    <div class="ls-gota" aria-hidden="true"><svg viewBox="0 0 120 150"><defs><clipPath id="lsC"><path d="M60 6C74 38 108 58 108 96A48 48 0 0 1 12 96C12 58 46 38 60 6Z"/></clipPath></defs><path class="vd" d="M60 6C74 38 108 58 108 96A48 48 0 0 1 12 96C12 58 46 38 60 6Z"/><g clip-path="url(#lsC)"><g class="ll"><path d="M-120 0q15 -11 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V190H-120Z"/></g></g><path class="ch" d="M40 97l14 14 27-30" pathLength="1"/><path class="ta" d="M44 80l32 32M76 80l-32 32" pathLength="1"/></svg></div>
     <h3 id="listoTitulo">Revisando tu pago…</h3>
     <p class="cuenta-sub" id="listoTexto"><span class="listo-cargando" aria-hidden="true"></span>Un momento, estamos confirmando tu pago.</p>
     <div class="listo-codigo" id="listoCodigoCaja" hidden><code id="listoCodigo"></code><button type="button" id="listoCopiar">Copiar</button></div>
@@ -2357,7 +2374,7 @@
 
 <div class="pago" id="pago" hidden>
   <div class="pago-velo" aria-hidden="true"></div>
-  <div class="pago-pantalla" role="dialog" aria-modal="true" aria-label="Pagar en efectivo o transferencia">
+  <div class="pago-pantalla" role="dialog" aria-modal="true" aria-label="Paga tu plan">
     <header class="pago-cabeza">
       <button id="pagoAtras" type="button" aria-label="Atrás"><svg aria-hidden="true"><use href="#i-atras"/></svg></button>
       <div class="pago-pasos" id="pagoPuntos" aria-hidden="true" hidden><i class="on"></i><i></i><i></i><i></i></div>
@@ -2372,35 +2389,57 @@
           <button class="pago-opcion" type="button" role="radio" aria-checked="false" data-metodo="Tarjeta" id="pagoOpTarjeta"><span class="pago-reco">AL INSTANTE</span><span class="pago-ic"><svg aria-hidden="true"><use href="#i-tarjeta"/></svg></span><b>Tarjeta u OXXO</b><small>Pagas aquí y tu código sale solo</small><span class="pago-chulo" aria-hidden="true"></span></button>
         </div>
       </section>
-      <section class="pago-paso" data-paso="2">
-        <span class="ojo" id="pagoMetodoOjo">Transferencia</span>
-        <h3>Tus datos</h3>
+      <section class="pago-paso pg" data-paso="2">
+        <div class="pg-izq">
+          <div class="pg-escena" id="pgEscena"><div class="pg-carta" id="pgCarta" data-plan="pro">
+            <div class="pg-cara"><img src="assets/marca.webp" alt="" width="1400" height="592"><b id="pgPlan">Pro</b><code>NL-••••-••••-••••</code><span id="pgPreg">400 preguntas al mes</span><i class="pg-luz" aria-hidden="true"></i></div>
+          </div></div>
+          <div class="pg-total"><b id="pgMonto">$319</b><span id="pgPer">al mes</span></div>
+          <p class="pg-det" id="pgDet"></p>
+        </div>
+        <div class="pg-der">
+          <span id="pagoMetodoOjo" hidden></span>
+          <h3>Paga tu plan.</h3>
+          <h4>Plan</h4>
         <div class="pago-plan" id="pagoPlan" role="radiogroup" aria-label="Plan">
+          <i class="pg-fondo" aria-hidden="true"></i>
           <button type="button" role="radio" aria-checked="false" data-plan="basico"><b>Básico</b><span>$159</span></button>
           <button type="button" role="radio" aria-checked="true" data-plan="pro"><b>Pro</b><span>$319</span></button>
           <button type="button" role="radio" aria-checked="false" data-plan="exclusive"><b>EXCLUSIVE</b><span>$529</span></button>
           <button type="button" role="radio" aria-checked="false" data-plan="premium"><b>Premium</b><span>$949</span></button>
         </div>
-        <div class="pago-periodo" id="pagoPeriodo" role="radiogroup" aria-label="Cada cuánto">
-          <button type="button" role="radio" aria-checked="true" data-periodo="1">1 mes</button>
-          <button type="button" role="radio" aria-checked="false" data-periodo="3">3 meses (ahorra)</button>
-        </div>
-        <div class="pago-tipo" id="pagoTipo" role="radiogroup" aria-label="Qué vas a pagar" data-tipo="nuevo">
-          <span class="pago-tipo-fondo" aria-hidden="true"></span>
-          <button type="button" role="radio" aria-checked="true" data-tipo="nuevo">Primer mes</button>
-          <button type="button" role="radio" aria-checked="false" data-tipo="renovar">Renovar mi mes</button>
-        </div>
-        <form id="pagoForm" novalidate>
-          <label class="pago-campo"><span>Tu nombre</span><input id="pagoNombre" name="nombre" autocomplete="name" maxlength="60"></label>
-          <label class="pago-campo"><span>Tu WhatsApp o Instagram</span><input id="pagoContacto" name="contacto" maxlength="60" autocomplete="tel"><small>Ahí te mandamos tu código.</small></label>
-          <label class="pago-campo" id="pagoCampoCodigo" hidden><span>Tu código</span><input id="pagoCodigo" class="mono" placeholder="NL-XXXX-XXXX-XXXX" maxlength="24" spellcheck="false" autocapitalize="characters" autocomplete="off"></label>
-          <label class="pago-campo"><span>Algo más (opcional)</span><input id="pagoNota" name="nota" maxlength="120" autocomplete="off"></label>
+          <h4>Tiempo</h4>
+          <div class="pago-periodo" id="pagoPeriodo" role="radiogroup" aria-label="Cada cuánto">
+            <i class="pg-fondo" aria-hidden="true"></i>
+            <button type="button" role="radio" aria-checked="true" data-periodo="1">1 mes</button>
+            <button type="button" role="radio" aria-checked="false" data-periodo="3">3 meses, sale más barato</button>
+          </div>
+          <form id="pagoForm" novalidate>
+            <div id="pagoAutoCaja" hidden>
+              <h4>¿Cómo se cobra?</h4>
+              <div class="pg-cobro" role="radiogroup" aria-label="Cómo se cobra">
+                <button type="button" role="radio" aria-checked="true" data-auto="1"><b>Se renueva sola</b><span>Cada mes con tu tarjeta. La cancelas cuando quieras.</span></button>
+                <button type="button" role="radio" aria-checked="false" data-auto="0"><b>Solo este mes</b><span>Un pago con tarjeta u OXXO. Nada automático.</span></button>
+              </div>
+              <input type="checkbox" id="pagoAuto" checked hidden>
+            </div>
+            <h4>Código</h4>
+            <div class="pago-tipo" id="pagoTipo" role="radiogroup" aria-label="Qué vas a pagar" data-tipo="nuevo">
+              <span class="pago-tipo-fondo" aria-hidden="true"></span>
+              <button type="button" role="radio" aria-checked="true" data-tipo="nuevo">Quiero uno nuevo</button>
+              <button type="button" role="radio" aria-checked="false" data-tipo="renovar">Renovar el mío</button>
+            </div>
+            <label class="pago-campo" hidden><span>Tu nombre</span><input id="pagoNombre" name="nombre" autocomplete="name" maxlength="60"></label>
+            <label class="pago-campo" hidden><span>Tu WhatsApp o Instagram</span><input id="pagoContacto" name="contacto" maxlength="60" autocomplete="tel"></label>
+            <div class="pg-abre"><div><label class="pago-campo" id="pagoCampoCodigo" hidden><span>Tu código</span><input id="pagoCodigo" class="mono" placeholder="NL-XXXX-XXXX-XXXX" maxlength="24" spellcheck="false" autocapitalize="characters" autocomplete="off"></label></div></div>
+            <label class="pago-campo" hidden><span>Algo más (opcional)</span><input id="pagoNota" name="nota" maxlength="120" autocomplete="off"></label>
           <div class="pago-cuenta" id="pagoCuentaAviso" hidden></div>
-          <label class="pago-acepto" id="pagoAutoCaja" hidden><input type="checkbox" id="pagoAuto" checked><span>Cobro automático cada mes con tarjeta (lo cancelas cuando quieras). Quítalo para pagar solo este mes con tarjeta u OXXO.</span></label>
           <label class="pago-acepto"><input type="checkbox" id="pagoAcepto"><span>Acepto los <a href="#terminos">Términos</a> y el <a href="#privacidad">Aviso de privacidad</a> de NO LIMIT.</span></label>
-          <p class="pago-error" id="pagoError" role="alert"></p>
-          <button class="pago-seguir" id="pagoSeguir" type="submit">Seguir</button>
-        </form>
+            <p class="pago-error" id="pagoError" role="alert"></p>
+            <div class="pg-barra"><button class="pago-seguir btn-g negro grande" id="pagoSeguir" type="submit"><u class="pg-carga" aria-hidden="true"></u><span>Pagar $319 al mes</span></button></div>
+            <p class="pg-seguro"><svg aria-hidden="true"><use href="#i-tarjeta"/></svg>Se paga en la página segura de Stripe. No vemos ni guardamos tu tarjeta.</p>
+          </form>
+        </div>
       </section>
       <section class="pago-paso" data-paso="3">
         <span class="ojo">Folio <b id="pagoFolio"></b></span>
@@ -2846,17 +2885,6 @@
   }, { threshold: .4 });
   $$(".numeros").forEach(function (n) { verCuentas.observe(n); });
 
-  /* ---------------------------------------------------------------- linea de tiempo de instalar */
-  var lineaT = $("#lineaTiempo"), hitos = $$(".hito", lineaT);
-  tareas.push(function () {
-    var r = lineaT.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return false;
-    var p = limitar((innerHeight * .78 - r.top) / (r.height * .9), 0, 1);
-    lineaT.style.setProperty("--p", p.toFixed(3));
-    hitos.forEach(function (hh, i) { hh.classList.toggle("hecho", p >= i / (hitos.length - 1) - .02); });
-    return false;
-  });
-
   /* ---------------------------------------------------------------- preguntas */
   $$(".faq-item").forEach(function (it) {
     var b = $(".faq-q", it);
@@ -3182,6 +3210,7 @@
     clearTimeout(P.reloj);
     pago.classList.remove("abierta");
     document.body.classList.remove("pago-abierto");
+    document.dispatchEvent(new CustomEvent("nl:pago-cerrado"));
     setTimeout(function () { if (!P.abierto) pago.hidden = true; }, reducido ? 60 : 720);
     if (!desdeHistorial && location.hash === "#pago") {
       if (P.empujado) { try { history.back(); } catch (e) {} }
@@ -3193,7 +3222,14 @@
     var t = P.metodo === "Tarjeta";
     ["#pagoNombre", "#pagoContacto", "#pagoNota"].forEach(function (sel) { var l = $(sel).closest("label"); if (l) l.hidden = t; });
     $("#pagoAutoCaja").hidden = !t || P.periodo !== 1;
-    if (!$("#pagoSeguir").disabled) $("#pagoSeguir").textContent = t ? "Ir a pagar" : "Seguir";
+    if (!$("#pagoSeguir").disabled) rotuloPagar();
+    document.dispatchEvent(new CustomEvent("nl:pago-cambio", { detail: { plan: P.plan, nombre: NOMBRE_PLAN[P.plan], periodo: P.periodo, monto: PRECIOS[P.plan][P.periodo], mes: PRECIOS[P.plan][1], auto: P.periodo === 1 && $("#pagoAuto").checked } }));
+  }
+  /* lo que dice el botón: siempre cuánto se cobra y si es cada mes */
+  function rotuloPagar(carga) {
+    var b = $("#pagoSeguir"), n = $("span", b);
+    n.textContent = carga || (P.metodo !== "Tarjeta" ? "Seguir" : "Pagar $" + PRECIOS[P.plan][P.periodo].toLocaleString("es-MX") + (P.periodo === 1 && $("#pagoAuto").checked ? " al mes" : ""));
+    b.classList.toggle("cargando", !!carga);
   }
   function refGuardado() {
     try {
@@ -3207,7 +3243,7 @@
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     var b = $("#pagoSeguir");
-    if (b && b.disabled) { b.disabled = false; b.textContent = P.metodo === "Tarjeta" ? "Ir a pagar" : "Seguir"; }
+    if (b && b.disabled) { b.disabled = false; rotuloPagar(); }
   });
   async function pagarConTarjeta() {
     var codigo = $("#pagoCodigo"), seguir = $("#pagoSeguir"), renovar = "";
@@ -3216,7 +3252,7 @@
       if (normalizar(codigo.value).length !== 12) return campoMal(codigo, "Pon tu código completo (NL-XXXX-XXXX-XXXX).");
       renovar = formatear(normalizar(codigo.value));
     }
-    seguir.disabled = true; seguir.textContent = "Abriendo el pago…";
+    seguir.disabled = true; rotuloPagar("Abriendo el pago…");
     try {
       var hp = { "content-type": "application/json" }, ses = guardado("nolimit_sesion");
       if (ses) hp.authorization = "Bearer " + ses;
@@ -3228,7 +3264,7 @@
     } catch (e) {
       $("#pagoError").textContent = "Sin conexión. Revisa tu internet e intenta otra vez.";
     }
-    seguir.disabled = false; seguir.textContent = "Ir a pagar";
+    seguir.disabled = false; rotuloPagar();
   }
   function ponerTipo(t) {
     P.tipo = t;
@@ -3392,6 +3428,11 @@
       });
     });
     $$("#pagoTipo button").forEach(function (b) { b.addEventListener("click", function () { ponerTipo(b.getAttribute("data-tipo")); }); });
+    $$(".pg-cobro button").forEach(function (b) { b.addEventListener("click", function () {
+      $("#pagoAuto").checked = b.getAttribute("data-auto") === "1";
+      $$(".pg-cobro button").forEach(function (o) { o.setAttribute("aria-checked", o === b ? "true" : "false"); });
+      ajustarTarjeta();
+    }); });
     $$("#pagoForm input").forEach(function (i) { i.addEventListener("input", function () { i.classList.remove("mal"); $("#pagoError").textContent = ""; }); });
     $("#pagoForm").addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -3477,6 +3518,7 @@
         if (j.ficha) $("#listoFicha").href = j.ficha;
         $("#listoDescargas").hidden = !(j.estado === "activo" || j.estado === "activando");
         $("#listoMsg").textContent = "";
+        caja.setAttribute("data-estado", ["procesando", "activando", "activo", "esperando_pago"].indexOf(j.estado) >= 0 ? j.estado : "mal");
         if (j.estado === "procesando") {
           tit.textContent = "Revisando tu pago…";
           txt.innerHTML = CARGA + "Un momento, estamos confirmando tu pago.";
@@ -3648,7 +3690,7 @@
       var res = $("#opResumen"); res.textContent = "";
       if (datos.total) {
         res.appendChild(el("b", "", String(datos.promedio)));
-        res.appendChild(el("span", "op-est", estrellas(Math.round(datos.promedio))));
+        var er = el("span", "op-est", datos.promedio + " de 5"); er.style.setProperty("--n", datos.promedio); res.appendChild(er);
         res.appendChild(el("span", "", datos.total + (datos.total === 1 ? " opinión" : " opiniones")));
       }
       $("#opVacio").hidden = ops.length > 0;
@@ -3657,7 +3699,7 @@
         var it = el("article", "op-item" + (o.oculta ? " oculta" : ""));
         var top = el("div", "op-top"); top.appendChild(el("span", "op-nombre", o.nombre)); top.appendChild(el("span", "op-fecha", hace(o.fecha)));
         it.appendChild(top);
-        var est = el("div", "op-est", estrellas(o.estrellas)); est.setAttribute("aria-label", o.estrellas + " de 5 estrellas"); it.appendChild(est);
+        var est = el("div", "op-est", o.estrellas + " de 5"); est.style.setProperty("--n", o.estrellas); it.appendChild(est);
         it.appendChild(el("p", "op-texto", o.texto));
         if (o.respuesta) { var rp = el("div", "op-resp"); rp.appendChild(el("span", "", "Respuesta de NO LIMIT")); rp.appendChild(el("p", "", o.respuesta)); it.appendChild(rp); }
         var ac = el("div", "op-acciones");
@@ -3682,17 +3724,24 @@
       });
       $("#opMas").hidden = ops.length <= visibles;
     }
+    var intento = 0, otra = null;
     async function cargar(arriba) {
+      clearTimeout(otra);
       try {
         var r = await pedir(null, null);
+        if (!r || !r.ok) throw new Error("respuesta");
+        intento = 0;
         if (r && r.ok) { datos = r; pintar(); if (arriba && !reducido) $("#opiniones").scrollIntoView({ behavior: "smooth", block: "start" }); }
       } catch (e) {
-        $("#opVacio").hidden = false; $("#opVacio").textContent = "No se pudieron cargar las opiniones. Recarga la página.";
+        if (datos.opiniones.length) return;
+        intento++; var v = $("#opVacio"); v.hidden = false;
+        if (intento < 5) { v.textContent = "Cargando opiniones…"; otra = setTimeout(function () { cargar(false); }, [0, 900, 2500, 6000, 15000][intento]); return; }
+        v.textContent = "No se pudieron cargar las opiniones. "; v.appendChild(boton("Intentar otra vez", function () { intento = 0; v.textContent = "Cargando opiniones…"; cargar(false); }));
       }
     }
     if ($("#opiniones")) {
       $("#opMas").addEventListener("click", function () { visibles += 6; pintar(); });
-      cargar(false);
+      cargar(false); window.addEventListener("online", function () { if (!datos.opiniones.length) { intento = 0; cargar(false); } });
     }
     return { pedir: pedir, cargar: cargar, guardarMia: guardarMia };
   })();
@@ -3701,8 +3750,8 @@
     for (var k = 1; k <= 5; k++) {
       var b = document.createElement("button");
       b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false");
-      b.setAttribute("aria-label", k + (k === 1 ? " estrella" : " estrellas")); b.setAttribute("data-n", k);
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.75 5.75 6.3.8-4.6 4.35 1.15 6.25L12 16.9l-5.6 3.05 1.15-6.25L2.95 9.35l6.3-.8z"/></svg>';
+      b.setAttribute("aria-label", k + (k === 1 ? " gota" : " gotas") + " de 5"); b.setAttribute("data-n", k);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="vlC' + k + '"><path d="M12 2.2C14.6 6.4 19 9.6 19 14.6A7 7 0 0 1 5 14.6C5 9.6 9.4 6.4 12 2.2Z"/></clipPath></defs><path class="vd" d="M12 2.2C14.6 6.4 19 9.6 19 14.6A7 7 0 0 1 5 14.6C5 9.6 9.4 6.4 12 2.2Z"/><g clip-path="url(#vlC' + k + ')"><g class="ll"><path d="M-14 4q3.500 -2.600 7 0t7 0t7 0t7 0t7 0t7 0t7 0V34H-14Z"/></g></g><path class="br" d="M8 14.200c.2 -2 1.500 -3.800 2.500 -5.200"/></svg>';
       $("#vlEstrellas").appendChild(b);
     }
     var estrellas = $$("#vlEstrellas button");
@@ -3713,7 +3762,7 @@
         e.setAttribute("aria-checked", i === n - 1 ? "true" : "false");
         if (animar && on && !reducido) { e.classList.remove("pop"); void e.offsetWidth; e.style.animationDelay = (i * 0.05) + "s"; e.classList.add("pop"); }
       });
-      $("#vlTexto").textContent = n ? NOMBRES[n] : "Toca una estrella";
+      $("#vlTexto").textContent = n ? NOMBRES[n] : "Toca una gota";
       $("#vlTexto").classList.toggle("on", n > 0);
     }
     estrellas.forEach(function (e) {
@@ -3723,7 +3772,7 @@
       e.addEventListener("mouseleave", function () { if (finoPuntero) pintarEstrellas(vlNota, false); });
     });
     function mandarValoracion(via) {
-      if (!vlNota) { $("#vlError").textContent = "Elige de 1 a 5 estrellas."; return; }
+      if (!vlNota) { $("#vlError").textContent = "Elige de 1 a 5 gotas."; return; }
       var com = $("#vlComentario").value.trim();
       var l = ["Calificación de NO LIMIT: " + "★★★★★".slice(0, vlNota) + "☆☆☆☆☆".slice(0, 5 - vlNota) + " (" + vlNota + "/5, " + NOMBRES[vlNota] + ")"];
       if (com) l.push("", com);
@@ -3731,7 +3780,7 @@
       setTimeout(function () { $("#vlListo").classList.add("ver"); }, via === "wa" ? 250 : 400);
     }
     $("#vlPublicar").addEventListener("click", async function () {
-      if (!vlNota) { $("#vlError").textContent = "Elige de 1 a 5 estrellas."; return; }
+      if (!vlNota) { $("#vlError").textContent = "Elige de 1 a 5 gotas."; return; }
       var com = $("#vlComentario").value.trim();
       if (com.length < 3) { $("#vlError").textContent = "Escribe tu opinión para publicarla."; $("#vlComentario").focus(); return; }
       var btn = this; btn.disabled = true; btn.textContent = "Publicando…";
@@ -3814,12 +3863,14 @@
   pedirCuadro();
 })();
 </script>
-<script src="gota.js?v=3" defer></script>
-<script src="lap.js?v=3" defer></script>
-<script src="escena.js?v=3" defer></script>
-<script src="practica.js?v=3" defer></script>
-<script src="carrusel.js?v=3" defer></script>
-<script src="plus.js?v=3" defer></script>
-<script src="cursor.js?v=3" defer></script>
+<script src="gota.js?v=4" defer></script>
+<script src="maquina.js?v=4" defer></script>
+<script src="lap.js?v=4" defer></script>
+<script src="escena.js?v=4" defer></script>
+<script src="practica.js?v=4" defer></script>
+<script src="carrusel.js?v=4" defer></script>
+<script src="secciones.js?v=4" defer></script>
+<script src="plus.js?v=4" defer></script>
+<script src="cursor.js?v=4" defer></script>
 </body>
 </html>
