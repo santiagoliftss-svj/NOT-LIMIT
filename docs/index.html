@@ -1369,9 +1369,9 @@
   }
 
 </style>
-<link rel="stylesheet" href="v3.css?v=5">
-<link rel="stylesheet" href="v4.css?v=5">
-<link rel="stylesheet" href="plus.css?v=5">
+<link rel="stylesheet" href="v3.css?v=6">
+<link rel="stylesheet" href="v4.css?v=6">
+<link rel="stylesheet" href="plus.css?v=6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -3659,9 +3659,11 @@
     function guardarMia(id, llave) { var m = mias(); m[id] = llave; guardado("nl_mis_opiniones", JSON.stringify(m)); }
     async function pedir(accion, cuerpo) {
       var h = { "content-type": "application/json" }, c = guardado("nolimit_codigo");
-      if (c) h["x-nl-codigo"] = c;
+      var ses = guardado("nolimit_sesion"), hg = {};
+      if (c) h["x-nl-codigo"] = hg["x-nl-codigo"] = c;
+      if (ses) h.authorization = hg.authorization = "Bearer " + ses;
       var r = await fetch(URL_OP + (accion ? "/" + accion : ""), cuerpo ? { method: "POST", headers: h, body: JSON.stringify(cuerpo) }
-                                                                      : { headers: c ? { "x-nl-codigo": c } : {}, cache: "no-store" });
+                                                                      : { headers: hg, cache: "no-store" });
       return r.json();
     }
     function estrellas(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
@@ -3741,7 +3743,7 @@
     }
     if ($("#opiniones")) {
       $("#opMas").addEventListener("click", function () { visibles += 6; pintar(); });
-      cargar(false); window.addEventListener("online", function () { if (!datos.opiniones.length) { intento = 0; cargar(false); } });
+      cargar(false); document.addEventListener("nl:cuenta", function (e) { if (e.detail.dueno !== Boolean(datos.dueno)) cargar(false); }); window.addEventListener("online", function () { if (!datos.opiniones.length) { intento = 0; cargar(false); } });
     }
     return { pedir: pedir, cargar: cargar, guardarMia: guardarMia };
   })();
@@ -3863,14 +3865,14 @@
   pedirCuadro();
 })();
 </script>
-<script src="gota.js?v=5" defer></script>
-<script src="maquina.js?v=5" defer></script>
-<script src="lap.js?v=5" defer></script>
-<script src="escena.js?v=5" defer></script>
-<script src="practica.js?v=5" defer></script>
-<script src="carrusel.js?v=5" defer></script>
-<script src="secciones.js?v=5" defer></script>
-<script src="plus.js?v=5" defer></script>
-<script src="cursor.js?v=5" defer></script>
+<script src="gota.js?v=6" defer></script>
+<script src="maquina.js?v=6" defer></script>
+<script src="lap.js?v=6" defer></script>
+<script src="escena.js?v=6" defer></script>
+<script src="practica.js?v=6" defer></script>
+<script src="carrusel.js?v=6" defer></script>
+<script src="secciones.js?v=6" defer></script>
+<script src="plus.js?v=6" defer></script>
+<script src="cursor.js?v=6" defer></script>
 </body>
 </html>

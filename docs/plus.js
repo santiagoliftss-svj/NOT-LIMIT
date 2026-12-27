@@ -109,12 +109,14 @@
     var r = await api("/cuenta/codigo", { cuerpo: { codigo: codigo }, sesion: false });
     if (r.ok && r.j.token) { S.token = r.j.token; g("nolimit_sesion", S.token); await cargarYo(); }
   }
+  // las opiniones se vuelven a pedir cuando el dueno entra o sale
+  function avisaCuenta() { document.dispatchEvent(new CustomEvent("nl:cuenta", { detail: { dueno: S.dueno } })); }
   async function cargarYo() {
     if (!S.token) { S.yo = null; S.dueno = false; pintarCuentaMas(); pintarBoton(); return; }
     var r = await api("/cuenta/yo");
     if (r.status === 401) { S.token = ""; g("nolimit_sesion", null); S.yo = null; S.dueno = false; }
     else if (r.ok) { S.yo = r.j; S.dueno = Boolean(r.j.dueno); }
-    pintarCuentaMas(); pintarBoton(); pintarPagoCuenta();
+    pintarCuentaMas(); pintarBoton(); pintarPagoCuenta(); avisaCuenta();
     if (S.yo) {
       // con Google: si tiene un codigo activo que conocemos, se entra solo (desbloquea las descargas)
       var est = window.NL && window.NL.estado && window.NL.estado();
@@ -129,7 +131,7 @@
   }
   async function salir() {
     if (S.token) api("/cuenta/salir", { cuerpo: {} });
-    S.token = ""; g("nolimit_sesion", null); S.yo = null; S.dueno = false; S.tickets = [];
+    S.token = ""; g("nolimit_sesion", null); S.yo = null; S.dueno = false; S.tickets = []; avisaCuenta();
     try { if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); } catch (e) {}
     pintarCuentaMas(); pintarBoton(); pintarPagoCuenta(); puntos();
   }
