@@ -313,7 +313,7 @@ ver("(recien preguntado: la respuesta se guarda 5 s)", r.j.oferta === null);
 reloj += 6000;
 r = await pedir("/oferta");
 const oferta = r.j.oferta;
-ver("oferta prendida: porcentaje, fin y planes", oferta && oferta.pct === 9.45 && oferta.fin - oferta.inicio === 600000 && !oferta.planes.includes("exclusive") && !("cupon" in oferta), r.t);
+ver("oferta prendida: porcentaje, fin y planes (con EXCLUSIVE)", oferta && oferta.pct === 9.45 && oferta.fin - oferta.inicio === 600000 && ["basico", "pro", "exclusive", "premium"].every((k) => oferta.planes.includes(k)) && !("cupon" in oferta), r.t);
 r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "pro", periodo: 1, auto: true, oferta: oferta.id } });
 p = creadas.at(-1);
 const sOferta = r.j.id;
@@ -322,7 +322,7 @@ ver("se le guarda el precio 31 min y queda apuntada la oferta", Number(p.expires
 r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "premium", periodo: 3 } });
 ver("pago unico de 3 meses: tambien, aunque la pagina no lo pida", creadas.at(-1)["discounts[0][coupon]"] === cup && creadas.at(-1)["line_items[0][price_data][unit_amount]"] === "252900");
 r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "exclusive", periodo: 1 } });
-ver("EXCLUSIVE se queda en su precio normal", r.status === 200 && !("discounts[0][coupon]" in creadas.at(-1)) && creadas.at(-1).allow_promotion_codes === "true");
+ver("EXCLUSIVE tambien recibe el cupon (sin campo de cupones)", r.status === 200 && creadas.at(-1)["discounts[0][coupon]"] === cup && !("allow_promotion_codes" in creadas.at(-1)) && creadas.at(-1)["line_items[0][price]"] === "price_e", JSON.stringify(creadas.at(-1)));
 subs.sub_of = { id: "sub_of", items: { data: [{ current_period_end: Math.floor(reloj / 1000) + 31 * 86400, price: { id: "price_p", product: "prod_p" } }] } };
 Object.assign(sesiones[sOferta], { status: "complete", payment_status: "paid", customer: "cus_of", amount_total: 28885, customer_details: { email: "oferta@correo.com" }, payment_intent: null,
   subscription: { id: "sub_of", items: subs.sub_of.items, default_payment_method: { card: { last4: "9045" } } } });

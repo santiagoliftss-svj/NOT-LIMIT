@@ -136,8 +136,8 @@ export const listos = (env) => Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHO
 
 // ---------------------------------------------------------------- oferta relampago (el dueno la prende y la apaga en su panel)
 
-// los planes que bajan de precio en la oferta (EXCLUSIVE se queda siempre en su precio)
-export const PLANES_OFERTA = ["basico", "pro", "premium"];
+// los planes que bajan de precio en la oferta
+export const PLANES_OFERTA = ["basico", "pro", "exclusive", "premium"];
 
 // el cupon de Stripe de ese porcentaje: si no existe lo crea. Baja solo el primer cobro (duration once).
 export async function cuponDe(env, pct) {
