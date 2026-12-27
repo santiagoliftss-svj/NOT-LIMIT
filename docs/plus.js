@@ -610,7 +610,7 @@
     if (cargaPanel) return cargaPanel;
     cargaPanel = new Promise(function (listo, falla) {
       var faltan = 2, ya = function () { if (!--faltan) { if (window.NLPanel) listo(window.NLPanel); else falla(new Error("panel")); } };
-      var css = el("link", { rel: "stylesheet", href: "panel.css?v=2", on: { load: ya, error: falla } }), js = el("script", { src: "panel.js?v=2", on: { load: ya, error: falla } });
+      var css = el("link", { rel: "stylesheet", href: "panel.css?v=2", on: { load: ya, error: falla } }), js = el("script", { src: "panel.js?v=3", on: { load: ya, error: falla } });
       window.NLPlus = { S: S, el: el, api: api, aviso: aviso, $: $, $$: $$, cuando: cuando, burbuja: burbuja, campoAdjunto: campoAdjunto, cargarAvisos: cargarAvisos };
       document.head.appendChild(css); document.head.appendChild(js);
     });

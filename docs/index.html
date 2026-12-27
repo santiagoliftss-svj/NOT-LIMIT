@@ -2544,7 +2544,7 @@
         <ul>
           <li>Planes (pesos mexicanos): <b>Básico $159</b> al mes con 150 preguntas, <b>Pro $319</b> con 400, <b>NO LIMIT EXCLUSIVE $529</b> con 350 (con Claude Sonnet, para Mac y Windows 11) y <b>Premium $949</b> con 600; o <b>3 meses por adelantado</b> con descuento (Básico $399, Pro $829, EXCLUSIVE $1,429, Premium $2,529). Las preguntas se reinician cada mes y las que no uses no se acumulan.</li>
           <li>Si los precios cambian, el periodo que ya pagaste se respeta con lo que compraste. El precio nuevo aplica cuando renuevas.</li>
-          <li>A veces hay una <b>oferta por tiempo limitado</b> en Básico, Pro y Premium. El porcentaje y el tiempo que le queda salen en la página, el descuento se pone solo al pagar y vale para ese pago. Si tu plan se renueva solo, los siguientes meses se cobran al precio normal.</li>
+          <li>A veces hay una <b>oferta por tiempo limitado</b> en Básico, Pro, EXCLUSIVE y Premium. El porcentaje y el tiempo que le queda salen en la página, el descuento se pone solo al pagar y vale para ese pago. Si tu plan se renueva solo, los siguientes meses se cobran al precio normal.</li>
           <li>El código llega al instante al pagar y es personal: funciona en <b>1 sola computadora</b> (Premium: hasta 2 computadoras tuyas). Si cambias de equipo, puedes pedir liberación en soporte; si se comparte o se abusa del código, se puede suspender o bloquear sin reembolso.</li>
           <li>Se paga en la página con tarjeta u OXXO (Stripe). Ya no hay transferencias ni efectivo. Con tarjeta puedes elegir el <b>cobro automático cada mes</b>: se cobra el mismo día de cada mes hasta que lo canceles en Mi cuenta → Administrar suscripción (o desde el portal de Stripe), y lo que ya pagaste se respeta hasta el final del mes. Si pagas un solo mes o con OXXO, no hay cargos automáticos: si no renuevas, la app se pausa sola al vencer tu periodo.</li>
         </ul>
@@ -3094,8 +3094,10 @@
       m.innerHTML = "<small>$</small>" + p[0] + (p[1] ? '<small class="cts">.' + p[1] + "</small>" : "");
       if (!reducido) { m.classList.remove("anima-precio"); void m.offsetWidth; m.classList.add("anima-precio"); }
       if (o || art.classList.contains("en-oferta")) {
-        if (!a._antes) { a._antes = a.textContent; s._antes = [s.textContent, s.getAttribute("aria-label")]; }
-        s.textContent = o ? enPesos(PRECIOS[plan][periodoPlanes]) : s._antes[0]; s.setAttribute("aria-label", o ? "Precio normal" : s._antes[1]); a.textContent = o ? "\u2212" + o.pct + "% en tu primer pago" : a._antes;
+        if (!a) { a = document.createElement("p"); a.className = "ahorro"; a._creado = 1; art.insertBefore(a, $(".js-ancla", art) || $(".elegir", art)); }
+        if (!("_antes" in a)) { a._antes = a.textContent; s._antes = [s.textContent, s.getAttribute("aria-label")]; }
+        s.textContent = o ? enPesos(PRECIOS[plan][periodoPlanes]) : (s.getAttribute("data-" + periodoPlanes) ? "$" + (+s.getAttribute("data-" + periodoPlanes)).toLocaleString("es-MX") : s._antes[0]); s.setAttribute("aria-label", o ? "Precio normal" : s._antes[1]); a.textContent = o ? "\u2212" + o.pct + "% en tu primer pago" : a._antes;
+        if (!o && a._creado) a.remove();
       }
       art.classList.toggle("en-oferta", !!o); $(".js-per", art).textContent = periodoPlanes === 3 ? "/ 3 meses" : o ? "el primer mes" : "/ mes";
     });
@@ -3896,7 +3898,7 @@
 <script src="secciones.js?v=9" defer></script>
 <script src="bandera.js?v=9" defer></script>
 <script src="plus.js?v=9" defer></script>
-<script src="oferta.js?v=9" defer></script>
+<script src="oferta.js?v=10" defer></script>
 <script src="cursor.js?v=9" defer></script>
 </body>
 </html>
