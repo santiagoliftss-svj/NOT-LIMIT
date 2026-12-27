@@ -81,7 +81,8 @@ jobs:
         run: |
           [ -z "$CLOUDFLARE_API_TOKEN" ] && exit 0
           case "$STRIPE_SECRET_KEY" in sk_*) echo "Stripe: clave completa";; rk_*) echo "Stripe: clave restringida";; *) echo "Stripe: no hay clave";; esac
-          [ -n "$STRIPE_SECRET_KEY" ] && echo "Stripe cupones: $(curl -s -o /dev/null -w '%{http_code}' -u "$STRIPE_SECRET_KEY:" 'https://api.stripe.com/v1/coupons?limit=1') (200 = las ofertas pueden usar cupones)"
+          [ -n "$STRIPE_SECRET_KEY" ] && echo "Stripe cupones: $(curl -s -o /dev/null -w '%{http_code}' -u "$STRIPE_SECRET_KEY:" 'https://api.stripe.com/v1/coupons?limit=1') (200 = las puede leer)"
+          [ -n "$STRIPE_SECRET_KEY" ] && echo "Stripe crear cupones: $(curl -s -o /dev/null -w '%{http_code}' -u "$STRIPE_SECRET_KEY:" -d duration=once https://api.stripe.com/v1/coupons) (400 = si puede, el pedido va incompleto a proposito y no crea nada; 403 = le falta permiso)"
           echo "oferta: $(curl -s https://no-limit.santiago-liftss.workers.dev/oferta)"
           URL=https://no-limit.santiago-liftss.workers.dev
           echo "salud: $(curl -s $URL/salud)"
