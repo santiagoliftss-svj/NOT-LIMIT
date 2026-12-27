@@ -222,7 +222,7 @@
     var forzar = location.hash === "#intro" || /[?&]intro=1/.test(location.search), visto = false;
     try { visto = localStorage.getItem("nl_intro_v4") === "1"; } catch (e) {}
     var otro = location.hash && location.hash !== "#inicio" && location.hash !== "#intro";
-    if (!forzar && (visto || otro || /[?&]pago=/.test(location.search))) return;
+    if (!forzar && (visto || otro || /[?&](pago|ver)=/.test(location.search))) return;
 
     function abrir() {
       abierta = true; intro.activa = true; caja.hidden = false; html.classList.add("intro-on"); scrollTo(0, 0);

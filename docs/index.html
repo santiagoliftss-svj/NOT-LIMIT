@@ -1369,9 +1369,9 @@
   }
 
 </style>
-<link rel="stylesheet" href="v3.css?v=6">
-<link rel="stylesheet" href="v4.css?v=6">
-<link rel="stylesheet" href="plus.css?v=6">
+<link rel="stylesheet" href="v3.css?v=7">
+<link rel="stylesheet" href="v4.css?v=7">
+<link rel="stylesheet" href="plus.css?v=7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -1435,7 +1435,7 @@
 <canvas id="cortina" aria-hidden="true"></canvas>
 
 <nav class="barra" id="barra" aria-label="Principal">
-  <a class="barra-marca" href="#inicio" aria-label="NO LIMIT, inicio"><img src="assets/marca.webp" alt="" width="1400" height="592"></a>
+  <a class="barra-marca" href="#inicio" aria-label="NO LIMIT, inicio"><img src="assets/marca-rosa-ch.webp" alt="" width="300" height="126"><i aria-hidden="true"></i></a>
   <div class="barra-links" id="barraLinks">
     <span class="indicador" id="indicador" aria-hidden="true"></span>
     <a href="#demo">Pruébalo</a>
@@ -1862,6 +1862,7 @@
         </div>
       </div>
 
+      <div class="tramo-bandera"><div class="bandera" id="bandera" aria-hidden="true"></div>
       <div class="periodo-centro" data-revela>
         <div class="periodo" id="periodo" data-periodo="1" role="group" aria-label="Cada cuánto pagas">
           <span class="fondo" aria-hidden="true"></span>
@@ -1948,6 +1949,7 @@
         </article>
       </div>
       <p class="planes-nota">Todos los planes: la IA ya viene incluida (no pones claves ni pagas nada aparte), tu código es tu cuenta y se actualiza sola en Windows y Mac. Las preguntas se reinician cada mes y en la app ves cuántas te quedan. Las IAs más listas cuentan doble (Opus, x5). Puedes cambiar de plan cuando quieras. Precios en pesos mexicanos (MXN). Al pagar tú eliges: que se renueve sola cada mes o pagar solo ese mes. <b>EXCLUSIVE tiene su propio instalador</b> (enfocado y rápido para Canvas LMS dentro de LockDown Browser); Básico, Pro y Premium usan el instalador general.</p>
+      </div>
 
       <div class="precio" data-revela>
         <div class="pagar" id="pagar">
@@ -2584,7 +2586,7 @@
 
 <footer>
   <div class="envoltura pie">
-    <img src="assets/marca.webp" alt="NO LIMIT" width="1400" height="592" loading="lazy">
+    <a class="pie-marca" href="#inicio" aria-label="NO LIMIT, volver al inicio"><img src="assets/marca-rosa.webp" alt="" width="840" height="352" loading="lazy"><i aria-hidden="true"></i></a>
     <nav aria-label="Pie">
       <a href="#demo">Pruébalo</a>
       <a href="#practica">Practica</a>
@@ -3524,6 +3526,7 @@
           txt.innerHTML = CARGA + "Un momento, estamos confirmando tu pago.";
         } else if (j.estado === "activando" || j.estado === "activo") {
           if (j.codigo) guardado("nolimit_codigo", j.codigo);
+          document.dispatchEvent(new CustomEvent("nl:pagado", { detail: { sesion: s } }));      // (secciones.js: la cadena)
           tit.textContent = j.renovado ? "¡Listo! Renovado" : "¡Listo! Ya es tuyo";
           txt.innerHTML = (j.estado === "activando" ? CARGA : "") +
             (j.renovado ? "Tu código quedó pagado hasta el <b>" + fecha + "</b>."
@@ -3865,14 +3868,15 @@
   pedirCuadro();
 })();
 </script>
-<script src="gota.js?v=6" defer></script>
-<script src="maquina.js?v=6" defer></script>
-<script src="lap.js?v=6" defer></script>
-<script src="escena.js?v=6" defer></script>
-<script src="practica.js?v=6" defer></script>
-<script src="carrusel.js?v=6" defer></script>
-<script src="secciones.js?v=6" defer></script>
-<script src="plus.js?v=6" defer></script>
-<script src="cursor.js?v=6" defer></script>
+<script src="gota.js?v=7" defer></script>
+<script src="maquina.js?v=7" defer></script>
+<script src="lap.js?v=7" defer></script>
+<script src="escena.js?v=7" defer></script>
+<script src="practica.js?v=7" defer></script>
+<script src="carrusel.js?v=7" defer></script>
+<script src="secciones.js?v=7" defer></script>
+<script src="bandera.js?v=7" defer></script>
+<script src="plus.js?v=7" defer></script>
+<script src="cursor.js?v=7" defer></script>
 </body>
 </html>

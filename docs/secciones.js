@@ -14,6 +14,8 @@
   /* arriba de un elemento dentro de la página, sin contar sus transformaciones */
   function arriba(n) { var y = 0; while (n) { y += n.offsetTop; n = n.offsetParent; } return y; }
   S.arriba = arriba;
+  /* cadena.js pesa y solo se usa al pagar: se baja cuando hace falta */
+  var bajando = null; S.cadena = function () { if (window.NLCadena) return Promise.resolve(); return bajando || (bajando = new Promise(function (ok, no) { var n = document.createElement("script"); n.src = "cadena.js?v=7"; n.onload = function () { NLCadena.fotos().then(ok, ok); }; n.onerror = function () { bajando = null; no(new Error("cadena.js")); }; document.head.appendChild(n); })); };
 
   /* ------------------------------------------------------------ títulos que caen letra por letra */
   var verT = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visto-t"); verT.unobserve(e.target); } }); }, { threshold: .3 });
@@ -268,11 +270,49 @@
       cancelAnimationFrame(nraf); var de = num || D.monto, a = D.monto, t0 = performance.now(), n = $("#pgMonto"); if (yaMismo || quieto || de === a) { num = a; n.textContent = pesos(a); } else (function paso(t) { var p = lim((t - t0) / 420, 0, 1); num = mez(de, a, sal(p)); n.textContent = pesos(num); if (p < 1) nraf = requestAnimationFrame(paso); })(t0);
       if (cambio && !yaMismo && !quieto && cara.animate) { cara.getAnimations().forEach(function (x) { x.cancel(); }); cara.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(90deg)" }], { duration: 150, easing: "cubic-bezier(.5,0,.9,.5)" }).onfinish = function () { pon(); cara.animate([{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0deg)" }], { duration: 420, easing: "cubic-bezier(.23,1,.32,1)" }); }; } else pon();
     }
-    document.addEventListener("nl:pago-cambio", function (e) { var antes = D; D = e.detail; carta(pago.hidden, antes && antes.plan !== D.plan); pildoras(); });
+    document.addEventListener("nl:pago-cambio", function (e) { var antes = D; D = e.detail; carta(pago.hidden, antes && antes.plan !== D.plan); pildoras(); if (am) { am.plan(D.plan, quieto); sucio = 1; } });
     pago.addEventListener("pointermove", function (e) { if (e.pointerType !== "mouse") return; dedo = true; ryv = (e.clientX / innerWidth - .3) * 26; rxv = -(e.clientY / innerHeight - .5) * 20; });
-    (function gira(ms) { requestAnimationFrame(gira); if (pago.hidden || quieto || document.hidden) return; var t = (ms || 0) / 1000; if (!dedo) { ryv = Math.sin(t * .8) * 9; rxv = Math.cos(t * .63) * 6; } rx += (rxv - rx) * .09; ry += (ryv - ry) * .09; c.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)"; cara.style.setProperty("--gx", (ry * 2.2 - 14).toFixed(1) + "%"); cara.style.setProperty("--gy", (-rx * 2.4 - 18).toFixed(1) + "%"); })();
+    /* la cadena de oro rosado: se baja al acercarse a los planes y se amarra a la tarjeta (cadena.js) */
+    var am = null, cq = null, amT = 0, sucio = 0, espC = 0;
+    function relativo(n, h) { var x = 0, y = 0; while (n && n !== h) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; }
+    function ponCadena() {
+      if (pago.hidden || !D || am) return; S.cadena().then(function () {
+        if (pago.hidden || am || !window.NLCadena) return; cq = document.createElement("canvas"); cq.className = "pg-cadena"; cq.setAttribute("aria-hidden", "true"); $(".pg-izq").appendChild(cq);
+        try { am = new NLCadena.Amarre(cq); } catch (e) { am = null; if (window.console) console.error(e); } if (!am || !am.ok) { cq.remove(); am = cq = null; return; }
+        cq.addEventListener("webglcontextlost", quitaCadena); pago.classList.add("con-cadena"); mideCadena(); am.plan(D.plan, true); sucio = 1;
+      }, function () {});
+    }
+    function mideCadena() { if (!am || pago.hidden) return; var izq = $(".pg-izq"), q = relativo(c, izq), w = c.offsetWidth, h = c.offsetHeight, movil = innerWidth < 900, vx = izq.getBoundingClientRect().left, L = Math.max(0, vx) + q[0], der = movil ? 26 : 54, ar = Math.min(movil ? 24 : 70, q[1] + (movil ? 22 : 84)), ab = w * (movil ? .30 : .32); cq.style.left = (q[0] - L) + "px"; cq.style.top = (q[1] - ar) + "px"; am.medir(Math.round(L + w + der), Math.round(ar + h + ab), Math.max(1.5, Math.min(devicePixelRatio || 1, 2)), L + w / 2, ar + h / 2, w); am.radio(parseFloat(getComputedStyle(cara).borderTopLeftRadius) || 28); sucio = 1; }
+    function quitaCadena() { clearTimeout(espC); if (am) am.cerrar(); if (cq) cq.remove(); am = cq = null; pago.classList.remove("con-cadena"); }
+    function dibujaCadena(ms) {
+      if (!am) return; var dt = Math.min(.04, amT ? (ms - amT) / 1000 : .016); amT = ms; if (quieto && !sucio) return; if (quieto && am.dije()) sucio = 0;
+      var m = NLCadena.mult(NLCadena.rx(rx * Math.PI / 180), NLCadena.ry(ry * Math.PI / 180)); if (cara.getAnimations && cara.getAnimations().length) { var q = new DOMMatrix(getComputedStyle(cara).transform); m = NLCadena.mult(m, [q.m11, q.m12, q.m13, 0, q.m21, q.m22, q.m23, 0, q.m31, q.m32, q.m33, 0, 0, 0, 0, 1]); }
+      am.cuadro(dt, m, [lim(ry / 14, -1, 1), lim(-rx / 12, -1, 1)], quieto);
+    }
+    document.addEventListener("nl:pago-abierto", function () { clearTimeout(espC); espC = setTimeout(ponCadena, quieto ? 60 : pago.classList.contains("con-mancha") ? 1150 : 420); });
+    document.addEventListener("nl:pago-cerrado", function () { clearTimeout(espC); setTimeout(function () { if (pago.hidden) quitaCadena(); }, 800); });
+    addEventListener("resize", function () { setTimeout(mideCadena, 160); });
+    if ($("#planes")) new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); S.cadena().then(function () {}, function () {}); } }, { rootMargin: "60% 0px" }).observe($("#planes"));
+    if (quieto) setInterval(function () { if (am && !pago.hidden) dibujaCadena(performance.now()); }, 250);
+    S.amarre = function () { return am; };
+
+    (function gira(ms) { requestAnimationFrame(gira); if (pago.hidden || quieto || document.hidden) return; var t = (ms || 0) / 1000; if (!dedo) { ryv = Math.sin(t * .8) * 9; rxv = Math.cos(t * .63) * 6; } rx += (rxv - rx) * .09; ry += (ryv - ry) * .09; c.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)"; cara.style.setProperty("--gx", (ry * 2.2 - 14).toFixed(1) + "%"); cara.style.setProperty("--gy", (-rx * 2.4 - 18).toFixed(1) + "%"); dibujaCadena(ms || performance.now()); })();
     // ponerPlan ya corrió antes de que cargara este archivo: se pide de nuevo el estado
     var b = $("#pagoPlan [aria-checked=true]"); if (b) b.click();
+  })();
+
+  /* ------------------------------------------------------------ al terminar de pagar: cae el collar y abre el "¡Listo!" */
+  (function () {
+    var li = $("#listo"), cual = "nl_estreno";
+    function visto(s) { try { if (sessionStorage.getItem(cual) === s) return true; sessionStorage.setItem(cual, s); } catch (e) {} return false; }
+    function estrena(abre) {
+      var hecho = false; function abrir() { if (hecho) return; hecho = true; abre(); }
+      if (quieto) { abrir(); return; } var tope = setTimeout(abrir, 5200);
+      S.cadena().then(function () { if (hecho) return; html.classList.add("con-pago"); return NLCadena.Estreno(abrir); }).then(function () { clearTimeout(tope); abrir(); html.classList.remove("con-pago"); document.dispatchEvent(new CustomEvent("nl:panel-fuera")); }, function () { clearTimeout(tope); html.classList.remove("con-pago"); abrir(); });
+    }
+    document.addEventListener("nl:pagado", function (e) { if (quieto || visto(e.detail.sesion)) return; li.classList.add("espera"); estrena(function () { li.classList.remove("espera"); }); });
+    if (/[?&]pago=cs_/.test(location.search) || !li.hidden) S.cadena().then(function () {}, function () {});
+    if (/[?&]ver=cadena\b/.test(location.search)) addEventListener("load", function () { setTimeout(function () { estrena(function () {}); }, 900); });      // para verla sin pagar
   })();
 
   /* ------------------------------------------------------------ un solo reloj */

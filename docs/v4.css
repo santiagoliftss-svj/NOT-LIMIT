@@ -295,3 +295,22 @@ body.pago-abierto .barra { transform: translateX(-50%); }
 html.quieto .pg-barrido, html.quieto .pg-chispas { display: none; }
 /* el brillo pasa por debajo de las letras, para que siempre se lean */
 .pg-cara b, .pg-cara code, .pg-cara span, .pg-cara img { z-index: 2; } .pg-cara span { opacity: 1; font-weight: 720; } .pg-carta[data-plan="premium"] .pg-cara { --tx: #1a1000; }
+
+/* ================================================================ oro rosado: logo de arriba y del pie, bandera y cadena */
+.barra-marca, .pie-marca { position: relative; isolation: isolate; } .barra-marca img { height: 34px; transition: transform .5s var(--rebote); }
+.barra-marca i, .pie-marca i { position: absolute; inset: 0; pointer-events: none; -webkit-mask: url(assets/marca-rosa-ch.webp) left center / auto 34px no-repeat; mask: url(assets/marca-rosa-ch.webp) left center / auto 34px no-repeat; background: linear-gradient(105deg, transparent 38%, rgba(255,246,238,.95) 50%, transparent 62%) 130% 0 / 260% 100% no-repeat; transition: background-position 0s; }
+.barra-marca:active img, .pie-marca:active img { transform: scale(.95); }
+.pie-marca { display: inline-block; } .pie .pie-marca img { display: block; height: auto; width: clamp(180px, 20vw, 290px); transition: transform .5s var(--rebote); } .pie-marca i { -webkit-mask: url(assets/marca-rosa.webp) center / 100% 100% no-repeat; mask: url(assets/marca-rosa.webp) center / 100% 100% no-repeat; }
+@media (hover: hover) and (pointer: fine) { .barra-marca:hover img { transform: translateY(1px) scale(1.06); } .pie-marca:hover img { transform: scale(1.03); } .barra-marca:hover i, .pie-marca:hover i { background-position: -40% 0; transition: background-position .8s var(--salida); } }
+/* la bandera se queda fija mientras los planes le pasan por enfrente */
+.tramo-bandera { position: relative; margin-top: clamp(20px, 3vw, 50px); }
+.bandera { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100svh; margin: 0 calc(50% - 50vw) -36svh; pointer-events: none; } .bandera canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bandera.fija { background: url(assets/bandera.webp) center / min(80vw, 146vh) auto no-repeat; transform: rotate(33deg); }
+.tramo-bandera > :not(.bandera) { position: relative; z-index: 1; } #precio .tramo-bandera .periodo { margin-top: 0; }
+#precio .planes-nota { width: fit-content; padding: 20px 28px; border-radius: 26px; background: var(--papel); color: #45454b; }
+/* la cadena va encima de la tarjeta; no estorba al picar */
+.pg-cadena { position: absolute; z-index: 3; pointer-events: none; }
+.con-cadena .pg-chispas u:nth-child(n+4) { display: none; }
+@media (max-width: 899px) { .pg-det { margin-top: 54px; } }
+.estreno { position: fixed; inset: 0; z-index: 400; cursor: pointer; }
+#listo.espera .cuenta-caja { visibility: hidden; animation: none; }
