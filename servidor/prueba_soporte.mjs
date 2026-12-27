@@ -177,6 +177,23 @@ r = await pedir("/cuenta/codigo", { metodo: "POST", cuerpo: { codigo: C.due } })
 const tDuenoCod = r.j.token;
 r = await pedir("/panel/resumen", { token: tDuenoCod });
 ver("el dueno tambien entra con su codigo de dueno", r.status === 200);
+
+// ---------------------------------------------------------------- opiniones: el dueno con su sesion, sin mandar codigo
+{
+  const cli = await pedir("/cuenta/google", { metodo: "POST", cuerpo: { credential: await jwtGoogle({ email: "otro.cliente@gmail.com", name: "Otro" }) } });
+  let o = await pedir("/opiniones", { metodo: "POST", ip: "9.9.9.9", cuerpo: { nombre: "Prueba", estrellas: 5, texto: "Muy buena la app" } });
+  ver("se publica una opinion", o.status === 200 && o.j.ok, o.t);
+  o = await pedir("/opiniones", { token: tDueno }); const id = o.j.opiniones[0].id;
+  ver("opiniones: la sesion de Google del dueno vale", o.j.dueno === true, o.t);
+  o = await pedir("/opiniones", { token: tDuenoCod }); ver("opiniones: la sesion por codigo del dueno vale", o.j.dueno === true, o.t);
+  for (const [n, t] of [["sin sesion", undefined], ["un cliente", cli.j.token], ["una sesion inventada", "f".repeat(64)]]) {
+    o = await pedir("/opiniones", { token: t }); ver("opiniones: " + n + " no es dueno", o.status === 200 && !o.j.dueno, o.t);
+    o = await pedir("/opiniones/responder", { metodo: "POST", token: t, cuerpo: { id, texto: "hackeo", dueno: true } }); ver("opiniones: " + n + " no puede responder", o.status >= 400 && !o.j.ok, o.t);
+    o = await pedir("/opiniones/borrar", { metodo: "POST", token: t, cuerpo: { id, dueno: true } }); ver("opiniones: " + n + " no puede borrar", o.status >= 400 && !o.j.ok, o.t);
+  }
+  o = await pedir("/opiniones/responder", { metodo: "POST", token: tDueno, cuerpo: { id, texto: "Gracias" } }); ver("el dueno responde con su sesion", o.status === 200 && o.j.ok, o.t);
+  o = await pedir("/opiniones"); ver("la respuesta sale para todos", o.j.opiniones[0].respuesta === "Gracias" && !o.j.dueno, o.t);
+}
 r = await pedir("/panel/resumen", { token: tDueno });
 ver("resumen: activos, ventas, tickets, referidos", r.j.activos === 4 && r.j.ventasMes === 3 && r.j.ingresosMes === 529 + 499 * 2 && r.j.ticketsNuevos === 2
     && r.j.referidos.some((x) => x.ref === "ANDRE-QRO") && r.j.referidos.some((x) => x.ref === "ANDRE" && x.ventas === 2 && x.total === 998) && r.j.cuentas >= 2 && /ntfy\.sh/.test(r.j.avisosCel), r.t);

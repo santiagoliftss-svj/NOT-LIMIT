@@ -15,7 +15,7 @@
 
 import { HUELLAS } from "./huellas.js";
 import { POOL, POOL_DESDE, POOL_N } from "./pool.js";
-import { metodosSoporte, soporte, tablasSoporte } from "./soporte.js";
+import { metodosSoporte, sesionEsDueno, soporte, tablasSoporte } from "./soporte.js";
 import { metodosPanel, tablasPanel } from "./panel.js";
 import { NOMBRES as NOMBRES_PAGO, catalogo, codigoDe, crearPago, datosDeSesion, finDePeriodo, firmaValida, idDe, listos,
          planDePrecio, stripe, subirLista, sumarDias, sumarMeses } from "./pagos.js";
@@ -488,6 +488,18 @@ async function esDueno(req, env) {
   }
 }
 
+// el dueno que entro con Google (o con su codigo) en la pagina: vale su sesion, como en el panel
+async function sesionDueno(req, env) {
+  const t = (req.headers.get("authorization") || "").replace(/^Bearer /, "").trim().slice(0, 100);
+  if (!t) return false;
+  try {
+    const s = await alCuaderno(env, "/sop/sesion", { hash: await sha("NL-SES|" + t), ahora: Date.now() });
+    return s.sesion ? sesionEsDueno(s.sesion, await obtenerLista(env), env) : false;
+  } catch {
+    return false;
+  }
+}
+
 async function opiniones(req, env, url) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const accion = url.pathname.slice("/opiniones".length).replace(/^\//, "") || (req.method === "POST" ? "nueva" : "lista");
@@ -500,7 +512,7 @@ async function opiniones(req, env, url) {
     return json(405, { ok: false, mensaje: "No existe." }, CORS);
   }
   const ip = await sha("NL-OP|" + (req.headers.get("cf-connecting-ip") || "sin-ip"));
-  const dueno = req.headers.get("x-nl-codigo") ? await esDueno(req, env) : false;
+  const dueno = (await sesionDueno(req, env)) || (await esDueno(req, env));
   const datos = { ...b, ip, dueno, ahora: Date.now(), dia: fechaMx() };
   if (accion === "nueva") datos.llaveNueva = crypto.randomUUID().replace(/-/g, "");
   if (accion === "borrar" && b.llave) datos.llaveHash = await sha(String(b.llave));

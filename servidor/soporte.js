@@ -222,6 +222,14 @@ export async function chatIA(env, mensajes, notas, alUsar) {
 
 // ---------------------------------------------------------------- las rutas (worker)
 
+// (la misma regla para el panel y para las opiniones)
+export function sesionEsDueno(s, lista, env) {
+  if (!s) return false;
+  if (s.tipo === "google") return Boolean(s.correo) && String(env.DUENOS || "").toLowerCase().split(/[\s,]+/).includes(s.correo);
+  if (s.tipo === "codigo") return (lista.duenos || []).map(Number).includes(Number(s.num));
+  return false;
+}
+
 export async function soporte(req, env, ctx, url, d) {
   const { alCuaderno, json, CORS, obtenerLista, filaDe, normalizar, rapida, fechaMx, codigoDe, POOL_DESDE, NOMBRES } = d;
   const r = url.pathname;
@@ -243,12 +251,7 @@ export async function soporte(req, env, ctx, url, d) {
     const s = await alCuaderno(env, "/sop/sesion", { hash: await sha("NL-SES|" + t), ahora });
     return s.sesion || null;
   }
-  async function esDueno(s, lista) {
-    if (!s) return false;
-    if (s.tipo === "google") return String(env.DUENOS || "").toLowerCase().split(/[\s,]+/).includes(s.correo);
-    if (s.tipo === "codigo") return (lista.duenos || []).map(Number).includes(Number(s.num));
-    return false;
-  }
+  const esDueno = async (s, lista) => sesionEsDueno(s, lista, env);
   async function crearSesion(datos) {
     const t = token();
     await alCuaderno(env, "/sop/nueva_sesion", { ...datos, hash: await sha("NL-SES|" + t), ahora });
