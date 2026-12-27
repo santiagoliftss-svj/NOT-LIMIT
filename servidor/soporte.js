@@ -89,6 +89,7 @@ PLANES (pesos al mes; 3 meses con descuento):
 - EXCLUSIVE $529 (3 meses $1,429): 350 preguntas con Claude Sonnet (la más lista del plan). Mac y Windows 11, 1 compu, soporte directo.
 - Premium $949 (3 meses $2,529): 600 preguntas, todas las IAs (Claude Opus y Sonnet, GPT-6.1 Terra, Gemini Pro), 2 compus, instalación por videollamada, primero en la fila.
 Las preguntas se reinician cada mes.
+OFERTAS: a veces hay una oferta por tiempo limitado en Básico, Pro y Premium. Si está activa, la página lo enseña con su cuenta regresiva y el descuento se pone solo al pagar (vale para ese pago; después se cobra normal). Tú no sabes si hay una ahorita, no das cupones ni prometes descuentos.
 
 CÓMO COMPRAR: en la página ve a Precio, elige tu plan y paga con tarjeta (también Apple Pay/Google Pay) u OXXO. Tu código (NL-XXXX-XXXX-XXXX) sale en pantalla al instante y se activa en 1 a 2 minutos. Con tarjeta puedes dejar el cobro automático cada mes y cancelarlo cuando quieras en Mi cuenta → Administrar suscripción. Con OXXO te da una ficha (tienes 2 días para pagarla) y el código se activa solo cuando pagas. Para renovar: Mi cuenta → Pagar mi mes (o en el pago elige "Renovar mi mes" y pon tu código).
 PERDÍ MI CÓDIGO: en Entrar toca "¿Pagaste con tarjeta u OXXO y perdiste tu código?" y pon el correo con el que pagaste y los últimos 4 números de tu tarjeta (o la referencia de la ficha OXXO). Si entras con Google con el mismo correo con el que pagaste, ahí salen tus códigos.

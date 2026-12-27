@@ -77,8 +77,12 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           CLAUDE_KEY: ${{ secrets.CLAUDE_KEY }}
           OPENAI_KEY: ${{ secrets.OPENAI_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
         run: |
           [ -z "$CLOUDFLARE_API_TOKEN" ] && exit 0
+          case "$STRIPE_SECRET_KEY" in sk_*) echo "Stripe: clave completa";; rk_*) echo "Stripe: clave restringida";; *) echo "Stripe: no hay clave";; esac
+          [ -n "$STRIPE_SECRET_KEY" ] && echo "Stripe cupones: $(curl -s -o /dev/null -w '%{http_code}' -u "$STRIPE_SECRET_KEY:" 'https://api.stripe.com/v1/coupons?limit=1') (200 = las ofertas pueden usar cupones)"
+          echo "oferta: $(curl -s https://no-limit.santiago-liftss.workers.dev/oferta)"
           URL=https://no-limit.santiago-liftss.workers.dev
           echo "salud: $(curl -s $URL/salud)"
           echo "codigo falso: $(curl -s -o /dev/null -w '%{http_code}' -H 'x-nl-codigo: NL-XXXX-XXXX-XXXX' $URL/estado) (debe ser 401)"

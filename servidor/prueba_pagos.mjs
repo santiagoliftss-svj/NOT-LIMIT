@@ -1,9 +1,9 @@
 // Pruebas de los pagos con Stripe, sin Stripe ni GitHub de verdad:
 //   NL_MAESTRA=prueba-maestra NL_POOL_N=30 python servidor/generar_pool.py && node --experimental-sqlite servidor/prueba_pagos.mjs
 import { DatabaseSync } from "node:sqlite";
-import worker, { Cuentas, normalizar, rapida } from "./worker.js";
+import worker, { Cuentas, normalizar, olvidarOferta, rapida } from "./worker.js";
 import { POOL } from "./pool.js";
-import { codigoDe, olvidarCatalogo, sumarMeses } from "./pagos.js";
+import { codigoDe, cuponDe, olvidarCatalogo, sumarMeses } from "./pagos.js";
 
 let reloj = Date.parse("2026-12-07T20:00:00Z");          // 14:00 en Mexico
 Date.now = () => reloj;
@@ -42,6 +42,8 @@ const sesiones = {};
 const subs = {};
 const creadas = [];
 const borradas = [];
+const cupones = {};
+let sinCupones = false;
 let ultimaSesion = 0;
 const precio = (id, prod, nombre, monto) => ({ id, currency: "mxn", unit_amount: monto * 100, recurring: { interval: "month", interval_count: 1 },
                                                product: { id: prod, name: nombre, active: true, default_price: id } });
@@ -77,6 +79,15 @@ globalThis.fetch = async (url, init = {}) => {
       for (const [k, v] of Object.entries(p)) { const m = k.match(/^metadata\[(\w+)\]$/); if (m) sesiones[id].metadata[m[1]] = v; }
       return respuesta({ id, url: `https://checkout.stripe.com/c/pay/${id}` });
     }
+    if (ruta === "/coupons" && metodo === "POST") {
+      if (sinCupones) return respuesta({ error: { message: "The provided key does not have the required permissions for this endpoint" } }, 403);
+      const c = Object.fromEntries(new URLSearchParams(String(init.body)));
+      c.id = c.id || "cupon_" + Object.keys(cupones).length;
+      cupones[c.id] = { id: c.id, percent_off: Number(c.percent_off), duration: c.duration, valid: true, name: c.name };
+      return respuesta(cupones[c.id]);
+    }
+    const cu = ruta.match(/^\/coupons\/(.+)$/);
+    if (cu) return cupones[cu[1]] ? respuesta(cupones[cu[1]]) : respuesta({ error: { message: "No such coupon" } }, 404);
     let m = ruta.match(/^\/checkout\/sessions\/(.+)$/);
     if (m) return sesiones[m[1]] ? respuesta(sesiones[m[1]]) : respuesta({ error: { message: "no" } }, 404);
     m = ruta.match(/^\/subscriptions\/(.+)$/);
@@ -283,6 +294,59 @@ ver("si GitHub falla, se vuelve a intentar en un minuto", alarma && alarma - Dat
 envDO.GH_TOKEN_LISTA = antes;
 await subir();
 ver("y a la siguiente sube", lista.vencen["1004"] === "2027-01-07");
+
+// ---------------------------------------------------------------- oferta relampago
+const pan = async (accion, b = {}) => (await cuaderno.fetch(new Request("https://do/pan/" + accion, { method: "POST", body: JSON.stringify(b) }))).json();
+r = await pedir("/oferta");
+ver("sin oferta: la pagina recibe null (con CORS)", r.status === 200 && r.j.oferta === null && r.h.get("access-control-allow-origin") === "*", r.t);
+sinCupones = true;
+let sinPermiso = ""; try { await cuponDe(env, 12); } catch (e) { sinPermiso = e.message; }
+ver("si Stripe no deja crear cupones, truena (y el panel no la prende)", /stripe 403/.test(sinPermiso), sinPermiso);
+sinCupones = false;
+const cup = await cuponDe(env, 9.45);
+ver("crea el cupon de 9.45% solo para el primer cobro", cup === "NL-OFERTA-9_45" && cupones[cup].percent_off === 9.45 && cupones[cup].duration === "once", JSON.stringify(cupones));
+await cuponDe(env, 9.45);
+ver("si ya existe usa el mismo", Object.keys(cupones).length === 1);
+await pan("oferta_nueva", { pct: 9.45, minutos: 10, cupon: cup, quien: "dueno" });
+r = await pedir("/oferta");
+ver("(recien preguntado: la respuesta se guarda 5 s)", r.j.oferta === null);
+reloj += 6000;
+r = await pedir("/oferta");
+const oferta = r.j.oferta;
+ver("oferta prendida: porcentaje, fin y planes", oferta && oferta.pct === 9.45 && oferta.fin - oferta.inicio === 600000 && !oferta.planes.includes("exclusive") && !("cupon" in oferta), r.t);
+r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "pro", periodo: 1, auto: true, oferta: oferta.id } });
+p = creadas.at(-1);
+const sOferta = r.j.id;
+ver("suscripcion con el cupon puesto (y sin campo de cupones)", r.status === 200 && p["discounts[0][coupon]"] === cup && !("allow_promotion_codes" in p) && p["line_items[0][price]"] === "price_p", JSON.stringify(p));
+ver("se le guarda el precio 31 min y queda apuntada la oferta", Number(p.expires_at) === Math.floor(reloj / 1000) + 31 * 60 && p["metadata[oferta]"] === String(oferta.id));
+r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "premium", periodo: 3 } });
+ver("pago unico de 3 meses: tambien, aunque la pagina no lo pida", creadas.at(-1)["discounts[0][coupon]"] === cup && creadas.at(-1)["line_items[0][price_data][unit_amount]"] === "252900");
+r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "exclusive", periodo: 1 } });
+ver("EXCLUSIVE se queda en su precio normal", r.status === 200 && !("discounts[0][coupon]" in creadas.at(-1)) && creadas.at(-1).allow_promotion_codes === "true");
+subs.sub_of = { id: "sub_of", items: { data: [{ current_period_end: Math.floor(reloj / 1000) + 31 * 86400, price: { id: "price_p", product: "prod_p" } }] } };
+Object.assign(sesiones[sOferta], { status: "complete", payment_status: "paid", customer: "cus_of", amount_total: 28885, customer_details: { email: "oferta@correo.com" }, payment_intent: null,
+  subscription: { id: "sub_of", items: subs.sub_of.items, default_payment_method: { card: { last4: "9045" } } } });
+await aviso("checkout.session.completed", { id: sOferta });
+r = await pan("ofertas");
+ver("la venta cuenta para la oferta con lo que de verdad pago", r.ofertas[0].ventas === 1 && r.ofertas[0].monto === 288.85, JSON.stringify(r));
+reloj = oferta.fin + 10000;
+r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "pro", periodo: 1, oferta: oferta.id } });
+ver("picarle en el ultimo segundo todavia alcanza (15 s de gracia)", r.status === 200 && creadas.at(-1)["discounts[0][coupon]"] === cup);
+reloj = oferta.fin + 20000;
+const cuantas = creadas.length;
+r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "pro", periodo: 1, oferta: oferta.id } });
+ver("si ya se acabo avisa y no cobra el precio completo a escondidas", r.status === 409 && r.j.terminada === true && creadas.length === cuantas, r.t);
+r = await pedir("/pago/crear", { metodo: "POST", cuerpo: { plan: "pro", periodo: 1 } });
+ver("y despues se paga normal", r.status === 200 && !("discounts[0][coupon]" in creadas.at(-1)) && creadas.at(-1)["metadata[oferta]"] === undefined);
+r = await pedir("/oferta");
+ver("terminada: la pagina ya no la ve", r.j.oferta === null);
+await pan("oferta_nueva", { pct: 10, minutos: 5, cupon: "x" }); await pan("oferta_nueva", { pct: 20, minutos: 5, cupon: "y" });
+olvidarOferta();
+r = await pedir("/oferta");
+ver("solo corre una a la vez (la ultima)", r.j.oferta.pct === 20);
+await pan("oferta_fin"); olvidarOferta();
+r = await pedir("/oferta");
+ver("apagarla la quita", r.j.oferta === null);
 
 // ---------------------------------------------------------------- la lista queda con el mismo formato
 const texto = Buffer.from(commits.at(-1).content, "base64").toString("utf8");

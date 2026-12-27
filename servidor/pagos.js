@@ -134,9 +134,24 @@ export function planDePrecio(cat, precio) {
 
 export const listos = (env) => Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.NL_MAESTRA);
 
+// ---------------------------------------------------------------- oferta relampago (el dueno la prende y la apaga en su panel)
+
+// los planes que bajan de precio en la oferta (EXCLUSIVE se queda siempre en su precio)
+export const PLANES_OFERTA = ["basico", "pro", "premium"];
+
+// el cupon de Stripe de ese porcentaje: si no existe lo crea. Baja solo el primer cobro (duration once).
+export async function cuponDe(env, pct) {
+  const id = `NL-OFERTA-${String(pct).replace(".", "_")}`;
+  const datos = { percent_off: pct, duration: "once", name: `Oferta NO LIMIT ${pct}%` };
+  let c = null;
+  try { c = await stripe(env, "GET", `/coupons/${id}`); } catch (e) { if (!/stripe 404/.test(e.message)) throw e; }
+  if (c && c.valid !== false && Number(c.percent_off) === pct && c.duration === "once") return c.id;
+  return (await stripe(env, "POST", "/coupons", c ? datos : { id, ...datos })).id;
+}
+
 // ---------------------------------------------------------------- crear la sesion de pago
 
-export async function crearPago(env, b, renovarNum) {
+export async function crearPago(env, b, renovarNum, oferta) {
   const plan = String(b.plan || "").toLowerCase();
   const periodo = Number(b.periodo) === 3 ? 3 : 1;
   const auto = periodo === 1 && b.auto !== false;
@@ -145,7 +160,12 @@ export async function crearPago(env, b, renovarNum) {
   const cat = await catalogo(env);
   const p = cat[plan];
   if (!p || (auto && !p.precio)) return { ok: false, status: 503, mensaje: "Ese plan no está disponible ahorita. Intenta en un momento." };
-  const meta = { plan, periodo: String(periodo), ref, renovar: renovarNum ? String(renovarNum) : "" };
+  const rebaja = oferta && PLANES_OFERTA.includes(plan) ? oferta : null;
+  // si la pagina le ensenaba el precio de oferta y ya se acabo, no se le cobra otro precio sin avisarle
+  if (b.oferta && !rebaja && PLANES_OFERTA.includes(plan)) {
+    return { ok: false, status: 409, terminada: true, mensaje: "La oferta acaba de terminar. Ya te pusimos el precio normal: si quieres seguir, pícale otra vez." };
+  }
+  const meta = { plan, periodo: String(periodo), ref, renovar: renovarNum ? String(renovarNum) : "", oferta: rebaja ? String(rebaja.id) : "" };
   const nombre = `NO LIMIT ${NOMBRES[plan]}`;
   const comun = {
     success_url: `${PAGINA}?pago={CHECKOUT_SESSION_ID}`,
@@ -154,6 +174,11 @@ export async function crearPago(env, b, renovarNum) {
     allow_promotion_codes: "true",
     metadata: meta,
   };
+  if (rebaja) {                                            // (Stripe no deja las dos cosas: cupon puesto y campo para cupones)
+    delete comun.allow_promotion_codes;
+    comun.discounts = [{ coupon: rebaja.cupon }];
+    comun.expires_at = Math.floor(Date.now() / 1000) + 31 * 60;       // el precio se le guarda media hora (lo minimo de Stripe)
+  }
   if (b.correo && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.correo)) comun.customer_email = b.correo;   // (entro con Google)
   let datos;
   if (auto) {
@@ -211,7 +236,7 @@ export async function datosDeSesion(env, id, { hoy, fechaDe, venceDe }) {
     ultimos4: (tarjeta && tarjeta.last4) || "",
     oxxo: (oxxo && String(oxxo.number || "").replace(/\s/g, "")) || "",
     ficha: (oxxo && oxxo.hosted_voucher_url) || "",
-    plan, periodo, monto: Math.round(s.amount_total || 0) / 100, ref: String(meta.ref || ""), renovar, pagado, vence,
+    plan, periodo, monto: Math.round(s.amount_total || 0) / 100, ref: String(meta.ref || ""), renovar, pagado, vence, oferta: parseInt(meta.oferta, 10) || 0,
   };
 }
 

@@ -15,7 +15,7 @@
 //
 // Meses y dias: siempre en hora de Mexico (UTC-6 todo el ano).
 
-import { NOMBRES, PRECIO, aplicarCambios, idDe, stripe, sumarDias, sumarMeses } from "./pagos.js";
+import { NOMBRES, PLANES_OFERTA, PRECIO, aplicarCambios, cuponDe, idDe, stripe, sumarDias, sumarMeses } from "./pagos.js";
 
 const DIA = 86400000, MX = 6 * 3600000;
 export const diaDe = (ms) => new Date(Number(ms) - MX).toISOString().slice(0, 10);
@@ -529,6 +529,25 @@ export async function panel({ r, metodo, env, url, leer, resp, alCuaderno, lista
     if (!(monto > 0 && monto < 10000000)) return resp(400, { ok: false, mensaje: "Pon cuánto le pagaste." });
     return resp(200, await alCuaderno(env, "/pan/ref_pago", { ref, mes: b.mes, monto, fecha: esFecha(b.fecha) && b.fecha !== hoy ? Date.parse(b.fecha + "T18:00:00Z") : Date.now(), nota: limpio(b.nota, 120), quien }));
   }
+  // la oferta relampago: {pct, minutos} la prende (Stripe hace el descuento con un cupon), {apagar: true} la termina ya
+  if (r === "/panel/oferta") {
+    if (metodo === "POST") {
+      const b = (await leer()) || {};
+      if (b.apagar) await alCuaderno(env, "/pan/oferta_fin", { quien });
+      else {
+        const pct = Math.round(Number(b.pct) * 100) / 100, minutos = Math.round(Number(b.minutos));
+        if (!(pct >= 1 && pct <= 50)) return resp(400, { ok: false, mensaje: "El descuento va de 1% a 50%." });
+        if (!(minutos >= 1 && minutos <= 180)) return resp(400, { ok: false, mensaje: "Pon de 1 a 180 minutos." });
+        let cupon;
+        try { cupon = await cuponDe(env, pct); } catch (e) {
+          console.log("cupon:", e && e.message);
+          return resp(502, { ok: false, mensaje: /permission|403/.test(e.message) ? "Tu clave de Stripe no tiene permiso para crear cupones. No se prendió nada." : "Stripe no contestó, así que no se prendió nada. Intenta otra vez." });
+        }
+        await alCuaderno(env, "/pan/oferta_nueva", { pct, minutos, cupon, quien });
+      }
+    }
+    return resp(200, { ...(await alCuaderno(env, "/pan/ofertas", {})), planes: PLANES_OFERTA });
+  }
   if (r === "/panel/fijos" && metodo === "POST") {
     const b = (await leer()) || {};
     if (b.borrar) return resp(200, await alCuaderno(env, "/pan/fijo_borrar", { id: nums(b.borrar) }));
@@ -566,6 +585,8 @@ export function tablasPanel(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS bitacora (id INTEGER PRIMARY KEY AUTOINCREMENT, num INTEGER, accion TEXT, dice TEXT, quien TEXT, fecha INTEGER)");
   sql.exec("CREATE TABLE IF NOT EXISTS ajustes (k TEXT PRIMARY KEY, v TEXT)");
   sql.exec("CREATE TABLE IF NOT EXISTS movs_x (id INTEGER PRIMARY KEY, categoria TEXT)");
+  sql.exec("CREATE TABLE IF NOT EXISTS ofertas (id INTEGER PRIMARY KEY AUTOINCREMENT, pct REAL, inicio INTEGER, fin INTEGER, cupon TEXT, quien TEXT)");
+  sql.exec("CREATE TABLE IF NOT EXISTS ventas_oferta (sesion TEXT PRIMARY KEY, oferta INTEGER)");
   // hasta hoy la IA se contaba con precios viejos (mas caros): eso se deja aparte y desde aqui va con los oficiales, por modelo
   if (!sql.exec("SELECT v FROM ajustes WHERE k = 'ia_desde'").toArray().length) {
     for (const f of sql.exec("SELECT mes, SUM(centavos) AS c FROM uso GROUP BY mes").toArray()) if (f.mes) sql.exec("INSERT OR IGNORE INTO ajustes (k, v) VALUES (?, ?)", "ia_antes:" + f.mes, String(f.c || 0));
@@ -660,6 +681,17 @@ export const metodosPanel = {
       case "reabrir": this.sql.exec("DELETE FROM cierres WHERE mes = ?", b.mes); return { ok: true };
       case "ajuste": if (b.v !== undefined) this.sql.exec("INSERT OR REPLACE INTO ajustes (k, v) VALUES (?, ?)", b.k, String(b.v)); return { ok: true, v: (this.uno("SELECT v FROM ajustes WHERE k = ?", b.k) || {}).v || null };
       case "falla": this.sql.exec("INSERT INTO ia_fallas (dia, modelo, status, n, ultimo) VALUES (?, ?, ?, 1, ?) ON CONFLICT (dia, modelo, status) DO UPDATE SET n = n + 1, ultimo = excluded.ultimo", b.dia, b.modelo, b.status || 0, ahora); return { ok: true };
+      case "oferta_activa": return { ok: true, oferta: this.uno("SELECT id, pct, inicio, fin, cupon FROM ofertas WHERE inicio <= ? AND fin > ? ORDER BY id DESC LIMIT 1", ahora, ahora - (b.gracia || 0)) || null };
+      case "ofertas":
+        return { ok: true, ahora, ofertas: this.sql.exec("SELECT o.id, o.pct, o.inicio, o.fin, COUNT(v.id) AS ventas, COALESCE(SUM(v.monto), 0) AS monto FROM ofertas o LEFT JOIN ventas_oferta x ON x.oferta = o.id LEFT JOIN ventas v ON v.sesion = x.sesion AND v.estado = 'activo' GROUP BY o.id ORDER BY o.id DESC LIMIT 12").toArray() };
+      case "oferta_nueva":                      // solo corre una a la vez
+        this.sql.exec("UPDATE ofertas SET fin = ? WHERE fin > ?", ahora, ahora);
+        this.sql.exec("INSERT INTO ofertas (pct, inicio, fin, cupon, quien) VALUES (?, ?, ?, ?, ?)", b.pct, ahora, ahora + b.minutos * 60000, b.cupon, b.quien || "");
+        this.apunta(0, "oferta", `Prendiste la oferta de ${b.pct}% por ${b.minutos} min`, b.quien);
+        return { ok: true };
+      case "oferta_fin":
+        if (this.uno("SELECT id FROM ofertas WHERE fin > ?", ahora)) { this.sql.exec("UPDATE ofertas SET fin = ? WHERE fin > ?", ahora, ahora); this.apunta(0, "oferta", "Apagaste la oferta antes de tiempo", b.quien); }
+        return { ok: true };
       default: return { ok: false, status: 404, mensaje: "No existe." };
     }
   },

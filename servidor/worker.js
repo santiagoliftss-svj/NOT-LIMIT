@@ -17,7 +17,7 @@ import { HUELLAS } from "./huellas.js";
 import { POOL, POOL_DESDE, POOL_N } from "./pool.js";
 import { metodosSoporte, sesionEsDueno, soporte, tablasSoporte } from "./soporte.js";
 import { metodosPanel, tablasPanel } from "./panel.js";
-import { NOMBRES as NOMBRES_PAGO, catalogo, codigoDe, crearPago, datosDeSesion, finDePeriodo, firmaValida, idDe, listos,
+import { NOMBRES as NOMBRES_PAGO, PLANES_OFERTA, catalogo, codigoDe, crearPago, datosDeSesion, finDePeriodo, firmaValida, idDe, listos,
          planDePrecio, stripe, subirLista, sumarDias, sumarMeses } from "./pagos.js";
 
 const LISTA = "https://santiagoliftss-svj.github.io/NOT-LIMIT/licencias.json";
@@ -547,6 +547,28 @@ async function respuestaVenta(env, r) {
            ficha: v.estado === "esperando" ? v.ficha || null : null, auto: Boolean(v.sub) };
 }
 
+// la oferta que esta corriendo (o null). La pagina pregunta seguido, asi que se guarda unos segundos
+let _oferta = null, _ofertaHasta = 0;
+export function olvidarOferta() { _oferta = null; _ofertaHasta = 0; }
+async function ofertaActiva(env) {
+  if (Date.now() >= _ofertaHasta) {
+    _oferta = (await alCuaderno(env, "/pan/oferta_activa", { ahora: Date.now() })).oferta || null;
+    _ofertaHasta = Date.now() + 5000;
+  }
+  return _oferta && _oferta.fin > Date.now() ? _oferta : null;
+}
+
+// al pagar se pregunta fresco y con 15 s de gracia (lo que tarda en llegar el clic). Si falla, se cobra normal: nunca tumba el pago
+async function ofertaAlPagar(env) {
+  try { return (await alCuaderno(env, "/pan/oferta_activa", { ahora: Date.now(), gracia: 15000 })).oferta || null; } catch { return null; }
+}
+
+async function verOferta(req, env) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const o = listos(env) ? await ofertaActiva(env) : null;
+  return json(200, { ok: true, ahora: Date.now(), oferta: o ? { id: o.id, pct: o.pct, inicio: o.inicio, fin: o.fin, planes: PLANES_OFERTA } : null }, CORS);
+}
+
 async function pagos(req, env, url) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const ruta = url.pathname;
@@ -571,7 +593,7 @@ async function pagos(req, env, url) {
         const s = await alCuaderno(env, "/sop/sesion", { hash: await sha("NL-SES|" + t), ahora: Date.now() });
         if (s.sesion && s.sesion.tipo === "google") b.correo = s.sesion.correo;
       }
-      const r = await crearPago(env, b, renovarNum);
+      const r = await crearPago(env, b, renovarNum, await ofertaAlPagar(env));
       return json(r.ok ? 200 : r.status, r, CORS);
     }
     if (ruta === "/pago/codigo" && req.method === "GET") {
@@ -683,6 +705,7 @@ export default {
     if (url.pathname === "/opiniones" || url.pathname.startsWith("/opiniones/")) return opiniones(req, env, url);
     if (url.pathname === "/stripe/webhook" && req.method === "POST") return webhook(req, env);
     if (url.pathname.startsWith("/pago/")) return pagos(req, env, url);
+    if (url.pathname === "/oferta") return verOferta(req, env);
     if (/^\/(cuenta|soporte|panel)\//.test(url.pathname) || url.pathname === "/avisos") {
       return soporte(req, env, ctx, url, { alCuaderno, json, CORS, obtenerLista, filaDe, normalizar, rapida, fechaMx, horaMx, codigoDe,
                                            POOL, POOL_DESDE, POOL_N, LIMITES, EQUIPOS, apuntarIA, NOMBRES: NOMBRES_PAGO });
@@ -1099,6 +1122,7 @@ export class Cuentas {
                       b.sesion, num, b.renovar ? 1 : 0, b.cliente || "", b.sub || "", b.pi || "", b.correo || "", b.ultimos4 || "",
                       b.oxxo || "", b.ficha || "", b.plan, b.periodo || 1, b.monto || 0, ref, ahora, ahora);
         v = this.uno("SELECT * FROM ventas WHERE sesion = ?", b.sesion);
+        if (b.oferta) this.sql.exec("INSERT OR IGNORE INTO ventas_oferta (sesion, oferta) VALUES (?, ?)", b.sesion, b.oferta);
       } else {
         this.sql.exec("UPDATE ventas SET correo = COALESCE(NULLIF(?, ''), correo), ultimos4 = COALESCE(NULLIF(?, ''), ultimos4), oxxo = COALESCE(NULLIF(?, ''), oxxo), ficha = COALESCE(NULLIF(?, ''), ficha), actualizado = ? WHERE id = ?",
                       b.correo || "", b.ultimos4 || "", b.oxxo || "", b.ficha || "", ahora, v.id);
