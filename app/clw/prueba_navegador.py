@@ -590,15 +590,41 @@ def _navegador():
     return navegadores[0] if navegadores else None
 
 
+_VM = None
+
+
+def _en_vm():
+    """True en VM o CI conocida (GitHub Actions, etc.). Ahi Chrome necesita --no-sandbox y conviene escala 1;
+    en una PC normal de Windows la escala la pone el sistema (125 %, etc.) igual que la app."""
+    global _VM
+    if _VM is not None:
+        return _VM
+    _VM = any(os.environ.get(k) for k in ("GITHUB_ACTIONS", "CI", "TF_BUILD", "GITLAB_CI", "BUILDKITE", "JENKINS_URL"))
+    if not _VM and os.environ.get("CLW_VM") == "1":
+        _VM = True
+    if not _VM and sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\BIOS") as k:
+                datos = " ".join(str(winreg.QueryValueEx(k, n)[0]) for n in
+                                 ("SystemManufacturer", "SystemProductName", "BIOSVendor")).lower()
+            _VM = any(x in datos for x in ("vmware", "virtualbox", "vbox", "innotek", "qemu", "kvm", "xen",
+                                           "virtual machine", "hyper-v", "parallels", "bochs", "bhyve"))
+        except Exception:
+            _VM = False
+    return _VM
+
+
 def _lanzar(exe, url, perfil, registro):
     args = [exe, f"--user-data-dir={perfil}", "--no-first-run", "--no-default-browser-check",
             "--disable-search-engine-choice-screen", "--disable-features=Translate,TranslateUI,msEdgeTranslate",
             "--disable-session-crashed-bubble", "--disable-infobars", "--disable-sync", "--disable-extensions",
             "--disable-background-networking", "--disable-component-update", "--use-mock-keychain",
-            "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
-            "--force-device-scale-factor=1", "--window-position=0,0", "--window-size=1000,740",
-            "--enable-logging=stderr", f"--app={url}"]
-    if sys.platform == "win32":
+            "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"]
+    if sys.platform != "win32" or _en_vm():
+        args.append("--force-device-scale-factor=1")
+    args += ["--window-position=0,0", "--window-size=1000,740", "--enable-logging=stderr", f"--app={url}"]
+    if sys.platform == "win32" and _en_vm():
         # (en una maquina virtual, como el runner de GitHub, el sandbox o la tarjeta de video a veces no
         #  dejan arrancar al navegador; ninguna de las dos banderas cambia la pagina ni los clics)
         args += ["--no-sandbox", "--disable-gpu"]
@@ -860,17 +886,40 @@ def _opciones_de(t, desde, hasta):
         # (un circulito solo, como "O", tambien es una opcion: es el radio que se pica)
         return len(n) >= 2 or bool(re.fullmatch(r"[o0©]", n))
 
+    esc = _escala() or 1.0                      # (en Windows al 125 % la captura viene escala 1.25)
     cand = [(int(i), x, y) for i, x, y, tx in lin
-            if i.isdigit() and y0 + 12 < y < y1 - 12 and x < 900 and vale(tx)]
-    cand.sort(key=lambda k: (round(k[2] / 30), k[1]))
+            if i.isdigit() and y0 + 12 * esc < y < y1 - 12 * esc and x < 900 * esc and vale(tx)]
+    fila = 30 * esc
+    cand.sort(key=lambda k: (round(k[2] / fila), k[1]))
     ops, previo = [], None
     for k in cand:
-        if previo and round(k[2] / 30) == round(previo[2] / 30) and k[1] - previo[1] <= 60:
+        if previo and round(k[2] / fila) == round(previo[2] / fila) and k[1] - previo[1] <= 60 * esc:
             previo = k              # el exponente que el OCR saco aparte, pegado a la misma opcion
             continue
         ops.append(k)
         previo = k
     return ops
+
+
+def _texto_de(t, ident):
+    for i, x, y, tx in _lineas(t):
+        if i == str(ident):
+            return tx
+    return ""
+
+
+def _opcion_por_formula(t, desde, hasta, trozo):
+    """Cuando el OCR parte las opciones en pedazos sueltos: la linea de la opcion cuya formula contiene 'trozo'
+    (sin espacios), entre los titulos 'desde' y 'hasta'."""
+    lin = _lineas(t)
+    y0 = next((y for i, x, y, tx in lin if i.isdigit() and desde in _norm(tx)), None)
+    y1 = next((y for i, x, y, tx in lin if i.isdigit() and hasta in _norm(tx)), 10 ** 6)
+    if y0 is None:
+        return None
+    for i, x, y, tx in lin:
+        if i.isdigit() and y0 < y < y1 and trozo in _norm(tx).replace(" ", ""):
+            return int(i), tx
+    return None
 
 
 def _contestar_aleks_cosenos(t):
@@ -879,13 +928,21 @@ def _contestar_aleks_cosenos(t):
     acciones = []
     p1, p3 = _opciones_de(t, "parte 1", "parte 2"), _opciones_de(t, "parte 3", "parte 4")
     if len(p1) == 4:
-        acciones.append({"hacer": "clic", "en": p1[3][0], "texto": "b² = (a − x)² + h²"})
+        acciones.append({"hacer": "clic", "en": p1[3][0], "texto": _texto_de(t, p1[3][0]) or "b² = (a − x)² + h²"})
+    else:
+        op = _opcion_por_formula(t, "parte 1", "parte 2", "b2=(a")
+        if op:
+            acciones.append({"hacer": "clic", "en": op[0], "texto": op[1]})
     c = _campos(t, max_w=30, max_h=40)
     letras = ["a", "a", "x", "a", "c", "a", "x"]
     for k, v in zip(c, letras):
         acciones.append({"hacer": "escribir", "en": k[0], "texto": v})
     if len(p3) == 4:
-        acciones.append({"hacer": "clic", "en": p3[2][0], "texto": "c² = x² + h²"})
+        acciones.append({"hacer": "clic", "en": p3[2][0], "texto": _texto_de(t, p3[2][0]) or "c² = x² + h²"})
+    else:
+        op = _opcion_por_formula(t, "parte 3", "parte 4", "c2=x2")
+        if op:
+            acciones.append({"hacer": "clic", "en": op[0], "texto": op[1]})
     return {"tipo": "completar", "respuesta": "1) b²=(a−x)²+h² | 2) a, a, x | 3) c²=x²+h² | 4) a, c, a, x",
             "acciones": acciones, "diag": [k[0] for k in c] + [k[0] for k in p1 + p3]}
 
@@ -961,7 +1018,12 @@ def _fases(contestar, tipo):
 
 # ---------------------------------------------------------------- la prueba
 
+_ESCALA_WIN = 1.0
+
+
 def _escala():
+    if sys.platform == "win32":
+        return _ESCALA_WIN
     if sys.platform != "darwin":
         return 1.0
     from .mac import entrada as me          # (en Mac: puntos x escala = pixeles)
@@ -1092,6 +1154,9 @@ def _una(prueba, paso, ctx):
         lay = _esperar_layout(nombre)
         time.sleep(0.8)
         lay = _Estado.layout.get(nombre) or lay
+        if sys.platform == "win32" and lay:
+            global _ESCALA_WIN
+            _ESCALA_WIN = 1.0 if _en_vm() else float(lay.get("dpr") or motor.factor_zoom() or 1.0)
         ir("buscar la pagina en la pantalla")
         origen = _origen()
         if not lay or not lay.get("r") or origen is None:

@@ -1,3 +1,12 @@
+**Nuevo en 2.18.10 (sabor GENERAL: gráficas y tablas, aviso del plan Básico y ejes)**
+
+- **Leer gráficas y tablas ya escribe la respuesta en la caja.** En el sabor general, una pregunta de tipo `estadistica` ahora admite `escribir` (y `elegir`) cuando la IA contesta en un campo, no solo clic/arrastrar. EXCLUSIVE queda igual.
+- **El plan Básico avisa que es de Pro sin gastar la pregunta.** Se agregaron `completar`, `numerica`, `pasos` y `audio_video` a los tipos que la vista reconoce como solo-Pro, y el aviso previo usa el tipo canónico (tolera alias como “Multiple Dropdowns” o “Desigualdades”).
+- **Básico bloquea instrucciones que en realidad son completar o graficar** (pasos de escribir en una “instrucción” o clics con plano), para ser consistente con los tipos de su plan.
+- **Lectura de ejes más robusta.** El OCR de los números de los ejes tolera sufijos pegados (`+`, `·`, `:`) y la búsqueda de ejes ya no se pierde cuando hay mucho texto o bordes de otras ventanas en la captura.
+- **Autoprueba de Windows a escala real.** El navegador de prueba ya no fuerza escala 1 ni `--no-sandbox` en una PC normal (solo en VM/CI), y usa el `devicePixelRatio` de Windows; así pasan las casillas angostas de ALEKS al 125 % y las gráficas.
+- Pruebas: **313/313** con `NL_SABOR=general` y **313/313** con `NL_SABOR=exclusive`. Autoprueba de Windows en verde (e2e y navegador 14/14).
+
 **Descarga:** `NO-LIMIT-Setup.exe` (general) o `NO-LIMIT-EXCLUSIVE-Setup.exe` (plan EXCLUSIVE), abajo en *Assets*. ¿Tienes Mac? La página te da el DMG de tu plan y de tu chip: https://santiagoliftss-svj.github.io/NOT-LIMIT/
 
 **Nuevo en 2.18.9 (EXCLUSIVE en Windows: vuelve a leer y contestar Canvas en Respondus)**

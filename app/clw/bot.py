@@ -596,7 +596,8 @@ class Bot:
             self._emitir("actividad", aviso, "error" if oculta else "info")
             return None
         lic = licencia.estado(self.config)
-        if lic.plan == "basico" and ub.tipo in licencia.TIPOS_SOLO_PRO:
+        tipo_ub = cerebro.tipo_canonico(ub.tipo) or str(ub.tipo or "").strip().lower()
+        if lic.plan == "basico" and tipo_ub in licencia.TIPOS_SOLO_PRO:
             log.info("plan basico: %s no incluido (antes de resolver)", ub.tipo)
             self._emitir("actividad", licencia.MENSAJE_PRO, "info")
             return None

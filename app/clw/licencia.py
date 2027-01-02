@@ -301,7 +301,7 @@ def aviso_sabor(plan):
 
 # tipos que de seguro son del Pro (si la vista ya lo dice, el Basico ni gasta la pregunta en resolverla)
 TIPOS_SOLO_PRO = {"graficar", "desplegable", "ordenar", "arrastrar", "relacionar", "matriz", "matematica", "estadistica",
-                  "simulacion", "zona_clic"}
+                  "simulacion", "zona_clic", "completar", "numerica", "pasos", "audio_video"}
 MENSAJE_PRO = "Esa es del plan Pro (gráficas, problemas con números, menús, ordenar y arrastrar). Sube a Pro para que la conteste."
 
 
@@ -317,12 +317,17 @@ def permite_plan(plan, pregunta, tipo=None):
     abiertas; nada de menus, ordenar, arrastrar, puntos en una grafica ni problemas con numeros (con 'calculo')."""
     if plan != "basico":
         return True
-    if not permite(plan, pregunta.tipo if tipo is None else tipo):
+    tipo_ef = str(pregunta.tipo if tipo is None else tipo or "").strip().lower()
+    if not permite(plan, tipo_ef):
         return False
     if (pregunta.datos or {}).get("calculo"):
         return False
     for p in pregunta.pasos:
-        if p.get("hacer") in ("elegir", "arrastrar", "ordenar") or p.get("plano"):
+        hacer = p.get("hacer")
+        if hacer in ("elegir", "arrastrar", "ordenar") or p.get("plano"):
+            return False
+        # ("Instruccion" que en realidad es completar o graficar: el Basico no los trae)
+        if tipo_ef == "instruccion" and (hacer == "escribir" or p.get("plano")):
             return False
     return True
 

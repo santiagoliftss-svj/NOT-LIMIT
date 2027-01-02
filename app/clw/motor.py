@@ -1281,6 +1281,15 @@ def _agrandar(gris, zoom):
     return ImageOps.expand(out, border=20, fill=255), f
 
 
+def _valor_eje(t):
+    """Valor numerico de una etiqueta de eje, tolerando signos o puntuacion que pega el OCR (8+, 6., -4:)."""
+    t = str(t or "").replace("\u2212", "-").replace("\u2014", "-").replace("\u2013", "-").strip()
+    t = re.sub(r"[+\u00b7:;,'`|]+$", "", t).lstrip("+").strip().strip(".")
+    if not re.fullmatch(r"-?\d{1,4}(?:\.\d{1,3})?", t):
+        return None
+    return float(t)
+
+
 def _numeros_de(img, zoom, ocr, rejilla=None):
     """[(valor, cx, cy)] de los numeros en la imagen (solo digitos, punto y signo menos). Se lee de dos formas
     (texto suelto y en bloque) y se juntan: la recta robusta despues descarta lo mal leido."""
@@ -1292,12 +1301,12 @@ def _numeros_de(img, zoom, ocr, rejilla=None):
         except Exception:
             continue
         for i, t in enumerate(d.get("text", [])):
-            t = (t or "").strip().strip(".")
-            if not re.fullmatch(r"-?\d{1,4}(?:\.\d{1,3})?", t):
+            v = _valor_eje(t)
+            if v is None:
                 continue
             cx = (d["left"][i] + d["width"][i] / 2 - 20) / f
             cy = (d["top"][i] + d["height"][i] / 2 - 20) / f
-            out.append((float(t), cx, cy))
+            out.append((v, cx, cy))
     return out
 
 
@@ -1336,13 +1345,13 @@ def _numeros_por_rayita(img, zoom, ocr, marcas, paso, horizontal, rejilla=None):
         except Exception:
             continue
         for i, t in enumerate(d.get("text", [])):
-            t = (t or "").strip().strip(".")
-            if not re.fullmatch(r"-?\d{1,4}(?:\.\d{1,3})?", t):
+            v = _valor_eje(t)
+            if v is None:
                 continue
             cy = (d["top"][i] + d["height"][i] / 2 - 20) / f
             for y0, y1, m in lugares:
                 if y0 - 4 <= cy <= y1 + 4:
-                    out.append((float(t), m))
+                    out.append((v, m))
                     break
     return out
 
@@ -1442,13 +1451,13 @@ def _numeros_por_ventana(img, zoom, ocr, marcas, paso, horizontal, umbral=170):
         except Exception:
             continue
         for i, t in enumerate(d.get("text", [])):
-            t = (t or "").strip().strip(".")
-            if not re.fullmatch(r"-?\d{1,4}(?:\.\d{1,3})?", t):
+            v = _valor_eje(t)
+            if v is None:
                 continue
             cy = (d["top"][i] + d["height"][i] / 2 - 20) / f
             for y0, y1, m in lugares:
                 if y0 - 4 <= cy <= y1 + 4:
-                    out.append((float(t), m))
+                    out.append((v, m))
                     break
         if len({m for _, m in out}) >= 0.7 * len(lugares):
             break
@@ -1488,7 +1497,12 @@ def _ejes_candidatos(osc, rej, W, H, zoom):
     osc: imagen L con 255 donde hay tinta oscura; rej: 255 donde hay cualquier linea (aunque sea clarita)."""
     out = []
     lineas = _lineas_largas(osc.point(lambda v: 1 if v else 0).tobytes(), W, H, zoom)
-    lineas = sorted(lineas, key=lambda l: -(l[1] - l[0]))[:40]      # (los ejes son de las mas largas)
+    # (los ejes son de las mas largas, pero las lineas que cruzan TODA la captura suelen ser bordes o texto de
+    #  una ventana de atras: se prueban despues, para que un fondo con mucho texto no esconda un eje)
+    interiores = [l for l in lineas if not (l[0] <= 2 and l[1] >= W - 3)]
+    bordes = [l for l in lineas if l[0] <= 2 and l[1] >= W - 3]
+    lineas = sorted(interiores, key=lambda l: -(l[1] - l[0])) + sorted(bordes, key=lambda l: -(l[1] - l[0]))
+    lineas = lineas[:200]
     for linea in lineas:
         for marcas in (_rayitas(osc, W, H, linea, zoom), None):
             if marcas is None:

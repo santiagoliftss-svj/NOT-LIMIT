@@ -164,6 +164,10 @@ ACCIONES_TIPO = {
     "arrastrar": {"arrastrar"}, "matriz": {"clic", "elegir"}, "estadistica": {"arrastrar", "clic"},
     "audio_video": set(),
 }
+if sabor.es_general():
+    # (general) Leer graficas y tablas tambien puede ser escribir el dato en una caja o elegirlo en un menu.
+    # En EXCLUSIVE se queda como estaba.
+    ACCIONES_TIPO["estadistica"] = ACCIONES_TIPO["estadistica"] | {"escribir", "elegir"}
 _TODAS = {"clic", "escribir", "elegir", "arrastrar", "ordenar"}
 
 # ================================================================ instrucciones para la IA
