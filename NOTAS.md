@@ -1,3 +1,9 @@
+**Nuevo en 2.18.11 (sabor general: opciones con prefijo OCR y cajas de texto en opción múltiple)**
+
+- **Clic en opciones con prefijo de círculo leído por el OCR.** `_texto_cuadra` limpia prefijos `0`, `o`, `@`, `©` y espacios pegados (`"0 56"` → `"56"`) antes de comparar, sin comerse un `0` real como `0.5`.
+- **Opción única / múltiple pueden escribir en cajas de texto en sabor general.** Si la IA clasifica varias cajas como “opcion_multiple” y manda `escribir`, ya se permite (el candado verifica que el destino sea un campo). EXCLUSIVE queda igual.
+- Pruebas: **313/313** con `NL_SABOR=general`. Re-verificados en local sin IA real q1b, q17b y q19a (3/3).
+
 **Nuevo en 2.18.10 (sabor GENERAL: gráficas y tablas, aviso del plan Básico y ejes)**
 
 - **Leer gráficas y tablas ya escribe la respuesta en la caja.** En el sabor general, una pregunta de tipo `estadistica` ahora admite `escribir` (y `elegir`) cuando la IA contesta en un campo, no solo clic/arrastrar. EXCLUSIVE queda igual.

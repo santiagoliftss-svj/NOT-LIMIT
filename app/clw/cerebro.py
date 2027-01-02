@@ -165,9 +165,12 @@ ACCIONES_TIPO = {
     "audio_video": set(),
 }
 if sabor.es_general():
-    # (general) Leer graficas y tablas tambien puede ser escribir el dato en una caja o elegirlo en un menu.
+    # (general) Leer graficas y tablas tambien puede ser escribir el dato en una caja o elegirlo en un menu;
+    # y "varias casillas" con campos de texto puede ser escribir (el candado de abajo verifica que sea un campo).
     # En EXCLUSIVE se queda como estaba.
     ACCIONES_TIPO["estadistica"] = ACCIONES_TIPO["estadistica"] | {"escribir", "elegir"}
+    for _t in ("opcion_unica", "opcion_multiple"):
+        ACCIONES_TIPO[_t] = ACCIONES_TIPO[_t] | {"escribir"}
 _TODAS = {"clic", "escribir", "elegir", "arrastrar", "ordenar"}
 
 # ================================================================ instrucciones para la IA
@@ -1267,8 +1270,22 @@ def _sin_tag_ocr(texto):
     return re.sub(r"^\s*[\[\(\{«\"'|]*\s*\d{1,3}\s*[\]\)\}»\"'|]*\s+(?=[^\d\s])", "", str(texto), count=1)
 
 
+def _sin_prefijo_ocr(texto):
+    """Quita el circulo/marca de opcion que el OCR pega al principio ("0 56", "O 56", "@ Verdadero",
+    "o56"), sin comerse un "0" de verdad como "0" solo o "0.5"."""
+    t = str(texto or "").strip()
+    for _ in range(3):
+        nuevo = re.sub(r"^(?:[oO@©®°•·*○◯|_]+\s*|0(?:\s+|(?=[^\d.,\s])))", "", t, count=1)
+        if nuevo == t or not nuevo.strip():
+            break
+        t = nuevo.strip()
+    return t
+
+
 def _parecido_caja(texto, leido):
-    return max(motor.parecido(texto, leido), motor.parecido(texto, _sin_tag_ocr(leido)))
+    limpio = _sin_prefijo_ocr(leido)
+    return max(motor.parecido(texto, leido), motor.parecido(texto, _sin_tag_ocr(leido)),
+               motor.parecido(texto, limpio), motor.parecido(texto, _sin_tag_ocr(limpio)))
 
 
 def _texto_cuadra(texto, i, cajas):
@@ -1294,7 +1311,7 @@ def _texto_cuadra(texto, i, cajas):
     if _parecido_caja(texto, leido) >= 0.45:
         return True
 
-    leido = _sin_tag_ocr(leido)
+    leido = _sin_tag_ocr(_sin_prefijo_ocr(leido))
 
     def sin_numeros(t):
         return re.sub(r"\d+", " ", str(t))
